@@ -106,7 +106,7 @@ import { summarizeAdded, summaryLine, triageToTasks } from '@/lib/triage';
 import { track } from '@/lib/telemetry';
 import { useReducedMotion, useSettings, useTheme, useThemedStyles } from '@/lib/theme-provider';
 import { usePremium, usePremiumMiss } from '@/lib/premium-provider';
-import { applyManualOrder, deferTo, groupLater, hasActiveTinyChild, laterFoldKey, healStuckParents, holdSecond, isDoneOn, isRecurring, pinFirst, renameTask, setBig, setLeftOff, setPin, setSequence, settleCompletions, skipOn, tasksForToday, tinyParentTitle, toggleDoneOn, tuckFinished, UNDO_REMOVE_MS, upcomingTasks } from '@/lib/today';
+import { applyManualOrder, applySpread, deferTo, groupLater, hasActiveTinyChild, laterFoldKey, healStuckParents, holdSecond, isDoneOn, isRecurring, pinFirst, renameTask, setBig, setLeftOff, setNudge, setPin, setSequence, settleCompletions, skipOn, tasksForToday, tinyParentTitle, toggleDoneOn, tuckFinished, UNDO_REMOVE_MS, upcomingTasks } from '@/lib/today';
 
 import closeDayArt from '../../assets/images/closeday.jpg';
 import emptyArt from '../../assets/images/empty.jpg';
@@ -1687,7 +1687,7 @@ export default function TodayScreen() {
     const ids = rows.map((v) => v.id);
     const next = moveInOrder(ids, ids.indexOf(id), delta);
     if (next === ids) return; // already at the edge
-    commit(setSequence(tasks, [...next, ...tuckedRows.map((v) => v.id)], nowMs()));
+    commit(setSequence(tasks, [...next, ...tuckedRows.map((v) => v.id)]));
     // The design-v2 contract: each rail tap announces the landing place, so a screen-reader
     // user hears the move happen without leaving the still-open card.
     const pos = next.indexOf(id) + 1;
@@ -1728,7 +1728,7 @@ export default function TodayScreen() {
       // was put. Gone itself (finished elsewhere), or only allowed where it already is: nothing to write.
       if (from >= 0 && to !== from && to >= Math.min(reorderTopIdx, from)) {
         const next = moveToIndex(ids, from, to);
-        commit(setSequence(tasks, [...next, ...tuckedRows.map((v) => v.id)], nowMs()));
+        commit(setSequence(tasks, [...next, ...tuckedRows.map((v) => v.id)]));
         AccessibilityInfo.announceForAccessibility?.(
           t(to < from ? 'today.movedUpAnnounce' : 'today.movedDownAnnounce', { pos: String(to + 1), total: String(next.length) }),
         );
@@ -2220,7 +2220,7 @@ export default function TodayScreen() {
     if (!target) return;
     const id = await scheduleNudge(task.id, task.title, target);
     if (id) {
-      commit(tasks.map((t) => (t.id === task.id ? { ...t, nudgeAt: target.getTime(), nudgeId: id, updatedAt: nowMs() } : t)));
+      commit(setNudge(tasks, task.id, target.getTime(), id));
       track('nudge.set', { preset: presetId });
     }
     dismissActions();
@@ -2533,15 +2533,8 @@ export default function TodayScreen() {
 
   function acceptPlan() {
     if (!plan) return;
-    const byId = new Map(plan.map((p) => [p.id, p.dayOffset]));
-    const now = nowMs();
-    const next = tasks.map((t) => {
-      const off = byId.get(t.id);
-      if (off == null) return t;
-      // dayOffset 0 keeps it on Today (undated); >0 sets a future due date.
-      return { ...t, due: off <= 0 ? null : addDaysISO(today, off), updatedAt: now };
-    });
-    commit(next);
+    // A dayOffset of 0 keeps the task on Today untouched, and more sets a future due date (lib/today applySpread).
+    commit(applySpread(tasks, new Map(plan.map((p) => [p.id, p.dayOffset])), today, nowMs()));
     track('strategise.accepted', { moved: plan.filter((p) => p.dayOffset > 0).length });
     setPlan(null);
   }
@@ -2602,7 +2595,7 @@ export default function TodayScreen() {
 
   function acceptOrder() {
     if (!order || order.length === 0) return;
-    commit(setSequence(tasks, order.map((o) => o.id), nowMs()));
+    commit(setSequence(tasks, order.map((o) => o.id)));
     track('sequence.accepted', { count: order.length });
     setOrder(null);
     // Once the day is ordered, if it is still heavy, offer to lighten it (the re-spread). On a calm day

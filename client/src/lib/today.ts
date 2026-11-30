@@ -198,27 +198,65 @@ export function openInTodaysOrder<T extends Scheduled & Pinnable & Orderable>(ta
 }
 
 /**
- * Apply an accepted sequence: stamp manualOrder = position for each id in `orderedIds` and bump updatedAt
- * (so the local copy wins last-write-wins and the order survives a sync), and CLEAR any stale manualOrder
- * off tasks not in the new order. Pure and unit-tested. manualOrder is a LOCAL-ONLY leaf field (deliberately
- * not mapped in sync.ts, so it needs no remote column; cross-device order sync is a documented follow-up).
+ * Apply an accepted sequence: stamp manualOrder = position for each id in `orderedIds`, and CLEAR any stale
+ * manualOrder off tasks not in the new order. Pure and unit-tested. manualOrder is a LOCAL-ONLY leaf field
+ * (deliberately not mapped in sync.ts, so it needs no remote column, and cross-device order sync is a documented
+ * follow-up).
+ *
+ * It never touches updatedAt (2026-12-01). The sync merge carries manualOrder from this device's copy whichever
+ * row wins (LOCAL_ONLY_FIELDS in sync-merge.ts), so the order survives a sync without a stamp. The stamp it used
+ * to add did harm: it made this device's copy of every task on Today newer than the server's, so a tick, a
+ * removal or a rename made on another device or by an assistant, and not yet pulled here, lost last-write-wins
+ * and was undone everywhere.
  */
-export function setSequence<T extends { id: string; manualOrder?: number; updatedAt: number }>(
-  tasks: T[],
-  orderedIds: string[],
-  now: number,
-): T[] {
+export function setSequence<T extends { id: string; manualOrder?: number }>(tasks: T[], orderedIds: string[]): T[] {
   const rank = new Map(orderedIds.map((id, i) => [id, i] as const));
   return tasks.map((t) => {
     const r = rank.get(t.id);
-    if (r != null) return { ...t, manualOrder: r, updatedAt: now };
+    if (r != null) return { ...t, manualOrder: r };
     if (t.manualOrder != null) {
-      const next = { ...t, updatedAt: now };
+      const next = { ...t };
       delete next.manualOrder;
       return next;
     }
     return t;
   });
+}
+
+/**
+ * Apply an accepted Lighten today spread (`dayOffsets`: task id to days from today). A task the spread moves to a
+ * later day gets that due date and a stamp: a real edit the person accepted, so it should win a sync. A task the
+ * spread keeps on Today (offset 0 or less) is left exactly as it is (2026-12-01). It is on Today already, and the
+ * old write (an emptied due date plus a stamp) changed nothing anyone could see while making this device's copy beat
+ * an edit made elsewhere that had not been pulled yet, the same undo setSequence's stamp caused. Pure.
+ */
+export function applySpread<T extends { id: string; due?: string | null; updatedAt: number }>(
+  tasks: T[],
+  dayOffsets: ReadonlyMap<string, number>,
+  today: Date,
+  now: number,
+): T[] {
+  return tasks.map((t) => {
+    const off = dayOffsets.get(t.id);
+    if (off == null || off <= 0) return t;
+    return { ...t, due: addDaysISO(today, off), updatedAt: now };
+  });
+}
+
+/**
+ * Record a scheduled Remind me on one task. It never touches updatedAt (2026-12-01): nudgeAt and nudgeId are
+ * local-only (LOCAL_ONLY_FIELDS in sync-merge.ts), the merge carries them from this device's copy whichever row
+ * wins, and a stamp would make this copy beat a tick, a removal or a move made elsewhere and not yet pulled. With
+ * no stamp, that edit wins the next sync, and the sync's own sweep then cancels the reminder on a task that is no
+ * longer open. Pure.
+ */
+export function setNudge<T extends { id: string; nudgeAt?: number; nudgeId?: string }>(
+  tasks: T[],
+  id: string,
+  nudgeAt: number,
+  nudgeId: string,
+): T[] {
+  return tasks.map((t) => (t.id === id ? { ...t, nudgeAt, nudgeId } : t));
 }
 
 /**
