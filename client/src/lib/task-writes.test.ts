@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type Recurrence } from './recurrence';
-import { type Task } from './tasks';
+import { mergeTasks } from './sync-merge';
+import { rebaseOnLatest, type Task } from './tasks';
 import { addTaskForDay, clearNudgeIfAny, editSeriesIn, removeSeriesIn, restoreSeriesIn, toggleIn, updateStoredTasks, writeTasks } from './task-writes';
+import { setSequence } from './today';
 
 // The seams are native (AsyncStorage, notifications), so they are mocked and the tests assert what reaches
 // them: which list is saved and which nudge is cancelled. The Android widget is no longer told from here: it
@@ -40,6 +42,44 @@ describe('clearNudgeIfAny', () => {
     expect(cancelNudge).toHaveBeenCalledWith('n1');
     expect(out).not.toHaveProperty('nudgeId');
     expect(out).not.toHaveProperty('nudgeAt');
+  });
+});
+
+// 2026-12-01: a reorder runs through Today's real commit, writeTasks(rebaseOnLatest(next, tasks, latest), latest),
+// and must reach the save with no new stamp, or this phone's copy beats an edit made elsewhere that it has not
+// pulled yet (sync-merge.test.ts has the merge side of this).
+describe('a reorder through the real save', () => {
+  const two = () => [task({ id: 'x', updatedAt: 10 }), task({ id: 'y', updatedAt: 10 })];
+
+  it('saves the new order with every stamp as it was, so a tick made elsewhere wins the next sync', () => {
+    const base = two();
+    const saved = writeTasks(rebaseOnLatest(setSequence(base, ['y', 'x']), base, base), base);
+    expect(saved.map((t) => [t.id, t.updatedAt, t.manualOrder])).toEqual([
+      ['x', 10, 1],
+      ['y', 10, 0],
+    ]);
+    expect(saveTasks).toHaveBeenCalledWith(saved);
+    const res = mergeTasks(saved, [task({ id: 'x', updatedAt: 20, done: true, completedAt: 20 }), task({ id: 'y', updatedAt: 10 })]);
+    expect(res.merged.find((t) => t.id === 'x')).toMatchObject({ done: true, manualOrder: 1 });
+    expect(res.toPush).toEqual([]);
+  });
+
+  it('a rename saved earlier in the same tap keeps its stamp through the reorder', () => {
+    // The held card saves its editor on blur and Move up runs in the same tap, so Today's tasks are a render behind.
+    const base = two();
+    const latest = [task({ id: 'x', title: 'renamed', updatedAt: 15 }), task({ id: 'y', updatedAt: 10 })];
+    const saved = writeTasks(rebaseOnLatest(setSequence(base, ['x', 'y']), base, latest), latest);
+    expect(saved.find((t) => t.id === 'x')).toMatchObject({ title: 'renamed', updatedAt: 15, manualOrder: 0 });
+    const res = mergeTasks(saved, [task({ id: 'x', updatedAt: 10 }), task({ id: 'y', updatedAt: 10 })]);
+    expect(res.toPush.map((t) => t.id)).toEqual(['x']);
+  });
+
+  it('a sync adopted between the render and the tap: the order lands on the pulled row without a stamp', () => {
+    const base = two();
+    const pulled = [task({ id: 'x', updatedAt: 20, done: true, completedAt: 20 }), task({ id: 'y', updatedAt: 10 })];
+    const saved = writeTasks(rebaseOnLatest(setSequence(base, ['y', 'x']), base, pulled), pulled);
+    expect(saved.find((t) => t.id === 'x')).toMatchObject({ done: true, completedAt: 20, updatedAt: 20, manualOrder: 1 });
+    expect(mergeTasks(saved, pulled).toPush).toEqual([]);
   });
 });
 

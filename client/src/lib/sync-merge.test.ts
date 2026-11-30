@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
+import { type Recurrence } from './recurrence';
 import { rowToTask, taskToRow } from './sync';
 import { LOCAL_ONLY_FIELDS, mergeTasks } from './sync-merge';
-import { type Task } from './tasks';
+import { type Task, withMonotonicStamps } from './tasks';
+import { applySpread, setNudge, setSequence } from './today';
 
 // createdAt defaults to 0 so merged sorts deterministically by id (the tiebreak),
 // which keeps the id-order assertions below stable. Override createdAt when a test
@@ -282,5 +284,125 @@ describe('mergeTasks', () => {
       expect(res.merged[0].big).toBe(true); // inert on a tombstone, but seeded consistently
       expect(ids(res.toPush)).toEqual(['x']);
     });
+  });
+});
+
+// 2026-12-01: three writes stamped updatedAt on tasks nobody had edited: every reorder (setSequence), the tasks
+// Lighten today keeps (applySpread) and Remind me (setNudge). Each made this phone's copy newer than the server's,
+// so an edit made elsewhere (another device, or an assistant over MCP) that this phone had not pulled yet lost
+// last-write-wins and was undone everywhere. None of them changes anything the server keeps, so none stamps now.
+//
+// Today's commit path when nothing arrived between the render and the tap: rebaseOnLatest hands the list back as
+// it is, and writeTasks is the monotonic stamp plus the save (task-writes.test.ts runs the real pair).
+const saveHere = (list: Task[], next: Task[]) => withMonotonicStamps(next, list);
+const reorderHere = (list: Task[], order: string[]) => saveHere(list, setSequence(list, order));
+
+// This phone last synced at 10. At 20 another device, or an assistant, changed 'x'. Before this phone pulls, its
+// person acts on Today ('y' above 'x' in a reorder), and 'z', a task once ordered and since moved off Today, holds
+// a stale slot.
+const here = [task('x', 10, { createdAt: 1 }), task('y', 10, { createdAt: 2 }), task('z', 10, { createdAt: 3, manualOrder: 0 })];
+const unchangedElsewhere = [task('y', 10, { createdAt: 2 }), task('z', 10, { createdAt: 3 })];
+const tickedElsewhere = task('x', 20, { createdAt: 1, done: true, completedAt: 20 });
+
+describe('a reorder never undoes an edit made elsewhere', () => {
+  it('keeps every stamp as it was', () => {
+    expect(reorderHere(here, ['y', 'x']).map((t) => t.updatedAt)).toEqual([10, 10, 10]);
+  });
+
+  it('a tick made elsewhere stays ticked, and this phone keeps its new order', () => {
+    const res = mergeTasks(reorderHere(here, ['y', 'x']), [
+      task('x', 20, { createdAt: 1, done: true, completedAt: 20 }),
+      ...unchangedElsewhere,
+    ]);
+    const x = res.merged.find((t) => t.id === 'x')!;
+    expect(x).toMatchObject({ done: true, completedAt: 20, manualOrder: 1 });
+    expect(res.merged.find((t) => t.id === 'y')!.manualOrder).toBe(0);
+    expect(res.merged.find((t) => t.id === 'z')).not.toHaveProperty('manualOrder');
+    expect(res.toPush).toEqual([]); // an order is local-only, so a reorder has nothing to send
+  });
+
+  it('a removal made elsewhere stays removed', () => {
+    const res = mergeTasks(reorderHere(here, ['y', 'x']), [task('x', 20, { createdAt: 1, deletedAt: 20 }), ...unchangedElsewhere]);
+    expect(res.merged.find((t) => t.id === 'x')!.deletedAt).toBe(20);
+    expect(res.toPush).toEqual([]);
+  });
+
+  it('a rename and a new day made elsewhere are kept', () => {
+    const res = mergeTasks(reorderHere(here, ['y', 'x']), [
+      task('x', 20, { createdAt: 1, title: 'renamed elsewhere', due: '2026-12-05' }),
+      ...unchangedElsewhere,
+    ]);
+    expect(res.merged.find((t) => t.id === 'x')).toMatchObject({ title: 'renamed elsewhere', due: '2026-12-05', manualOrder: 1 });
+    expect(res.toPush).toEqual([]);
+  });
+
+  it('clearing a stale slot does not undo an edit either', () => {
+    // 'z' is not in the new order, so the reorder only removes its old slot. It was ticked elsewhere meanwhile.
+    const res = mergeTasks(reorderHere(here, ['y', 'x']), [
+      task('x', 10, { createdAt: 1 }),
+      task('y', 10, { createdAt: 2 }),
+      task('z', 20, { createdAt: 3, done: true, completedAt: 20 }),
+    ]);
+    expect(res.merged.find((t) => t.id === 'z')).toMatchObject({ done: true, completedAt: 20 });
+    expect(res.toPush).toEqual([]);
+  });
+
+  it('a repeat skipped for today elsewhere stays skipped', () => {
+    const daily: Recurrence = { kind: 'daily' };
+    const mine = [task('r', 10, { createdAt: 1, recurrence: daily }), task('y', 10, { createdAt: 2 })];
+    const res = mergeTasks(reorderHere(mine, ['y', 'r']), [
+      task('r', 20, { createdAt: 1, recurrence: daily, skippedDates: ['2026-12-01'] }),
+      task('y', 10, { createdAt: 2 }),
+    ]);
+    expect(res.merged.find((t) => t.id === 'r')).toMatchObject({ skippedDates: ['2026-12-01'], manualOrder: 1 });
+    expect(res.toPush).toEqual([]);
+  });
+
+  it('a pin moved elsewhere leaves exactly one pin', () => {
+    // Elsewhere 'w' was pinned at 20, which unpinned 'x'. This phone still shows 'x' pinned when it reorders.
+    const mine = [task('x', 10, { createdAt: 1, pinnedAt: 5 }), task('y', 10, { createdAt: 2 })];
+    const res = mergeTasks(reorderHere(mine, ['x', 'y']), [
+      task('x', 20, { createdAt: 1 }),
+      task('y', 10, { createdAt: 2 }),
+      task('w', 20, { createdAt: 3, pinnedAt: 20 }),
+    ]);
+    expect(res.merged.filter((t) => t.pinnedAt != null).map((t) => t.id)).toEqual(['w']);
+    expect(res.toPush).toEqual([]);
+  });
+
+  it('an edit made here and not yet synced still wins after a reorder', () => {
+    const mine = [task('x', 15, { createdAt: 1, title: 'renamed here' }), task('y', 10, { createdAt: 2 })];
+    const res = mergeTasks(reorderHere(mine, ['y', 'x']), [task('x', 10, { createdAt: 1 }), task('y', 10, { createdAt: 2 })]);
+    expect(res.merged.find((t) => t.id === 'x')).toMatchObject({ title: 'renamed here', updatedAt: 15, manualOrder: 1 });
+    expect(ids(res.toPush)).toEqual(['x']);
+  });
+
+  it('a reorder made while the opening sync is in flight keeps the tick and takes the new order', () => {
+    // Today merges the sync's result again with a fresh read of the store, which a drag made during the round trip
+    // has changed (the sync effect in today.tsx). The new order is the drag's, not the slot the first merge carried.
+    const remote = [tickedElsewhere, ...unchangedElsewhere];
+    const pulled = mergeTasks(here, remote).merged;
+    const settled = mergeTasks(reorderHere(here, ['y', 'x']), pulled).merged;
+    expect(settled.find((t) => t.id === 'x')).toMatchObject({ done: true, completedAt: 20, manualOrder: 1 });
+    expect(settled.find((t) => t.id === 'z')).not.toHaveProperty('manualOrder');
+    expect(mergeTasks(settled, remote).toPush).toEqual([]);
+  });
+});
+
+describe('Lighten today never undoes an edit made elsewhere on a task it keeps', () => {
+  it('a task the spread keeps on Today keeps a tick made elsewhere', () => {
+    const kept = saveHere(here, applySpread(here, new Map([['x', 0], ['y', 2]]), new Date(2026, 11, 1), 30));
+    const res = mergeTasks(kept, [tickedElsewhere, ...unchangedElsewhere]);
+    expect(res.merged.find((t) => t.id === 'x')).toMatchObject({ done: true, completedAt: 20 });
+    // The task it moved is a real edit the person accepted, so it is newer and goes up.
+    expect(ids(res.toPush)).toEqual(['y']);
+  });
+});
+
+describe('Remind me never undoes an edit made elsewhere', () => {
+  it('a reminder set on a task ticked elsewhere keeps the tick and the reminder fields, and sends nothing', () => {
+    const res = mergeTasks(saveHere(here, setNudge(here, 'x', 5_000, 'n1')), [tickedElsewhere, ...unchangedElsewhere]);
+    expect(res.merged.find((t) => t.id === 'x')).toMatchObject({ done: true, completedAt: 20, nudgeAt: 5_000, nudgeId: 'n1' });
+    expect(res.toPush).toEqual([]);
   });
 });
