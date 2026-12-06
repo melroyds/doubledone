@@ -52,6 +52,14 @@ narrower writes of the same kind are parked in the Backlog. A bug fix, so the fr
 word (a web deploy, no version bump), AUTH-13 and AUTH-14 on a phone and the web, and the phones with the next store
 build.
 
+**THE PRIVACY CLAIM ABOUT ANDROID BACKUPS, FIXED (2026-11-27, on `fix/privacy-android-backup`, a pull request open,
+NOT merged).** "What you write never leaves the device" was untrue on Android, whose own backup copies the app's data
+to the person's Google account (Expo's default `allowBackup`, no backup rules). Both privacy copies, the front page's
+privacy line and the welcome's AI-off note now say what you write is never sent to us unless you choose an AI feature
+or sync, and the policy names the backup (decision log 2026-11-27). Backups stay on, which keeps a signed-out list
+through a new phone. Turning them off is Melroy's call and would need a store build. **Next:** the merge on his word
+(a web deploy, no version bump). The phones carry the new lines from their next store build.
+
 **ACTIVE DEVICES, COUNTED WITH NO DEVICE ID, LIVE ON THE WEB AS 1.10.9 (2026-12-06, [PR #18](https://github.com/melroyds/doubledone/pull/18),
 merged as `ed038dd` on Melroy's word, after Worker `aff1cc6a` went live; built 2026-11-27).** Melroy asked how to see daily active users, free as well as paid, and chose the daily and weekly counts
 plus the week-six counter. Opening the app now sends bare names to the beacon that already exists: `day.opened` once a
