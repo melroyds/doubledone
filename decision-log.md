@@ -12602,3 +12602,79 @@ device, and the list of what can still leave a signed-out device names Android's
 the old one; `app.json` still leaves `allowBackup` at its default with no backup rules, so turning backups off fails
 until the copy changes; every language's `landing.priv1` names Android; and no string in any of the five catalogues
 uses that language's "never leaves", "sent anywhere" or "only on this device". Manual: PRV-07.
+
+## 2026-12-01: reorders, Lighten today and Remind me no longer stamp tasks nobody edited, so none can undo a tick made elsewhere
+
+Found the same day by the review of a payer's work/home ask, while checking whether "drag your work tasks to the top"
+was an honest workaround to offer. Sync is whole-row last-write-wins on `updatedAt`, with only the completions of
+repeats and of tasks in parts protected (`reconcileConflict`). Three writes stamped `updatedAt` on tasks the person
+had not edited:
+- **Every reorder.** `setSequence` (`client/src/lib/today.ts`) writes the grip's drop, the held card's Move up and
+  Move down, and Plan my day's "Use this order". It stamped every task it gave a slot and every task whose stale slot
+  it cleared, so one drag re-stamped the whole of Today.
+- **Lighten today's "Use this spread".** It rewrote every task the spread KEPT on Today as `due: null` with a stamp,
+  though a kept task is on Today already and nothing anyone can see changed. A heavy day's "Use this order" leads
+  straight here through "push a few out?".
+- **Remind me.** It stamped the task it was set on, though `nudgeAt` and `nudgeId` never reach the server.
+
+**What the stamps did.** Each made this phone's copy newer than the server's. So a one-off ticked, or a task removed,
+renamed, moved or skipped, on the web, on a second phone or by an assistant over MCP, and not yet pulled to this
+phone, lost to the stamp at the next sync and was undone everywhere. The tick came back open and the removed task
+came back, and after Remind me the reminder then fired on a task already finished. Only a cold open syncs, never a
+return from the background, so a phone at work on weak signal, or one left open while an assistant ticks things off,
+makes the window real.
+
+**Why the reorder's stamp was there, and why it stopped mattering.** "Plan my order" (2026-06-26) made `manualOrder` a
+local-only field and stamped it so the local copy would win last-write-wins and keep the order through a sync. The
+robustness audit the same day taught the merge to carry `manualOrder` from the local copy whichever row wins, and
+since 2026-10-04 it carries every `LOCAL_ONLY_FIELDS` key, the reminder's two fields among them. From then on neither
+stamp bought anything.
+
+**Decided:**
+- `setSequence` never touches `updatedAt`, and its `now` parameter is gone (the three callers drop `nowMs()`).
+- Lighten today's accept moved into `applySpread` (`lib/today`). A task the spread moves to a later day gets its new
+  date and a stamp, a real edit the person accepted. A task it keeps is left exactly as it is, an overdue date
+  included, because Today never shows a date and a past date and no date both mean Today everywhere, the server's
+  today reads among them.
+- Remind me's write moved into `setNudge` (`lib/today`), with no stamp. When an edit made elsewhere wins the sync, the
+  existing post-sync sweep cancels the reminder on a task that is no longer open.
+- The rule, now also in the `manualOrder` comment in `tasks.ts`: a write that changes only fields the server does not
+  keep, or changes nothing at all, never stamps. A real edit still wins through the save (`withMonotonicStamps`
+  re-stamps only a task whose stamp went backwards).
+
+**Decided against:**
+- *Syncing the order* (a `manual_order` column). It is the documented follow-up for cross-device order, it is an
+  irreversible migration, and it would not remove the stamp by itself.
+- *Pulling before every reorder.* A network round trip inside a drag, and offline it changes nothing.
+- *Making a one-off's tick one-way in the merge,* as a repeat's ticks are. A one-off can be reopened on purpose, and a
+  newer reopen must win.
+- *Per-field timestamps,* the real cure for whole-row last-write-wins. A schema change for every synced field, far
+  bigger than this bug.
+
+**What stays true, the accepted trade-off.** A REAL edit on this phone (a rename, Move to, a removal, a mark) wins the
+whole row only when its stamp is the later one, as it always has. So an edit made elsewhere AFTER it still wins, even
+where the old reorder stamp used to rescue the local edit by accident: a task removed here, then ticked by an
+assistant before this phone pulled, now comes back ticked, which is plain last-write-wins. The bug was a stamp on
+tasks nobody had edited.
+
+**Same class, parked in the BUILD-PLAN Backlog with a trigger.** The review found four more writes that stamp a task
+the person did not edit, each narrower than a reorder: the Ours settle closing a linked copy at the current time on a
+visit or a warm resume, setPin stamping the task whose pin it displaces, multi-select's Mark as a lot and Move to
+stamping selected rows whose value does not change, and the held card's editor writing back the title it opened
+with when a sync landed mid-edit.
+
+**Tests.**
+- `today.test.ts`: setSequence leaves `updatedAt` alone, with a non-zero stamp so "left alone" cannot pass as "reset
+  to 0". applySpread leaves a kept task as the same object and moves a pushed one with a stamp. setNudge leaves
+  `updatedAt` alone.
+- `sync-merge.test.ts`: a reorder keeps every stamp, and a tick, a removal, a rename with a new day, a cleared stale
+  slot, a repeat skipped elsewhere and a pin moved elsewhere all survive it, with the new order kept and nothing
+  pushed. An unsynced edit made here still wins after a reorder, and a reorder made while the opening sync is in
+  flight keeps the tick. A task Lighten today keeps, and a task Remind me is set on, both keep a tick made elsewhere.
+- `task-writes.test.ts`: a reorder through the real `writeTasks(rebaseOnLatest(...))`, including a rename saved
+  earlier in the same tap and a sync adopted between the render and the tap.
+
+With the old stamps put back, all eighteen new or changed tests fail. Manual: AUTH-13 and AUTH-14, written so that only
+a cold open syncs and the web sends its edits before the phone pulls (an adversarial review found the first draft of
+AUTH-13 could not pass even on correct code). It is a bug fix, which the core-screen freeze allows. It reaches the web
+on merge, and the phones, where Remind me lives, with the next store build.

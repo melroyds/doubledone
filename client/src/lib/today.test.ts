@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { type Recurrence } from './recurrence';
-import { applyManualOrder, completeAncestors, deferTo, deferToTomorrow, groupLater, hasActiveTinyChild, LATER_NEAR_DAYS, laterFoldKey, healStuckParents, holdSecond, isDoneOn, openInTodaysOrder, pinFirst, renameTask, resurfaceOpenParent, setBig, setPin, setSequence, settleCompletions, skipOn, tasksForToday, tinyParentTitle, toggleDoneOn, type Scheduled, upcomingTasks, tuckFinished } from './today';
+import { applyManualOrder, applySpread, completeAncestors, deferTo, deferToTomorrow, groupLater, hasActiveTinyChild, LATER_NEAR_DAYS, laterFoldKey, healStuckParents, holdSecond, isDoneOn, openInTodaysOrder, pinFirst, renameTask, resurfaceOpenParent, setBig, setNudge, setPin, setSequence, settleCompletions, skipOn, tasksForToday, tinyParentTitle, toggleDoneOn, type Scheduled, upcomingTasks, tuckFinished } from './today';
 
 const today = new Date(2026, 5, 17);
 const iso = '2026-06-17';
@@ -105,27 +105,67 @@ describe('applyManualOrder', () => {
 });
 
 describe('setSequence', () => {
-  const mk = (id: string, manualOrder?: number) => ({ id, updatedAt: 0, ...(manualOrder != null ? { manualOrder } : {}) });
+  // A non-zero stamp, so "left alone" can never be confused with "reset to 0".
+  const mk = (id: string, manualOrder?: number) => ({ id, updatedAt: 7, ...(manualOrder != null ? { manualOrder } : {}) });
 
-  it('stamps manualOrder = position for each id in the order and bumps updatedAt', () => {
-    const out = setSequence([mk('a'), mk('b'), mk('c')], ['c', 'a', 'b'], 500);
-    expect(out.find((x) => x.id === 'c')).toMatchObject({ manualOrder: 0, updatedAt: 500 });
-    expect(out.find((x) => x.id === 'a')).toMatchObject({ manualOrder: 1, updatedAt: 500 });
-    expect(out.find((x) => x.id === 'b')).toMatchObject({ manualOrder: 2, updatedAt: 500 });
+  // updatedAt stays as it was (2026-12-01): manualOrder is local-only and the sync merge carries it whichever row
+  // wins, and a stamp would make every reordered task beat an edit made on another device (sync-merge.test.ts).
+  it('stamps manualOrder = position for each id in the order and leaves updatedAt alone', () => {
+    const out = setSequence([mk('a'), mk('b'), mk('c')], ['c', 'a', 'b']);
+    expect(out.find((x) => x.id === 'c')).toMatchObject({ manualOrder: 0, updatedAt: 7 });
+    expect(out.find((x) => x.id === 'a')).toMatchObject({ manualOrder: 1, updatedAt: 7 });
+    expect(out.find((x) => x.id === 'b')).toMatchObject({ manualOrder: 2, updatedAt: 7 });
   });
 
-  it('clears a stale manualOrder off a task not in the new order, bumping its updatedAt', () => {
-    const out = setSequence([mk('a', 0), mk('b', 1)], ['b'], 500);
-    expect(out.find((x) => x.id === 'b')).toMatchObject({ manualOrder: 0, updatedAt: 500 });
+  it('clears a stale manualOrder off a task not in the new order, leaving its updatedAt alone', () => {
+    const out = setSequence([mk('a', 0), mk('b', 1)], ['b']);
+    expect(out.find((x) => x.id === 'b')).toMatchObject({ manualOrder: 0, updatedAt: 7 });
     const a = out.find((x) => x.id === 'a')!;
     expect(a).not.toHaveProperty('manualOrder');
-    expect(a.updatedAt).toBe(500);
+    expect(a.updatedAt).toBe(7);
   });
 
   it('leaves an unrelated, never-ordered task untouched (the same reference, no churn)', () => {
     const before = mk('a');
-    const out = setSequence([before, mk('b')], ['b'], 500);
+    const out = setSequence([before, mk('b')], ['b']);
     expect(out.find((x) => x.id === 'a')).toBe(before);
+  });
+});
+
+describe('applySpread (Lighten today accepted)', () => {
+  const day = new Date(2026, 11, 1);
+  const mk = (id: string, due?: string | null) => ({ id, updatedAt: 7, ...(due !== undefined ? { due } : {}) });
+
+  it('moves a task the spread pushes out: its new day and a stamp, because the person accepted that move', () => {
+    const out = applySpread([mk('a')], new Map([['a', 2]]), day, 900);
+    expect(out[0]).toMatchObject({ due: '2026-12-03', updatedAt: 900 });
+  });
+
+  // 2026-12-01: a kept task used to be rewritten as due null with a fresh stamp, which changed nothing on Today and
+  // let this device's stale copy undo a tick made elsewhere (sync-merge.test.ts).
+  it('leaves a task the spread keeps on Today exactly as it is (the same reference, no stamp)', () => {
+    const undated = mk('a');
+    const overdue = mk('b', '2026-11-28');
+    const out = applySpread([undated, overdue], new Map([['a', 0], ['b', 0]]), day, 900);
+    expect(out[0]).toBe(undated);
+    expect(out[1]).toBe(overdue);
+  });
+
+  it('leaves a task the spread does not mention alone', () => {
+    const other = mk('z');
+    const out = applySpread([other, mk('a')], new Map([['a', 1]]), day, 900);
+    expect(out[0]).toBe(other);
+  });
+});
+
+describe('setNudge (Remind me)', () => {
+  const mk = (id: string) => ({ id, updatedAt: 7 });
+
+  it('records the reminder on the one task and leaves updatedAt alone (its fields are local-only)', () => {
+    const other = mk('b');
+    const out = setNudge([mk('a'), other], 'a', 5_000, 'n1');
+    expect(out[0]).toEqual({ id: 'a', updatedAt: 7, nudgeAt: 5_000, nudgeId: 'n1' });
+    expect(out[1]).toBe(other);
   });
 });
 

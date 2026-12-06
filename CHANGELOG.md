@@ -50,6 +50,13 @@ store build._
   the same in all five languages. Only the words changed, and backups work as before. It reaches the web when merged,
   and the phones with the next store build
   ([`client/src/lib/device-claims.test.ts`](client/src/lib/device-claims.test.ts)).
+- **Reordering Today, Lighten today and Remind me no longer undo a tick made somewhere else.** Dragging a task,
+  moving it with the card's arrows, accepting Plan my day's order or Lighten today's spread, and setting Remind me
+  each marked tasks on this phone as just edited, though nothing about them had changed. So a task ticked, removed,
+  renamed or moved on another device, or by an assistant, before this phone had caught up came back as it was at the
+  next sync, everywhere. Now only a real edit counts as one, and the order still stays on this phone as before. It
+  reaches the web when merged, and the phones with the next store build
+  ([`client/src/lib/today.ts`](client/src/lib/today.ts)).
 
 ## [1.10.7] - 2026-11-15
 
