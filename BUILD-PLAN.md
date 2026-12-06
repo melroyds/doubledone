@@ -46,15 +46,18 @@ The product is complete. Grouped by theme; every commit and its reasoning is in 
 `69ef0f5`.** It carries PRs #17 to #20: the shared list's Finished fold, the active-device counts, the Android backup
 privacy wording and the reorder fix. **Android:** production AAB, versionCode 42, EAS `5e454287`. AND-23 passed in its
 log (`expo-notifications@56.0.18 ✔` at install and prebuild, `- expo-notifications (56.0.18)` with no 📦), and every
-phase, prebuilt module, warning and error matches the live versionCode 41. Not on any track yet. **iOS:** build 51,
+phase, prebuilt module, warning and error matches the live versionCode 41. **On Internal testing since 9:16am that
+morning** (Melroy's "You can do Android onto internal testing FOR me?"). The Chrome extension cannot upload a file over
+10 MB and the AAB is 87.6 MB, so Melroy picked the file and Claude did the rest. Play read it as 42 (1.10.9), Ready to
+release, with no device dropped, and the internal release carries no notes. **iOS:** build 51,
 EAS `8ca5b584`, uploaded to App Store Connect by `--auto-submit` (EAS submission `5b500434`), its log matching the
 live build 50 (0 errors, the same 9 warnings). Nothing was sent to App Review. `expo doctor` fails the same two checks
 on both as on the live 1.10.7 builds: the packages' patch drift, and a Hermes memory regression that only SDK 57 fixes
 (Backlog, "Expo SDK 57"). No store privacy form changes (decision log 2026-11-27, both entries). **Next, each on
-Melroy's word:** (1) the AAB onto Internal testing; (2) the phone checks on an updated install, never a fresh one:
-PRV-07, AUTH-13, AUTH-14, OUR-131 to OUR-134 and TEL-06; (3) the notes, `docs/release-notes/1.10.9.md`, the Play block
-and every App Store language, natively read; (4) both to review; (5) each store's `version.json` line once it is live
-there, and once both are, `ACTIVE_COUNT_FROM` and a Worker deploy.
+Melroy's word:** (1) the phone checks on an updated install, never a fresh one: PRV-07, AUTH-13, AUTH-14, OUR-131 to
+OUR-134 and TEL-06; (2) the notes, `docs/release-notes/1.10.9.md`, the Play block and every App Store language,
+natively read; (3) both to review, Android by promoting the internal release, so nothing is uploaded twice; (4) each
+store's `version.json` line once it is live there, and once both are, `ACTIVE_COUNT_FROM` and a Worker deploy.
 
 **A REORDER NO LONGER UNDOES A TICK MADE ELSEWHERE, LIVE ON THE WEB (2026-12-07, [PR #20](https://github.com/melroyds/doubledone/pull/20),
 merged as `2264438` on Melroy's word, built 2026-12-01).** Found by the work/home review: every drag, Move up or Move down on the held card,
