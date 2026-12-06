@@ -42,6 +42,20 @@ The product is complete. Grouped by theme; every commit and its reasoning is in 
 
 ## Now and next
 
+**1.10.9 BUILT FOR BOTH STORES (2026-12-07, on Melroy's "Queue the store builds for both platforms"), from main
+`69ef0f5`.** It carries PRs #17 to #20: the shared list's Finished fold, the active-device counts, the Android backup
+privacy wording and the reorder fix. **Android:** production AAB, versionCode 42, EAS `5e454287`. AND-23 passed in its
+log (`expo-notifications@56.0.18 ✔` at install and prebuild, `- expo-notifications (56.0.18)` with no 📦), and every
+phase, prebuilt module, warning and error matches the live versionCode 41. Not on any track yet. **iOS:** build 51,
+EAS `8ca5b584`, uploaded to App Store Connect by `--auto-submit` (EAS submission `5b500434`), its log matching the
+live build 50 (0 errors, the same 9 warnings). Nothing was sent to App Review. `expo doctor` fails the same two checks
+on both as on the live 1.10.7 builds: the packages' patch drift, and a Hermes memory regression that only SDK 57 fixes
+(Backlog, "Expo SDK 57"). No store privacy form changes (decision log 2026-11-27, both entries). **Next, each on
+Melroy's word:** (1) the AAB onto Internal testing; (2) the phone checks on an updated install, never a fresh one:
+PRV-07, AUTH-13, AUTH-14, OUR-131 to OUR-134 and TEL-06; (3) the notes, `docs/release-notes/1.10.9.md`, the Play block
+and every App Store language, natively read; (4) both to review; (5) each store's `version.json` line once it is live
+there, and once both are, `ACTIVE_COUNT_FROM` and a Worker deploy.
+
 **A REORDER NO LONGER UNDOES A TICK MADE ELSEWHERE, LIVE ON THE WEB (2026-12-07, [PR #20](https://github.com/melroyds/doubledone/pull/20),
 merged as `2264438` on Melroy's word, built 2026-12-01).** Found by the work/home review: every drag, Move up or Move down on the held card,
 and Plan my day's "Use this order" stamped all of Today as just edited, and so did Lighten today's "Use this spread"
@@ -528,6 +542,23 @@ the ladder is fixed and readable, never randomised.
 
 ## Backlog (deferred, with triggers)
 
+- **Expo SDK 57, for the Hermes memory fix (found 2026-12-07 in the 1.10.9 build logs).** `expo doctor` fails "Check
+  for Expo SDK versions affected by Hermes V1 regressions" on every SDK 56 build, the live 1.10.7 ones included: expo
+  56.0.12 ships Hermes V1 250829098.0.10, and the doctor names 250829098.0.16 as the first fixed version. Expo's SDK 57
+  changelog says the regression "could drastically increase memory usage in apps importing `react-native-worklets` or
+  `react-native-reanimated`", and calls `expo@57.0.9` or later "crucial for affected apps". The fix was never
+  backported to SDK 56 ([expo/expo#46519](https://github.com/expo/expo/issues/46519), closed 2026-10-26), and the old
+  `useHermesV1: false` flag does nothing. We are affected on paper: both packages are direct dependencies of `client/`
+  (reanimated 4.3.1, worklets 0.8.3) and peers of expo-router, `@expo/ui` and expo-modules-core, though nothing in
+  `client/src` imports them. The issue's own measure is a baseline that roughly doubles in a minimal app, and nothing
+  ties it to a crash or a report of ours. The same upgrade clears the doctor's other failure (the SDK 56 packages
+  behind their patches), frees `expo-store-review` from its exact 56.0.3 pin (CLAUDE.md gotcha), and is the SDK
+  upgrade the R8 entry below waits on for the console's AGP 9.0 note. It is a native upgrade: carry the expo-notifications patch and its `buildFromSource`
+  across, re-check every gotcha that names a version, and give it its own build and a device pass of widget, share,
+  purchases, reminders and Ours. **Trigger:** the first report that looks like memory (the app starting over when
+  brought back, a crash with nothing to show for it, a rise in Play's Android vitals), or the first quiet week after
+  1.10.9 is live in both stores, whichever comes first. Expo calls the fix crucial and SDK 56 will never get it, so
+  this should not wait for a report.
 - **The glance stayed away on one phone until its notifications were switched off and on (found 2026-11-26).** An
   early subscriber's Samsung never showed Today in your notifications, though Settings read "Comes at 12:00." the
   same morning, which means notifications allowed, the category on and something open on Today. Switching DoubleDone's
