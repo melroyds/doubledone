@@ -12603,6 +12603,11 @@ the old one; `app.json` still leaves `allowBackup` at its default with no backup
 until the copy changes; every language's `landing.priv1` names Android; and no string in any of the five catalogues
 uses that language's "never leaves", "sent anywhere" or "only on this device". Manual: PRV-07.
 
+**Shipped 2026-12-07.** Merged on Melroy's word ("Merge 19 and 20.") as `4fcd8ce` (PR #19, every CI check green),
+after a merge from `main` that kept PR #18's privacy paragraph beside this one (the two agree on Android's backup).
+Read back from doubledone.app: the privacy page carries the backup sentence and the 27 November date. Backups stay on.
+The phones carry the new lines from their next store build.
+
 ## 2026-12-01: reorders, Lighten today and Remind me no longer stamp tasks nobody edited, so none can undo a tick made elsewhere
 
 Found the same day by the review of a payer's work/home ask, while checking whether "drag your work tasks to the top"
@@ -12678,3 +12683,8 @@ With the old stamps put back, all eighteen new or changed tests fail. Manual: AU
 a cold open syncs and the web sends its edits before the phone pulls (an adversarial review found the first draft of
 AUTH-13 could not pass even on correct code). It is a bug fix, which the core-screen freeze allows. It reaches the web
 on merge, and the phones, where Remind me lives, with the next store build.
+
+**Shipped 2026-12-07.** Merged on Melroy's word ("Merge 19 and 20.") as `2264438` (PR #20), after two merges from
+`main` that kept PR #18's and PR #19's entries beside this one. Its lint, type-check and test job was still queued
+at the merge, so it rested on the same three gates passing locally on that exact commit, and the job then finished
+green. The web has the reorder and Lighten today fixes now. The phones get all three with the next store build.

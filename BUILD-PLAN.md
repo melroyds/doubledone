@@ -42,26 +42,26 @@ The product is complete. Grouped by theme; every commit and its reasoning is in 
 
 ## Now and next
 
-**A REORDER NO LONGER UNDOES A TICK MADE ELSEWHERE (2026-12-01, built on branch `fix/reorder-keeps-remote-ticks`,
-waiting on Melroy's word to merge).** Found by the work/home review: every drag, Move up or Move down on the held card,
+**A REORDER NO LONGER UNDOES A TICK MADE ELSEWHERE, LIVE ON THE WEB (2026-12-07, [PR #20](https://github.com/melroyds/doubledone/pull/20),
+merged as `2264438` on Melroy's word, built 2026-12-01).** Found by the work/home review: every drag, Move up or Move down on the held card,
 and Plan my day's "Use this order" stamped all of Today as just edited, and so did Lighten today's "Use this spread"
 for every task it kept and Remind me for its task. So a tick, a removal, a rename or a move made on the web, on
 another phone or by an assistant, and not yet pulled to this phone, was undone everywhere at the next sync. None of
 the three stamps now, because the merge already carries the order and the reminder (decision log 2026-12-01). Four
-narrower writes of the same kind are parked in the Backlog. A bug fix, so the freeze allows it. **Next:** merge on his
-word (a web deploy, no version bump), AUTH-13 and AUTH-14 on a phone and the web, and the phones with the next store
-build.
+narrower writes of the same kind are parked in the Backlog. A bug fix, so the freeze allows it. **Next:** AUTH-13 and
+AUTH-14 on a phone and the web once the phones carry it, with the next store build (Remind me lives only there).
 
-**THE PRIVACY CLAIM ABOUT ANDROID BACKUPS, FIXED (2026-11-27, on `fix/privacy-android-backup`, a pull request open,
-NOT merged).** "What you write never leaves the device" was untrue on Android, whose own backup copies the app's data
+**THE PRIVACY CLAIM ABOUT ANDROID BACKUPS, FIXED, LIVE ON THE WEB (2026-12-07, [PR #19](https://github.com/melroyds/doubledone/pull/19),
+merged as `4fcd8ce` on Melroy's word, built 2026-11-27).** "What you write never leaves the device" was untrue on Android, whose own backup copies the app's data
 to the person's Google account (Expo's default `allowBackup`, no backup rules). Both privacy copies, the front page's
 privacy line and the welcome's AI-off note now say what you write is never sent to us unless you choose an AI feature
 or sync, and the policy names the backup (decision log 2026-11-27). Backups stay on, which keeps a signed-out list
-through a new phone. Turning them off is Melroy's call and would need a store build. **Next:** the merge on his word
-(a web deploy, no version bump). The phones carry the new lines from their next store build.
+through a new phone. Turning them off is Melroy's call and would need a store build. Read back from doubledone.app
+after the deploy: the privacy page carries the backup sentence and the 27 November date. **Next:** the phones carry the
+new lines from their next store build (PRV-07).
 
 **ACTIVE DEVICES, COUNTED WITH NO DEVICE ID, LIVE ON THE WEB AS 1.10.9 (2026-12-06, [PR #18](https://github.com/melroyds/doubledone/pull/18),
-merged as `ed038dd` on Melroy's word, after Worker `aff1cc6a` went live; built 2026-11-27).** Melroy asked how to see daily active users, free as well as paid, and chose the daily and weekly counts
+merged as `ed038dd` on Melroy's word, after Worker `aff1cc6a` went live, built 2026-11-27).** Melroy asked how to see daily active users, free as well as paid, and chose the daily and weekly counts
 plus the week-six counter. Opening the app now sends bare names to the beacon that already exists: `day.opened` once a
 UTC day per device, `week.opened` once a UTC week, `device.new` on a new install's first open, and `week.six.opened` on
 its first open in days 35 to 41, the spec's retention bar as a number. A name that gets no answer is kept and sent when

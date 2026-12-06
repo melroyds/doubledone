@@ -19,8 +19,10 @@ versioning: [SemVer](https://semver.org/).
 
 _Live on the web as 1.10.9 on 2026-12-06 ([PR #18](https://github.com/melroyds/doubledone/pull/18), merged as `ed038dd`, after its Worker
 `aff1cc6a` went live), carrying the shared list's Finished fold from 1.10.8 on 2026-11-21
-([PR #17](https://github.com/melroyds/doubledone/pull/17), merged as `060bda3`). The phones get both with the next
-store build._
+([PR #17](https://github.com/melroyds/doubledone/pull/17), merged as `060bda3`). The two fixes below joined it on
+2026-12-07 with no version bump: [PR #19](https://github.com/melroyds/doubledone/pull/19) as `4fcd8ce` and
+[PR #20](https://github.com/melroyds/doubledone/pull/20) as `2264438`. The phones get all of it with the next store
+build._
 
 ### Added
 - **Finished items on a shared list fold away.** A ticked item stays in place for the day it was ticked. From the
