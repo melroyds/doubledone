@@ -12523,5 +12523,18 @@ one place (`client/src/lib/active-watch.ts`).
   the run (11am in Melbourne), and a page whose storage had been cleared counted as a new device on the new day, which
   is right. The local rows were deleted afterwards.
 
-**Not shipped yet.** On `feat/active-devices` with a pull request open. In this order: Melroy's Worker deploy, his
-merge (the web becomes 1.10.9), then `ACTIVE_COUNT_FROM` once both store builds carrying the count are live.
+**The EU and UK call, Melroy's, 2026-12-06: ship as built.** The note the device keeps for these counts is disclosed
+in both privacy copies, with no prompt and no switch, as the widget's daily note has been since 10 November. The
+consent question waits on the lawyer's list, now a Backlog entry of its own (Legal). If the answer is consent, the
+count is gated in one place, `client/src/lib/active-watch.ts`. Decided against:
+- *An off switch first:* one Settings switch, on by default, the kind of opt-out that UK and French rules for
+  anonymous statistics look for. About half a day plus a review, for a question nobody has raised yet, and it adds a
+  setting. It is the first thing to build if the lawyer says so.
+- *Asking EU and UK devices first:* a prompt on open, against the no-friction rule, and counts with holes in them.
+
+**Shipped 2026-12-06.** Worker `aff1cc6a` was deployed from `feat/active-devices` (`f5dd524`) on Melroy's word ("Can
+we do PR #18 then?"), and checked without sending an event: the same bindings, /health 200, `info.version` 1.4.0,
+/entitlement and /gift/eligibility 401 JSON, /mcp 401, the Stripe webhook 400 bad signature, /admin/analytics 401.
+The only other server change since `ed39471d`'s source was a comment, and `ed39471d` is the rollback target. PR #18
+merged as `ed038dd`, and doubledone.app's `version.json` reads web 1.10.9. The phones count from their next store
+build, on Melroy's ask, and `ACTIVE_COUNT_FROM` waits until both are live.

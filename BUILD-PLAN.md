@@ -42,8 +42,8 @@ The product is complete. Grouped by theme; every commit and its reasoning is in 
 
 ## Now and next
 
-**ACTIVE DEVICES, COUNTED WITH NO DEVICE ID (2026-11-27, built on `feat/active-devices`, a pull request open, NOT
-merged).** Melroy asked how to see daily active users, free as well as paid, and chose the daily and weekly counts
+**ACTIVE DEVICES, COUNTED WITH NO DEVICE ID, LIVE ON THE WEB AS 1.10.9 (2026-12-06, [PR #18](https://github.com/melroyds/doubledone/pull/18),
+merged as `ed038dd` on Melroy's word, after Worker `aff1cc6a` went live; built 2026-11-27).** Melroy asked how to see daily active users, free as well as paid, and chose the daily and weekly counts
 plus the week-six counter. Opening the app now sends bare names to the beacon that already exists: `day.opened` once a
 UTC day per device, `week.opened` once a UTC week, `device.new` on a new install's first open, and `week.six.opened` on
 its first open in days 35 to 41, the spec's retention bar as a number. A name that gets no answer is kept and sent when
@@ -52,15 +52,13 @@ already in use is never counted as new and the web's landing page is never count
 that says it is automation or a crawler, but a store's own test devices do count, as new devices that never return.
 The Analytics Centre gains an Active devices section after Money. With no device id a week is its own count, and the
 week-six figure is an estimate the page explains and holds back until `ACTIVE_COUNT_FROM` names the day the phones
-began counting, and then for ten weeks. Three adversarial reviews shaped it (decision log 2026-11-27). **Open question
-for Melroy before the merge:** the device keeps a small note for these counts, and EU and UK rules on storing anything
-on a device for analytics may want consent (the privacy pages now disclose the note, and the question joins the
-lawyer's list). **Next, in this order:** Melroy's Worker deploy (until it is live, the daily and weekly counts lapse
-unsent at the end of their day or week, while the once-ever ones wait on each device); then the merge on his word,
-which makes the web 1.10.9; then TEL-05 and TEL-07 against a local Worker and ANA-02 on the deployed page. The phones
-count from their next store build (TEL-06, PRV-06): once both store builds carrying the count are live, set
-`ACTIVE_COUNT_FROM` in `server/wrangler.jsonc` to the later release day and deploy the Worker, or the week-six estimate
-never starts.
+began counting, and then for ten weeks. Three adversarial reviews shaped it (decision log 2026-11-27). **The EU and
+UK consent call, Melroy's, 2026-12-06: ship as built.** The privacy pages disclose the note the device keeps, and the
+question waits on the lawyer's list (Backlog, Legal). If the answer is consent, the count is gated in one place,
+`client/src/lib/active-watch.ts`. **Next:** TEL-05 and TEL-07 against a local Worker, and ANA-02 on the deployed page.
+The phones count from their next store build, on Melroy's ask (TEL-06, PRV-06). Once both store builds carrying the
+count are live, set `ACTIVE_COUNT_FROM` in `server/wrangler.jsonc` to the later release day and deploy the Worker, or
+the week-six estimate never starts.
 
 **A "FINISHED" FOLD ON THE SHARED LIST, LIVE ON THE WEB AS 1.10.8 (2026-11-21, [PR #17](https://github.com/melroyds/doubledone/pull/17), merged as `060bda3` on Melroy's word).** It
 was parked an hour earlier with "a shared list gets cluttered" as its trigger, and Melroy's own list was it ("I see
@@ -1216,6 +1214,9 @@ A payer asked for a way to keep work tasks apart from home tasks, with search by
 - **Before any build:** a decision-log entry that excepts one fixed Work mark from "No folders, tags, projects" (the stopping list below), or Melroy's no. Then the review's must-fixes. The Right now slot stays clock-only. The switch never removes itself. The Add button says where a task will land. Every reorder writes through one splice, so a drag inside Work cannot wipe the hidden rows' order (`setSequence` clears `manualOrder` off every task it is not given). Select all acts only on what is on screen. The pin, the held task and an open card show in both views.
 - **Decided against:** places you name (a naming sheet is the user-managed structure the decision log rules out), hashtags in titles as the key (a typo, a rename or an AI-written title silently drops a task out of the view), and a fold hung on Plan my day's Work day (Premium and AI only, a daily ritual, and it would change a shipped answer for everyone). Runner-up: a Find room on the Menu, a search over open task names. Cheapest, touches no frozen screen, and fills the real gap that the app has no search, but it answers the fallback rather than the ask and needs a word typed into every title.
 - **Trigger:** a third independent ask, or a counted signal (the Work day answer could be counted on `/sequence`, which logs only count and energy today). The December picture goes to the payer with the deciding question: home tasks out of sight at work, or just below the work ones? If just below, the drag answers it and nothing is built.
+
+**Legal**
+- **The lawyer's list** (started 2026-12-06, so the questions waiting on a lawyer live in one place). (1) The v1 Terms and refund drafts, which the decision log has called drafts pending a lawyer since 2026-06-27. (2) EU and UK consent for the notes the device keeps to count opens: the active-device counts' note (web from 1.10.9, the phones from their next store build) and the widget's daily note (since 10 November). The rules in question are ePrivacy Article 5(3), Germany's TDDDG section 25 and the UK's PECR regulation 6. Melroy's call on 2026-12-06 was to ship as built, disclosed in both privacy copies. If the answer is consent, the count is gated in `client/src/lib/active-watch.ts`, and an off switch in Settings is the first thing to build. (3) The two missing privacy sections, web reminders and the feedback note (Parked by the telemetry review, item 5). Trigger: hiring a lawyer, a question from a regulator or a user, or a deliberate push into the EU or UK.
 
 **Platform and build**
 - **MCP OAuth hardening follow-ups (from the 2026-07-07 security pass, both rated low).** (a) `/register` (dynamic client registration) is unauthenticated by design so real connectors can self-register, but has no per-IP rate limit, throwaway-client registration spam is possible (KV cost only, no access gained); add an OTP_LIMITER-style cap if it is ever abused. (b) Orphaned `mcp_grants` custody rows can accumulate when a provider grant dies outside re-authorization (e.g. the KV grant TTL lapsing); the encrypted refresh ciphertext sits inert and unreferenced (decryptable only with MCP_GRANT_KEY). A periodic sweep joining `mcp_grants` against live provider grants would reap them. Trigger: real registration abuse, or a custody-table size worth pruning.
