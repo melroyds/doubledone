@@ -545,6 +545,15 @@ the ladder is fixed and readable, never randomised.
 
 ## Backlog (deferred, with triggers)
 
+- **Apple's China mainland filings and two new age-rating answers (seen 2026-12-07 in App Store Connect).** The
+  version page carries three banners. (1) Update the Age Ratings answers for Location Sharing and Dating: not required
+  until 15 Jan 2027, unless a new app is submitted or another answer in that section changes. (2) A Security
+  Assessment and (3) an AI-generated content (AIGC) services declaration with its filing information, both to stay on
+  the App Store in China mainland, which existing apps must provide by 31 Jan 2027. DoubleDone is available in all 175
+  App Store countries and regions, China mainland among them, and Claude answers its AI features, which an AIGC
+  filing would have to cover. **Trigger:** 10 Jan 2027, or the first App Store submission after it. Answer the two
+  age-rating questions (App Information), then decide China mainland, Melroy's call: take it out of availability
+  (Pricing and Availability, App Availability, Manage), the likely answer for an app with no entity in China, or file.
 - **Expo SDK 57, for the Hermes memory fix (found 2026-12-07 in the 1.10.9 build logs).** `expo doctor` fails "Check
   for Expo SDK versions affected by Hermes V1 regressions" on every SDK 56 build, the live 1.10.7 ones included: expo
   56.0.12 ships Hermes V1 250829098.0.10, and the doctor names 250829098.0.16 as the first fixed version. Expo's SDK 57
