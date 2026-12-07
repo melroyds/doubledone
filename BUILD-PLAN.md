@@ -42,6 +42,22 @@ The product is complete. Grouped by theme; every commit and its reasoning is in 
 
 ## Now and next
 
+**1.10.9 SENT TO REVIEW ON BOTH STORES (2026-12-07, on Melroy's "I want you to deploy both in Android and Apple for
+me please").** **Android:** the internal release 42 (1.10.9) promoted to Production at 100%, all countries, with the
+six-language notes pasted from [`docs/release-notes/1.10.9.md`](docs/release-notes/1.10.9.md) through the clipboard
+and checked against the file by hash. Ready to release, no device dropped, sent for review at 11:31pm Melbourne, and
+Play's quick checks passed. Managed publishing is off, so it goes live as soon as Google approves, and until then
+Remove changes on Publishing overview pulls it. **iOS:** version 1.10.9 made in App Store Connect with build 51. App Store
+Connect had copied 1.10.7's What's New into every localisation, so all seven were replaced, and the App Review notes'
+version paragraph with 1.10.9's, every field read back from Apple's server by hash. Released automatically after
+approval, to all users at once, as 1.10.7 was. Submitted at 11:37pm Melbourne, Waiting for Review. A fact-check
+before pasting corrected the approved English (the notes file says how). The phone checks were not reported before
+sending, so they run while the stores review, and Play made no pre-launch report for the internal build. **Next:**
+(1) the phone checks, PRV-07, AUTH-13, AUTH-14, OUR-131 to OUR-134 and TEL-06, on an updated install. If one fails
+before approval, pull the release (Remove changes on Play, remove this version from review on Apple); (2) each store's
+`version.json` line once it is live there; (3) once both are live, `ACTIVE_COUNT_FROM` in `server/wrangler.jsonc` to
+the later release day, and a Worker deploy on Melroy's OK.
+
 **1.10.9 BUILT FOR BOTH STORES (2026-12-07, on Melroy's "Queue the store builds for both platforms"), from main
 `69ef0f5`.** It carries PRs #17 to #20: the shared list's Finished fold, the active-device counts, the Android backup
 privacy wording and the reorder fix. **Android:** production AAB, versionCode 42, EAS `5e454287`. AND-23 passed in its
@@ -53,11 +69,8 @@ release, with no device dropped, and the internal release carries no notes. **iO
 EAS `8ca5b584`, uploaded to App Store Connect by `--auto-submit` (EAS submission `5b500434`), its log matching the
 live build 50 (0 errors, the same 9 warnings). Nothing was sent to App Review. `expo doctor` fails the same two checks
 on both as on the live 1.10.7 builds: the packages' patch drift, and a Hermes memory regression that only SDK 57 fixes
-(Backlog, "Expo SDK 57"). No store privacy form changes (decision log 2026-11-27, both entries). **Next, each on
-Melroy's word:** (1) the phone checks on an updated install, never a fresh one: PRV-07, AUTH-13, AUTH-14, OUR-131 to
-OUR-134 and TEL-06; (2) the notes, `docs/release-notes/1.10.9.md`, the Play block and every App Store language,
-natively read; (3) both to review, Android by promoting the internal release, so nothing is uploaded twice; (4) each
-store's `version.json` line once it is live there, and once both are, `ACTIVE_COUNT_FROM` and a Worker deploy.
+(Backlog, "Expo SDK 57"). No store privacy form changes (decision log 2026-11-27, both entries). Sent to
+review on both stores the same night (the entry above).
 
 **A REORDER NO LONGER UNDOES A TICK MADE ELSEWHERE, LIVE ON THE WEB (2026-12-07, [PR #20](https://github.com/melroyds/doubledone/pull/20),
 merged as `2264438` on Melroy's word, built 2026-12-01).** Found by the work/home review: every drag, Move up or Move down on the held card,
