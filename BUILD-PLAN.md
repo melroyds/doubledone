@@ -42,6 +42,18 @@ The product is complete. Grouped by theme; every commit and its reasoning is in 
 
 ## Now and next
 
+**1.10.9 IS LIVE ON BOTH STORES (seen 2026-12-10).** Apple approved build 51 and released it automatically at 22:01
+UTC on 2026-12-07 (9:01am on the 8th in Melbourne), and Apple's lookup reads 1.10.9. The Play listing reads 1.10.9 in
+AU, US and GB, dated 7 Dec 2026 (versionCode 42 at 100%). The Finished fold, the active-device counts, the backup
+privacy wording and the reorder fix are now on the web and both stores. **Next, each on Melroy's word:** (1)
+`client/public/version.json` ios and android to 1.10.9, so a phone on 1.10.7 or older gets the calm "a newer version
+is ready" (a push to main, so it deploys the web, as `8b6a3ef` did for 1.10.7); (2) `ACTIVE_COUNT_FROM` set to
+`2026-12-08` in `server/wrangler.jsonc`, and a Worker deploy. The counts run on UTC days, Apple went live late on 7
+Dec UTC, and Google's listing gives only a date, so the 8th is the first day both phones were certainly counting new
+installs. Too early would take in a day when a phone was not yet counting, while a day late only delays the week-six
+estimate by a day, and it then starts around mid-February 2027; (3) the phone checks (PRV-07, AUTH-13, AUTH-14,
+OUR-131 to OUR-134, TEL-06), now on the live build, so a failure means a fix, not a pull.
+
 **1.10.9 SENT TO REVIEW ON BOTH STORES (2026-12-07, on Melroy's "I want you to deploy both in Android and Apple for
 me please").** **Android:** the internal release 42 (1.10.9) promoted to Production at 100%, all countries, with the
 six-language notes pasted from [`docs/release-notes/1.10.9.md`](docs/release-notes/1.10.9.md) through the clipboard
@@ -52,11 +64,8 @@ Connect had copied 1.10.7's What's New into every localisation, so all seven wer
 version paragraph with 1.10.9's, every field read back from Apple's server by hash. Released automatically after
 approval, to all users at once, as 1.10.7 was. Submitted at 11:37pm Melbourne, Waiting for Review. A fact-check
 before pasting corrected the approved English (the notes file says how). The phone checks were not reported before
-sending, so they run while the stores review, and Play made no pre-launch report for the internal build. **Next:**
-(1) the phone checks, PRV-07, AUTH-13, AUTH-14, OUR-131 to OUR-134 and TEL-06, on an updated install. If one fails
-before approval, pull the release (Remove changes on Play, remove this version from review on Apple); (2) each store's
-`version.json` line once it is live there; (3) once both are live, `ACTIVE_COUNT_FROM` in `server/wrangler.jsonc` to
-the later release day, and a Worker deploy on Melroy's OK.
+sending, so they run while the stores review, and Play made no pre-launch report for the internal build. Both
+stores approved it within a day (the entry above).
 
 **1.10.9 BUILT FOR BOTH STORES (2026-12-07, on Melroy's "Queue the store builds for both platforms"), from main
 `69ef0f5`.** It carries PRs #17 to #20: the shared list's Finished fold, the active-device counts, the Android backup

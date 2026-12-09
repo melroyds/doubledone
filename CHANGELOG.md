@@ -17,12 +17,16 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
-_Live on the web as 1.10.9 on 2026-12-06 ([PR #18](https://github.com/melroyds/doubledone/pull/18), merged as `ed038dd`, after its Worker
-`aff1cc6a` went live), carrying the shared list's Finished fold from 1.10.8 on 2026-11-21
-([PR #17](https://github.com/melroyds/doubledone/pull/17), merged as `060bda3`). The two fixes below joined it on
-2026-12-07 with no version bump: [PR #19](https://github.com/melroyds/doubledone/pull/19) as `4fcd8ce` and
-[PR #20](https://github.com/melroyds/doubledone/pull/20) as `2264438`. The phones get all of it with the next store
-build._
+## [1.10.9] - 2026-12-07
+
+_Sent to both stores on 2026-12-07 and live on both within a day: the App Store's automatic release sent out build 51
+at 22:01 UTC on the 7th, and Google Play published versionCode 42 at 100%, its listing dated 7 Dec. The web took it as
+it was made: 1.10.9 on 2026-12-06 ([PR #18](https://github.com/melroyds/doubledone/pull/18), merged as `ed038dd`,
+after its Worker `aff1cc6a` went live), carrying the shared list's Finished fold from 1.10.8 on 2026-11-21
+([PR #17](https://github.com/melroyds/doubledone/pull/17), merged as `060bda3`), then the two fixes below on
+2026-12-07 with no version bump, [PR #19](https://github.com/melroyds/doubledone/pull/19) as `4fcd8ce` and
+[PR #20](https://github.com/melroyds/doubledone/pull/20) as `2264438`. Store notes:
+[`docs/release-notes/1.10.9.md`](docs/release-notes/1.10.9.md)._
 
 ### Added
 - **Finished items on a shared list fold away.** A ticked item stays in place for the day it was ticked. From the
@@ -49,8 +53,8 @@ build._
   your Google account can include the app's data, your tasks with it, which is how a new phone brings them back. The
   privacy policy now says what you write is never sent to us unless you choose an AI feature or sync, and that Google
   keeps that backup for you and we never see it. The front page's privacy line and the welcome's note with AI off say
-  the same in all five languages. Only the words changed, and backups work as before. It reaches the web when merged,
-  and the phones with the next store build
+  the same in all five languages. Only the words changed, and backups work as before. It reached the web
+  on 2026-12-07, and the phones with 1.10.9
   ([`client/src/lib/device-claims.test.ts`](client/src/lib/device-claims.test.ts)).
 - **Reordering Today, Remind me and the tasks Lighten today keeps no longer undo a tick made somewhere else.**
   Dragging a task, moving it with the card's arrows, accepting Plan my day's order or Lighten today's spread, and
@@ -58,7 +62,7 @@ build._
   ticked, removed, renamed or moved on another device, or by an assistant, before this phone had caught up came back
   as it was at the next sync, everywhere. Now only a real edit counts as one, and the order still stays on this phone
   as before. A task Lighten today moves to a later day, or one moved with Move to, is a real edit, so it still counts.
-  It reaches the web when merged, and the phones with the next store build
+  It reached the web on 2026-12-07, and the phones with 1.10.9
   ([`client/src/lib/today.ts`](client/src/lib/today.ts)).
 
 ## [1.10.7] - 2026-11-15
