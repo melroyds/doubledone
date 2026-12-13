@@ -62,10 +62,12 @@
     // The hard Anthropic monthly cap in dollars, the control centre's spend alarm baseline
     // (see server/src/monitor.ts). Non-secret. The dead-man's-switch ping URL is the
     // optional HEARTBEAT_URL Worker secret (npx wrangler secret put HEARTBEAT_URL).
-    "ANTHROPIC_MONTHLY_CAP_USD": "25"
+    "ANTHROPIC_MONTHLY_CAP_USD": "25",
     // The day every platform began counting new installs for the Analytics Centre's week-six estimate (see
     // server/src/analytics.ts and docs/operations.md): the later of the days the iOS and Android builds carrying the
-    // active-device counts went live. Unset until then, so the estimate waits. Uncomment with the real day:
-    // , "ACTIVE_COUNT_FROM": "YYYY-MM-DD"
+    // active-device counts went live, as a UTC day. Both were 1.10.9: Apple released it at 22:01 UTC on 2026-12-07 and
+    // Google's listing gives only a date, 7 Dec, so the 8th is the first UTC day iPhones counted from its start, with
+    // Android out by then or within hours. Too early would read low, a day late only delays the estimate. Set 2026-12-13.
+    "ACTIVE_COUNT_FROM": "2026-12-08"
   }
 }

@@ -45,16 +45,17 @@ The product is complete. Grouped by theme; every commit and its reasoning is in 
 **1.10.9 IS LIVE ON BOTH STORES (seen 2026-12-10).** Apple approved build 51 and released it automatically at 22:01
 UTC on 2026-12-07 (9:01am on the 8th in Melbourne), and Apple's lookup reads 1.10.9. The Play listing reads 1.10.9 in
 AU, US and GB, dated 7 Dec 2026 (versionCode 42 at 100%). The Finished fold, the active-device counts, the backup
-privacy wording and the reorder fix are now on the web and both stores. **Next, each on Melroy's word:** (1)
-`client/public/version.json` ios and android to 1.10.9, so a phone on 1.10.7 or older gets the calm "a newer version
-is ready" (a push to main, so it deploys the web, as `8b6a3ef` did for 1.10.7); (2) `ACTIVE_COUNT_FROM` set to
-`2026-12-08` in `server/wrangler.jsonc`, and a Worker deploy. The counts run on UTC days, Apple went live late on 7
-Dec UTC, and Google's listing gives only a date, so the 8th is the first day both phones were certainly counting new
-installs. Too early would take in a day when a phone was not yet counting, while a day late only delays the week-six
-estimate by a day, and it then starts around mid-February 2027; (3) the phone checks (PRV-07, PRV-06, AUTH-13,
-AUTH-14, OUR-131 to OUR-134, TEL-06), now on the live build, so a failure means a fix, not a pull. Several of their
-cases were stale or could not fail as written, and were corrected on 2026-12-13, so run them from the regenerated
-suite.
+privacy wording and the reorder fix are now on the web and both stores. **Done 2026-12-13, on Melroy's word ("Yeah, do
+that too"):** `client/public/version.json` offers 1.10.9 to both phones, so a phone on 1.10.7 or older gets the calm "a
+newer version is ready" (a push to main, so it deployed the web, as `8b6a3ef` did for 1.10.7). `ACTIVE_COUNT_FROM` is
+`2026-12-08` in `server/wrangler.jsonc`, live in Worker `81e7970f` (the rollback is `aff1cc6a`, identical but for the
+var). The counts run on UTC days. Apple went live at 22:01 UTC on 7 Dec, and Google's listing gives only a date, 7
+Dec, so the 8th is the first UTC day iPhones counted from its start, with Android out by then or within hours, which
+at this scale would not move the estimate. Too early would take in a day when a phone was not yet counting, while a
+day late only delays the estimate by a day. The week-six estimate now waits only for its 69 days of history, and first
+shows on 2027-02-15. **Next:** the phone checks (PRV-07, PRV-06, AUTH-13, AUTH-14, OUR-131 to OUR-134, TEL-06), not
+run yet, on the live build, so a failure means a fix, not a pull. Several of their cases were stale or could not fail
+as written, and were corrected on 2026-12-13, so run them from the regenerated suite.
 
 **1.10.9 SENT TO REVIEW ON BOTH STORES (2026-12-07, on Melroy's "I want you to deploy both in Android and Apple for
 me please").** **Android:** the internal release 42 (1.10.9) promoted to Production at 100%, all countries, with the

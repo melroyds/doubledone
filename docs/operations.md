@@ -38,11 +38,11 @@ The custom alarms only protect you while the cron is firing. If the cron silentl
 
 **Configuration** (Worker secrets and vars, see [`server/wrangler.jsonc`](../server/wrangler.jsonc)):
 - `ANTHROPIC_MONTHLY_CAP_USD` (var, default `25`): the spend baseline. Tunable without a code change.
-- `ACTIVE_COUNT_FROM` (var, unset until the phones count): the UTC day (YYYY-MM-DD) every platform began counting new
-  installs, which is the later of the days the iOS and Android builds carrying the active-device counts went live.
-  The Analytics Centre's week-six estimate waits for it, then for 69 days, because the web starts counting new
-  installs weeks before the phones and an estimate before that would read low. Set it in `server/wrangler.jsonc` and
-  deploy.
+- `ACTIVE_COUNT_FROM` (var, `2026-12-08` since 2026-12-13, when 1.10.9 had taken the counts to both stores): the UTC
+  day (YYYY-MM-DD) every platform began counting new installs, which is the later of the days the iOS and Android
+  builds carrying the active-device counts went live. The Analytics Centre's week-six estimate waits for it, then for
+  69 days, because the web starts counting new installs weeks before the phones and an estimate before that would read
+  low, so it first shows on 2027-02-15. It lives in `server/wrangler.jsonc`, and a change needs a Worker deploy.
 - `SEND_EMAIL` (binding) + `FEEDBACK_TO` (secret): the alert email path, shared with in-app feedback.
 - `HEARTBEAT_URL` (secret, optional): the dead-man's-switch ping. Set with `npx wrangler secret put HEARTBEAT_URL`.
 
