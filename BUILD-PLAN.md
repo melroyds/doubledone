@@ -51,8 +51,10 @@ is ready" (a push to main, so it deploys the web, as `8b6a3ef` did for 1.10.7); 
 `2026-12-08` in `server/wrangler.jsonc`, and a Worker deploy. The counts run on UTC days, Apple went live late on 7
 Dec UTC, and Google's listing gives only a date, so the 8th is the first day both phones were certainly counting new
 installs. Too early would take in a day when a phone was not yet counting, while a day late only delays the week-six
-estimate by a day, and it then starts around mid-February 2027; (3) the phone checks (PRV-07, AUTH-13, AUTH-14,
-OUR-131 to OUR-134, TEL-06), now on the live build, so a failure means a fix, not a pull.
+estimate by a day, and it then starts around mid-February 2027; (3) the phone checks (PRV-07, PRV-06, AUTH-13,
+AUTH-14, OUR-131 to OUR-134, TEL-06), now on the live build, so a failure means a fix, not a pull. Several of their
+cases were stale or could not fail as written, and were corrected on 2026-12-13, so run them from the regenerated
+suite.
 
 **1.10.9 SENT TO REVIEW ON BOTH STORES (2026-12-07, on Melroy's "I want you to deploy both in Android and Apple for
 me please").** **Android:** the internal release 42 (1.10.9) promoted to Production at 100%, all countries, with the
@@ -567,6 +569,36 @@ the ladder is fixed and readable, never randomised.
 
 ## Backlog (deferred, with triggers)
 
+- **A closed 'AI agent access (MCP)' row gives VoiceOver no cue (found 2026-12-13 checking SET-13).** The Settings row
+  carries aria-expanded, and React Native 0.85 on iOS adds 'expanded' only when it is true and says nothing when it is
+  false, so VoiceOver reads the same label open or closed (client/src/app/settings.tsx, the LinkRow). The Finished and
+  Later lines avoid this by putting Show them or Hide them in their labels. **Trigger:** the next accessibility pass,
+  or any change to that row: give its label an open and a closed form, as those lines do.
+- **Code comments, and one catalogue key, describe behaviour that has changed (found 2026-12-13 by the suite
+  review).** In client/src/app/today.tsx, around line 158, a comment says Today never writes the shared list's cache,
+  while the same settle writes it a few lines later (and shareToOurs and toggleShared write it too). today.tsx around
+  723 and 989, and client/src/lib/sync-merge.ts around 19, call a task's reminder time a bell, which the row stopped
+  drawing in June (7bf4fd0). client/src/app/ours-list.tsx around 1015 says the held Finished line is announced as
+  unavailable, which is the word NVDA uses on the web: VoiceOver says dimmed and TalkBack disabled.
+  client/src/components/TaskRow.tsx around 623 and 1605, and today.tsx around 1641, still say 'Select more'.
+  TaskRow.tsx around 731 and 1558 describe a preview line on More that is no longer drawn, and around 1446 say the
+  Standard card keeps the accent tint, where it is a plain card with a hairline border. The catalogue key
+  today.noStepsYet has no consumer in any language. Comments and an unused string only, no behaviour. **Trigger:** the
+  next commit that touches any of those files.
+- **More manual cases have drifted from the app (found 2026-12-13, left for a dedicated pass).** The 2026-12-13 sweep
+  fixed every case on the 1.10.9 phone-check path, plus each held-card label, More step, sync order and Wi-Fi-off step
+  it met. The checkers also reported these, each with code evidence: AUTH-05 (Settings has no Sign out, the link is at
+  the foot of Today, and signing out keeps the list), AUTH-11 (signed out, Settings has no way to Sign in), PIN-05
+  (Pin is never on the card's first level, so its absence check passes without opening More), TOD-18 (its list of
+  underlined text actions is stale: 'Done adding' is gone, the low-day toggle is now the Energy pills, and 'Select
+  all' is a bordered pill in Standard), OUR-84 (it lists 'Break it down, Make tiny, Steps, Nudge' as the card's
+  actions), SB-05 and SB-06 (the keepsake limits are a month or a week, not a day, and a signed-in keepsake now
+  syncs), SB-09's remake leg, taken out on 2026-12-13 because the Calendar offers Make only for a week with no
+  keepsake or a broken picture (redesign it, for example as a two-device race), SB-11, MCP-11 and MCP-14 (they name no
+  cold open or sync), MCP-22 (its tiny-step leg says only 'on the next open'), and SEQ-06 (the full-day threshold is
+  weighted and scaled by Energy). One is app copy rather than a case: the Repeating note says to choose Remind me
+  without naming More, and REP-04 quotes it, so changing the copy means changing REP-04 in the same commit.
+  **Trigger:** before the next founder testing pass for a store release, or the next change to any of those features.
 - **Apple's China mainland filings and two new age-rating answers (seen 2026-12-07 in App Store Connect).** The
   version page carries three banners. (1) Update the Age Ratings answers for Location Sharing and Dating: not required
   until 15 Jan 2027, unless a new app is submitted or another answer in that section changes. (2) A Security
