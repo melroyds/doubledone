@@ -13,7 +13,7 @@ import { border, fonts, layout, PREMIUM_GRADIENT, PREMIUM_GRADIENT_LOCATIONS, PR
 import { billedByStore, deleteAccount } from '@/lib/account';
 import { forgetZone, tokenForAssistant } from '@/lib/account-zone';
 import { dropAiConnectors, purgeScrapbookImages } from '@/lib/ai';
-import { useSession } from '@/lib/auth';
+import { useSessionState } from '@/lib/auth';
 import { copyWhenReady } from '@/lib/copy-later';
 import { toISODate } from '@/lib/day';
 import { buildExport } from '@/lib/export';
@@ -25,6 +25,7 @@ import { fetchMonthAnswer, type NoteOutcome, takeLastNoteOutcome } from '@/lib/n
 import { answerSaysYes } from '@/lib/offer-card';
 import { picked } from '@/lib/picked';
 import { periodLabel } from '@/lib/premium-ui';
+import { inSafariTab } from '@/lib/safari-storage';
 import { accountKeepsakeImages } from '@/lib/scrapbook-sync';
 import { SELLS_HERE } from '@/lib/storefront';
 import { usePremium } from '@/lib/premium-provider';
@@ -67,7 +68,7 @@ import {
   saveReminderStyle,
   wipeLocalData,
 } from '@/lib/storage';
-import { authHeader, supabase } from '@/lib/supabase';
+import { authHeader, isSyncConfigured, supabase } from '@/lib/supabase';
 import { checkForUpdate, currentPlatform } from '@/lib/update-check';
 import { runningVersion, type UpdateStatus, updateUrl } from '@/lib/updates';
 import { track } from '@/lib/telemetry';
@@ -106,7 +107,11 @@ export default function SettingsScreen() {
   const { settings, setSettings } = useSettings();
   const styles = useThemedStyles(makeStyles);
   const theme = useTheme();
-  const session = useSession();
+  const { session, known } = useSessionState();
+  // Safari can clear a signed-out list after 7 days (lib/safari-storage), so Access & data opens with the free
+  // sign-in there. Only once the session is known, so it never flashes for someone signed in.
+  const [safariTab] = useState(() => Platform.OS === 'web' && inSafariTab());
+  const offerKeepList = safariTab && isSyncConfigured && known && !session;
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -893,6 +898,17 @@ export default function SettingsScreen() {
                 </Text>
               </View>
               {syncOk === false ? <Text style={styles.cardNote}>{t('today.syncPending')}</Text> : null}
+              <View style={styles.divider} />
+            </>
+          ) : null}
+          {offerKeepList ? (
+            <>
+              <LinkRow
+                label={t('settings.safariKeepLabel')}
+                hint={t('settings.safariKeepHint')}
+                a11y={t('settings.safariKeepLabel')}
+                onPress={() => router.push('/sign-in')}
+              />
               <View style={styles.divider} />
             </>
           ) : null}

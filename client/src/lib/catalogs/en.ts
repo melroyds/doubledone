@@ -365,7 +365,7 @@ export const en = {
     castPharmacy: 'Call the pharmacy',
     castSam: "Reply to Sam's message",
     castTaxes: 'Do my taxes',
-    faqAccountA: "No. Your tasks live on your device, and your own list works fully without signing up. To have the same list on your phone and your laptop, share a list, or start Premium's free month, sign in with your email and a one-time code. There is no password.",
+    faqAccountA: "No. Your tasks live on your device, and your own list works fully without signing up. To have the same list on your phone and your laptop, share a list, or start Premium's free month, sign in with your email and a one-time code. There is no password. If you use the website in Safari, signing in also keeps your list safe, because Safari can clear a website's data if you haven't used it for 7 days.",
     faqAccountQ: 'Do I need an account?',
     faqAiA: "Only what you use it on, and you can turn it off. The AI features are on to start. When you use one, like Sort for me, Break it down or Scan, what you chose goes to Anthropic's Claude to do the work, and Anthropic does not train on it. Scrapbook pictures are made with Cloudflare's AI models. We keep a copy without your name or account, to improve how tasks get broken down. One tap in Settings turns the AI off, and the app keeps working.",
     faqAiQ: 'Does the AI read my tasks?',
@@ -937,6 +937,8 @@ export const en = {
     weekOf: 'week of {date}',
   },
   settings: {
+    safariKeepHint: "Safari can clear a website's data if you haven't used it for 7 days. Signing in is free, and your list is kept.",
+    safariKeepLabel: 'Sign in to keep your list',
     finishedTuck: 'Tuck away',
     finishedKeep: 'Keep on Today',
     finishedHint: "Tucked away, they wait in a 'Done today' line at the foot of Today. Your Calendar keeps them either way.",

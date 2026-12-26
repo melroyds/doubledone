@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/PrimaryButton';
@@ -14,9 +14,11 @@ import { IAP_AVAILABLE } from '@/lib/purchases';
 import { STRIPE_HERE } from '@/lib/storefront';
 import { enableDailyReminder } from '@/lib/reminders';
 import { reminderReasonLine } from '@/lib/reminders-types';
+import { inSafariTab } from '@/lib/safari-storage';
 import { loadReminderHour, loadReminderOfferMade, loadTasks, saveOnboarded, saveReminderOfferMade, saveReminderOn, saveTasks, saveWhatsNewSeen } from '@/lib/storage';
 import { WHATS_NEW } from '@/lib/whats-new';
 import { makeId, type Task } from '@/lib/tasks';
+import { isSyncConfigured } from '@/lib/supabase';
 import { track } from '@/lib/telemetry';
 import { useSettings, useTheme, useThemedStyles } from '@/lib/theme-provider';
 import { allOnToday, triageToTasks } from '@/lib/triage';
@@ -100,6 +102,9 @@ export default function WelcomeScreen() {
   // session is known, reads lines that make no device or account claim (lib/welcome-privacy).
   const { session, known } = useSessionState();
   const privacy = welcomePrivacyKeys(aiEnabled, known && !session);
+  // Safari can clear a signed-out list after 7 days (lib/safari-storage), so the last screen says so once, there only.
+  const [safariTab] = useState(() => Platform.OS === 'web' && inSafariTab());
+  const safariNote = safariTab && isSyncConfigured && known && !session;
   const [step, setStep] = useState<Step>('welcome');
   const [dump, setDump] = useState('');
   const [busy, setBusy] = useState(false);
@@ -545,6 +550,7 @@ export default function WelcomeScreen() {
             <Text style={styles.fine}>
               {t(privacy.handoff)}
             </Text>
+            {safariNote && <Text style={styles.fine}>{t('settings.safariKeepHint')}</Text>}
           </View>
         )}
 

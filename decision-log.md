@@ -12688,3 +12688,29 @@ on merge, and the phones, where Remind me lives, with the next store build.
 `main` that kept PR #18's and PR #19's entries beside this one. Its lint, type-check and test job was still queued
 at the merge, so it rested on the same three gates passing locally on that exact commit, and the job then finished
 green. The web has the reorder and Lighten today fixes now. The phones get all three with the next store build.
+
+## 2026-12-27: signed-out Safari users are told Safari can clear their list, and pointed to the free sign-in
+
+**The problem.** Safari deletes everything a site's scripts have stored, localStorage included, after 7 days with no
+click, tap or typing on the site (https://webkit.org/tracking-prevention/). On the web a signed-out list lives only in
+localStorage, so it goes too, and doubledone.app warned nobody. The phone apps and signed-in lists are not affected.
+
+**Decided.** Say it once in each place it belongs, kindly, with the way to keep the list beside it:
+- Settings, Access & data: a first row, "Sign in to keep your list", with the reason under it. It opens sign-in.
+- The last Welcome screen: the same sentence under the privacy line, which can say "your tasks stay on this device".
+- Both only on the web, in Safari itself, in a tab, when sync is configured and the person is known to be signed out.
+  `lib/safari-storage.ts` matches Safari's whole user agent, so any other browser or in-app view stays quiet.
+- The landing page's "Do I need an account?" and the support page's "Where are my tasks?" name Safari in a sentence,
+  because every browser shows them. The questions stay at seven.
+
+**Decided against.**
+- `navigator.storage.persist()`: WebKit grants it by its own heuristics, and nothing shows a normal tab gets it. In the
+  Backlog.
+- "Add it to your Home Screen": exempt from the rule, but its storage is apart from Safari's, so the list would not
+  come across. Never suggest it as the fix.
+- Chrome, Firefox and Edge on an iPhone: whether the rule reaches them is not confirmed, so they stay quiet.
+- A line on Today, for now: the core screens are frozen until 3 January 2027. In the Backlog.
+
+**Tests.** `safari-storage.test.ts` covers Safari on each device, the Home Screen copy, fourteen other user agents and
+the words in all five languages. Manual: WEB-08, which needs a real Safari, because Chrome with Safari's user agent
+proves the words and the layout only.

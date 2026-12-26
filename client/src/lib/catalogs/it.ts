@@ -349,7 +349,7 @@ export const it: Catalog = {
     castPharmacy: 'Chiamare la farmacia',
     castSam: 'Rispondere al messaggio di Sam',
     castTaxes: 'Fare la dichiarazione dei redditi',
-    faqAccountA: 'No. Le tue attività restano sul tuo dispositivo, e la tua lista personale funziona in tutto e per tutto senza registrarti. Se vuoi la stessa lista sul telefono e sul portatile, condividere una lista o iniziare il mese gratuito di Premium, accedi con la tua email e un codice valido una volta sola. Non serve nessuna password.',
+    faqAccountA: 'No. Le tue attività restano sul tuo dispositivo, e la tua lista personale funziona in tutto e per tutto senza registrarti. Se vuoi la stessa lista sul telefono e sul portatile, condividere una lista o iniziare il mese gratuito di Premium, accedi con la tua email e un codice valido una volta sola. Non serve nessuna password. Se usi DoubleDone in Safari, accedendo tieni anche al sicuro la tua lista, perché Safari può cancellare i dati di un sito se non lo usi da 7 giorni.',
     faqAccountQ: 'Serve un account?',
     faqAiA: "Solo quelle su cui la usi, e puoi spegnerla. Le funzioni AI sono attive fin dall'inizio. Quando ne usi una, come «Ordina tu per me», «Dividi in passaggi» o «Scansiona», quello che hai scelto lo riceve Claude di Anthropic, che fa il lavoro, e Anthropic non lo usa per addestrare i suoi modelli. Le immagini dell'album dei ricordi sono create con i modelli AI di Cloudflare. Di quello che invii conserviamo una copia senza il tuo nome né il tuo account, per migliorare il modo in cui le attività vengono divise in passaggi. Basta un tocco nelle Impostazioni per spegnere l'AI, e l'app continua a funzionare.",
     faqAiQ: "L'AI legge le mie attività?",
@@ -914,6 +914,8 @@ export const it: Catalog = {
     weekOf: 'settimana del {date}',
   },
   settings: {
+    safariKeepHint: 'Safari può cancellare i dati di un sito se non lo usi da 7 giorni. Accedere è gratis, e la tua lista resta salvata.',
+    safariKeepLabel: 'Accedi per conservare la tua lista',
     finishedTuck: 'Metti da parte',
     finishedKeep: 'Lascia su Oggi',
     finishedHint: 'Messe da parte, aspettano in una riga «Fatto oggi» in fondo a Oggi. Il tuo Calendario le conserva comunque.',
