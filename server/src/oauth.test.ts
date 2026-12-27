@@ -3,7 +3,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import worker, { type Env } from './index';
 import { handleMcp } from './mcp';
-import { decryptSecret } from './mcp-grants';
+import { decryptSecret, encryptSecret } from './mcp-grants';
 import { isJwtShaped, isOAuthPath } from './oauth';
 import type { D1LikeDatabase } from './telemetry';
 
@@ -100,6 +100,12 @@ function formPost(path: string, fields: Record<string, string>, headers: Record<
     headers: { 'content-type': 'application/x-www-form-urlencoded', ...headers },
     body: new URLSearchParams(fields).toString(),
   });
+}
+
+/** The session as the code step seals it onto the consent page, under this env's own key. */
+async function sealed(env: Env, access: string, refresh: string): Promise<string> {
+  const key = (env as { MCP_GRANT_KEY?: string }).MCP_GRANT_KEY ?? '';
+  return btoa((await encryptSecret(key, JSON.stringify({ email: 'mel@example.com', access, refresh, ts: Date.now() }))) ?? '');
 }
 
 describe('isJwtShaped (the /mcp triage predicate)', () => {
@@ -351,8 +357,7 @@ describe('the /authorize flow (email step)', () => {
 
 describe('the /authorize flow (PKCE enforcement)', () => {
   function authorizeEnv(overrides: Partial<Env> = {}): Env {
-    // The verify->consent session carry is a stateless AES-GCM blob (no KV); the encrypted-carry
-    // path needs MCP_GRANT_KEY, else the flow falls back to plaintext hidden fields.
+    // The verify->consent session carry is a stateless AES-GCM blob (no KV), sealed under MCP_GRANT_KEY.
     const carryKey = Buffer.from(new Uint8Array(32).fill(7)).toString('base64');
     return makeEnv({ OAUTH_KV: kvMock({ 'client:client-1': CLIENT }), MCP_GRANT_KEY: carryKey, ...overrides } as Partial<Env>);
   }
@@ -425,8 +430,7 @@ describe('the /authorize flow (code + consent steps)', () => {
   }
 
   function authorizeEnv(overrides: Partial<Env> = {}): Env {
-    // The verify->consent session carry is a stateless AES-GCM blob (no KV); the encrypted-carry
-    // path needs MCP_GRANT_KEY, else the flow falls back to plaintext hidden fields.
+    // The verify->consent session carry is a stateless AES-GCM blob (no KV), sealed under MCP_GRANT_KEY.
     const carryKey = Buffer.from(new Uint8Array(32).fill(7)).toString('base64');
     return makeEnv({ OAUTH_KV: kvMock({ 'client:client-1': CLIENT }), MCP_GRANT_KEY: carryKey, ...overrides } as Partial<Env>);
   }
@@ -531,9 +535,10 @@ describe('the /authorize flow (code + consent steps)', () => {
         return new Response(null, { status: 204 });
       }),
     );
+    const env = authorizeEnv();
     const res = await worker.fetch(
-      formPost('/authorize' + AUTH_QS, { step: 'consent', decision: 'cancel', email: 'mel@example.com', sb_access: 'at-1', sb_refresh: 'rt-1' }),
-      authorizeEnv(),
+      formPost('/authorize' + AUTH_QS, { step: 'consent', decision: 'cancel', email: 'mel@example.com', sb_nonce: await sealed(env, 'at-1', 'rt-1') }),
+      env,
       ctx,
     );
     expect(seen).toEqual(['https://proj.supabase.co/auth/v1/logout?scope=local']);
@@ -544,10 +549,32 @@ describe('the /authorize flow (code + consent steps)', () => {
     expect(back.searchParams.get('state')).toBe('st1');
   });
 
-  it('Allow via the hidden-field fallback (no nonce posted) still verifies the token, stores custody ENCRYPTED, and redirects with a code', async () => {
+  it('a session somebody posts themselves is ignored: only the one the code step sealed can be allowed', async () => {
+    // A real, signed access token with a refresh token of the poster's own making, on the two plaintext fields the
+    // page once used. Kept, it would be asked about at Supabase on every call that connection ever made.
+    const fetched = jwksOnlyFetch();
+    vi.stubGlobal('fetch', fetched);
+    const { db, calls } = fakeDb();
+    const res = await worker.fetch(
+      formPost('/authorize' + AUTH_QS, { step: 'consent', decision: 'allow', email: 'mel@example.com', sb_access: await signAccess({ sub: 'user-77' }), sb_refresh: 'made-up' }),
+      authorizeEnv({ DB: db } as Partial<Env>),
+      ctx,
+    );
+    expect(res.status).toBe(400);
+    expect(calls).toEqual([]);
+    expect(fetched).not.toHaveBeenCalled();
+  });
+
+  it('with no key to seal the session, the sign-in stops at the code rather than putting it on the page', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ access_token: 'at-1', refresh_token: 'rt-1' }), { status: 200 })));
+    const res = await worker.fetch(formPost('/authorize' + AUTH_QS, { step: 'code', email: 'mel@example.com', code: '123456' }), authorizeEnv({ MCP_GRANT_KEY: undefined } as Partial<Env>), ctx);
+    expect(res.status).toBe(500);
+    expect(await res.text()).not.toContain('rt-1');
+  });
+
+  it('Allow verifies the token, stores custody ENCRYPTED, and redirects with a code', async () => {
     // The consent token is genuinely signed by the shared key; the shared JWKS is served, so
-    // defaultVerifySub does full cryptographic work here. This posts sb_access/sb_refresh with
-    // NO nonce, exercising the KV-unbound hidden-field fallback branch of stepConsent.
+    // defaultVerifySub does full cryptographic work here.
     const sbAccess = await signAccess({ sub: 'user-77' });
     vi.stubGlobal('fetch', jwksOnlyFetch());
     const { db, calls } = fakeDb();
@@ -559,8 +586,7 @@ describe('the /authorize flow (code + consent steps)', () => {
         step: 'consent',
         decision: 'allow',
         email: 'mel@example.com',
-        sb_access: sbAccess,
-        sb_refresh: 'rt-rotating-1',
+        sb_nonce: await sealed(env, sbAccess, 'rt-rotating-1'),
       }),
       env,
       ctx,
@@ -597,7 +623,7 @@ describe('the /authorize flow (code + consent steps)', () => {
     const env = authorizeEnv({ DB: db, MCP_GRANT_KEY: Buffer.from(new Uint8Array(32)).toString('base64') } as Partial<Env>);
     const forged = `${b64u({ alg: 'ES256', kid: 'k1' })}.${b64u({ sub: 'victim', iss: 'https://proj.supabase.co/auth/v1' })}.sig`;
     const res = await worker.fetch(
-      formPost('/authorize' + AUTH_QS, { step: 'consent', decision: 'allow', email: 'x@y.co', sb_access: forged, sb_refresh: 'rt' }),
+      formPost('/authorize' + AUTH_QS, { step: 'consent', decision: 'allow', email: 'x@y.co', sb_nonce: await sealed(env, forged, 'rt') }),
       env,
       ctx,
     );
@@ -634,7 +660,7 @@ describe('the /authorize flow (code + consent steps)', () => {
       const { db, calls } = fakeDb(o);
       dbCalls = calls;
       const env = authorizeEnv({ DB: db, MCP_GRANT_KEY: Buffer.from(new Uint8Array(32).fill(9)).toString('base64') } as Partial<Env>);
-      const fields: Record<string, string> = { step: 'consent', decision: 'allow', email: 'mel@example.com', sb_access: sbAccess, sb_refresh: 'rt-1' };
+      const fields: Record<string, string> = { step: 'consent', decision: 'allow', email: 'mel@example.com', sb_nonce: await sealed(env, sbAccess, 'rt-1') };
       if (tz !== undefined) fields.tz = tz;
       const res = await worker.fetch(formPost('/authorize' + AUTH_QS, fields), env, ctx);
       const insert = calls.find((c) => c.sql.startsWith('INSERT INTO mcp_grants'));
@@ -720,9 +746,10 @@ describe('the /authorize flow (code + consent steps)', () => {
           return new Response(null, { status: 204 });
         }),
       );
+      const env = authorizeEnv();
       const res = await worker.fetch(
-        formPost('/authorize' + AUTH_QS, { step: 'consent', decision: 'cancel', email: 'mel@example.com', sb_access: 'at-1', sb_refresh: 'rt-1', tz: 'Australia/Melbourne' }),
-        authorizeEnv(),
+        formPost('/authorize' + AUTH_QS, { step: 'consent', decision: 'cancel', email: 'mel@example.com', sb_nonce: await sealed(env, 'at-1', 'rt-1'), tz: 'Australia/Melbourne' }),
+        env,
         ctx,
       );
       expect(res.status).toBe(302);

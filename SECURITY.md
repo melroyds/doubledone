@@ -92,16 +92,17 @@ Only the current release is supported.
 - What ships inside the apps is public by design: the Supabase URL and its publishable anon key (row-level
   security does the authorising), the RevenueCat public SDK keys, and the web push public key.
 
-### Connecting an AI assistant (MCP and REST)
+### Connecting an AI assistant or an app (MCP and REST)
 
-- **OAuth 2.1** is how connector apps such as claude.ai and ChatGPT connect
-  ([`server/src/oauth.ts`](server/src/oauth.ts)). S256 PKCE is required, plain PKCE and the implicit flow
+- **OAuth 2.1** is how connector apps such as claude.ai and ChatGPT connect, and how anyone's own app
+  signs in to the task API ([`server/src/oauth.ts`](server/src/oauth.ts)). S256 PKCE is required, plain PKCE and the implicit flow
   are refused, and sign-in is an email code. The email step answers identically whether or not an account
-  exists, so it cannot be used to check who has one, and it is rate limited per IP.
+  exists, so it cannot be used to check who has one, and it is rate limited per IP. The last page says
+  where access will really go, whatever the app calls itself, and no other site can frame it.
 - The user's Supabase refresh token is held AES-GCM-256 encrypted in D1 under a Worker secret
   ([`server/src/mcp-grants.ts`](server/src/mcp-grants.ts)). A short-lived access token (about an hour)
   is cached alongside it, unencrypted. **Disconnect AI connectors** in Settings deletes that custody at once, so the
-  next call is refused.
+  next call is refused. A connection that ends by itself has its row deleted 31 days after the sign-in.
 - **A pasted token is your own Supabase access token**, valid for about an hour. Treat it like a
   password: whoever holds it can act as you, inside your own rows, until it expires.
 - The MCP `break_down` tool is propose-only (it adds nothing without your yes), and is capped at 20 an
@@ -134,8 +135,8 @@ Only the current release is supported.
   ([`server/src/index.ts`](server/src/index.ts)). The native apps send no Origin and are not affected.
   The REST API and the MCP server are meant to be reached from anywhere, so the token is their guard.
 - Rate limits ([`server/wrangler.jsonc`](server/wrangler.jsonc)): 30 a minute per IP on the AI routes
-  (the usage beacon has its own allowance), 5 a minute per IP on the OAuth email step, and 5 a minute
-  per user on account billing close and purchase reconcile.
+  (the usage beacon has its own allowance), 5 a minute per IP on the OAuth email step, 5 a minute
+  per user on account billing close and purchase reconcile, and 60 a minute per account on the REST API.
 - Size caps: 100 KB on text AI requests, about 1.9 MB for a scanned photo, and any request that declares
   more than 2 MB is refused before it is read.
 - Every Claude call sets a token ceiling, and every one except the weekly reflection forces a structured

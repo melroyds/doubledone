@@ -12688,3 +12688,86 @@ on merge, and the phones, where Remind me lives, with the next store build.
 `main` that kept PR #18's and PR #19's entries beside this one. Its lint, type-check and test job was still queued
 at the merge, so it rested on the same three gates passing locally on that exact commit, and the job then finished
 green. The web has the reorder and Lighten today fixes now. The phones get all three with the next store build.
+
+## 2026-12-27: anybody's own app can sign in to the task API, with the browser sign-in the connectors use
+
+**Why now.** The task API took one kind of token, copied out of Settings and good for an hour, so nothing anyone built on
+it could stay signed in. The API audit of 2026-09-25 parked longer access with a trigger, "the first outside
+integrator", and that person wrote on 27 December: a customer making a planner for themselves, who wants their tasks on
+a board. Melroy: "It shouldn't just be for him but for everybody please."
+
+**Decided: `/api/v1` takes the MCP server's OAuth sign-in.** Same page, same emailed code, same scope, same encrypted
+custody, same Disconnect. `index.ts` sorts by the token's shape, as `/mcp` always has: a pasted Supabase token, a missing
+one, the preflight and the two public docs pages go where they always went, and the sign-in service's own token goes to
+the provider, which checks it and hands `handleApi` the person's own Supabase token out of custody. The Worker still
+holds no elevated key and the app never sees a Supabase token. Registration was already open to anyone, so "for
+everybody" needed no list, no keys to hand out and nothing to approve.
+
+**With it:**
+- **`?today=true&repeats=true`** is Today as the app shows it. `?today=true` leaves repeats out, and nothing else in the
+  API could say whether today's repeat had been ticked, so a board could not have been right. It is the MCP `list_today`
+  query and rule, and a test holds the two together.
+- **60 calls a minute for each account** (`API_LIMITER`). The API never had a limit, which was fair when a token died
+  within the hour. An app left in a loop would now run for a month and could spend the database's allowance for
+  everyone. A limiter that breaks never breaks a call.
+- **A `503`, not a `401`, whenever the sign-in itself is fine:** Supabase busy, our store unreadable, a key-set blip. A
+  `401` would send the person back through the emailed code for nothing. Custody now says which it is (`resolveAccess`:
+  a token, gone, or later). `/mcp` still hears one null for both, as before. Every real `401` carries the RFC 9728 pointer
+  to the sign-in.
+- **The guide in [`docs/api.md`](docs/api.md#sign-your-app-in)**, with a whole desktop sign-in in Python that was run
+  exactly as published. Writing it found that Cloudflare refuses a few stock client names (Python's `urllib`, old Java,
+  Perl) with a `403` before our code runs, so the guide says to send your own.
+- **The words.** The sign-in page's error lines and both privacy copies said "AI assistant" only.
+
+**Decided against:**
+- **A permanent key in Settings.** Still no, for June's reason: turning a key into a person needs the elevated database
+  key this server refuses to hold. The sign-in gives an app the same freedom for 30 days, can be cut off, and exists.
+- **Repeats in `?today=true` by default.** The guide says they are left out, and somebody may rely on it.
+- **A read-only or tick-only permission, and ending one app at a time.** One scope and one Disconnect are enough while
+  people write apps for themselves. In the Backlog, with a trigger.
+- **An `oauth2` scheme in the OpenAPI file.** The docs page would draw a sign-in form that needs a client id typed in and
+  goes nowhere. The one bearer scheme names both tokens and links the addresses.
+- **Refusing every app address without a dot in its name,** as RFC 8252 suggests. It would close the browser links below in
+  one rule, and break Cursor and others whose addresses have none.
+
+**What two rounds of review changed, before anything shipped.** They ran main and the branch side by side in the Workers
+runtime. Neither found a way to another person's tasks, and every connection already live behaved as before. They did find:
+- **The Allow page could name the wrong place, and it was already live.** It showed the host of whatever address an app
+  registered, and only a web address has one: `evil-app://claude.ai/...` read as claude.ai. The first fix called every
+  other address "an app on this device", and the second review showed that some of those open a website (`intent:` on
+  Android, `microsoft-edge:` on Windows). So a browser link, or any address with a `#`, is now refused before a code is
+  emailed, and an app is named as one with its whole address beside it. A long address wraps, because on a phone its real
+  owner sat off the edge. No other site can frame the page.
+- **A signed-out connection asked Supabase on every call.** Supabase answers that refresh with a `400`, which we treated
+  as a possible race and never remembered. It counts refreshes per address, and every one of ours leaves from the same
+  place, so one looping app could have cost everybody theirs. A `400` that names the session as over
+  (`refresh_token_not_found`, confirmed against the live project) now ends the row. The race loser has its own name and
+  is still spared.
+- **The limit was counted after custody,** so a dead sign-in was never counted. A signed-in app is now counted first, as
+  itself, and the person once their token is verified. So an old app still knocking can't use up the calls of the ones
+  they kept, and nobody can spend another person's by naming them.
+- **Anybody could hand the Allow step a refresh token of their own making,** through two plaintext fields left from a
+  fallback that never worked without the key. Each call on that connection then asked Supabase about it. Only the session
+  the page itself sealed is accepted now.
+- **An ended connection kept its email and keys for good,** and an app that registers at each sign-in leaves one behind
+  every month. The hourly tick deletes a row 31 days after its sign-in, a day past the longest one can live. The live
+  table held none that was used later than that. Both privacy copies say so.
+- **The email step waited for Supabase,** so a slower answer could have hinted that an account exists. It answers at once.
+- **Small things:** either spelling of `Bearer`, because `/token` answers `bearer`. An overlong made-up token is a `401`,
+  where the store's key limit made it a `500`. Two old mistakes in the guide.
+
+**Known limits.** One registration holds one sign-in per person, so a second device registers for itself. A sign-in lasts 30 days from the day it is made, however much it is used, and then the person signs in
+again. Signing out of DoubleDone anywhere ends it too, because the app signs out everywhere. A token asked for with the
+OAuth `resource` parameter set to one surface is refused on the other.
+
+**Tests.** `app-sign-in.test.ts` runs the real Worker, library, custody and routes from registration to Disconnect: a
+desktop app on a port nobody registered, 29 days of refreshing and the refusal on day 30, a token for the wrong surface,
+a store outage, Supabase busy, a sign-out, two devices, and a pasted token that never touches any of it. `api.test.ts` holds the
+new list, the limiter and the `503`, and `mcp-grants.test.ts` gone and later. Each fix was taken out in turn to see its test fail. Before the change, the same sign-in on `/api/v1` answered `401`. Manual: API-08, API-09, API-10, and API-03 and
+LEG-08 brought up to date. **Can be rolled back:** all of the code, with a Worker rollback. No migration, no stored shape. **Can't be rolled back:** the
+rows the clean-up has deleted.
+
+**Shipped 2026-12-27.** Melroy asked to be told before anything merged, was told what the clean-up would delete, and gave
+explicit permission for the deploy and the merge ("Do what you think is right for part that can't be undone"). The Worker
+went first, `121474a7`, so the Allow page was fixed before this log was public. Then the merge, which brought the web's
+privacy page and the guide.

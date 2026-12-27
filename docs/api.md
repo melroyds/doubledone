@@ -3,9 +3,10 @@
 A small public REST API over your own DoubleDone tasks. It lives on the same Cloudflare Worker
 as the app's AI backend and the [MCP server](mcp.md), at `https://api.doubledone.app`.
 
-It acts only as **you**. Every call carries your own DoubleDone token, the Worker verifies it,
-and the database's row-level security then scopes the call to exactly your rows. The Worker
-holds no elevated database key, so nothing here can reach anyone else's data.
+It is open to everybody with a DoubleDone account, so you can build a board, a widget or a script
+of your own on it. It acts only as **you**. Every call carries a token that is yours, the Worker
+verifies it, and the database's row-level security then scopes the call to exactly your rows. The
+Worker holds no elevated database key, so nothing here can reach anyone else's data.
 
 It is a create, read, update and delete surface with three read modes (search, look-ahead and
 Today), repeat cadences, parts and linked steps. The repeat vocabulary, the cadence maths, the parts
@@ -19,8 +20,8 @@ plain create and update, so it is here too.
 |---|---|
 | Base URL | `https://api.doubledone.app/api/v1` |
 | Interactive docs (Swagger UI) | [`/api/v1/docs`](https://api.doubledone.app/api/v1/docs) |
-| OpenAPI 3.1 spec | [`/api/v1/openapi.json`](https://api.doubledone.app/api/v1/openapi.json), `info.version` **1.4.0** |
-| Auth | `Authorization: Bearer <your DoubleDone token>` on every task call |
+| OpenAPI 3.1 spec | [`/api/v1/openapi.json`](https://api.doubledone.app/api/v1/openapi.json), `info.version` **1.5.0** |
+| Auth | `Authorization: Bearer <token>` on every task call. [Sign your app in](#sign-your-app-in) for 30 days at a time, or copy a token for an hour |
 | Format | JSON in, JSON out. Errors are `{ "error": "<plain message>" }` |
 | CORS | Open to any origin (the token is the auth, not the origin) |
 | Source | [`server/src/api.ts`](../server/src/api.ts), [`server/src/openapi.ts`](../server/src/openapi.ts), [`server/src/cadence.ts`](../server/src/cadence.ts) |
@@ -29,9 +30,155 @@ The docs page and the spec need no token. The task endpoints do.
 
 ---
 
-## Auth: your token
+## Auth: two ways to get a token
 
-Send your DoubleDone token as a bearer token: `Authorization: Bearer <token>`.
+Every task call carries `Authorization: Bearer <token>`. There are two ways to get one, and both
+act as you, on your tasks only.
+
+| | Sign your app in | Copy my token |
+|---|---|---|
+| Good for | An app, a board or a script you use every day | Trying a call or two |
+| How | The browser sign-in: your email, a 6-digit code, **Allow** | In the app: **Settings → AI → AI agent access (MCP) → Copy my token** |
+| Lasts | 30 days from the sign-in. The app refreshes itself each hour | About an hour, then you copy a fresh one |
+| Ends early | **Settings → AI → AI agent access (MCP) → Disconnect AI connectors**, on the very next call | It can't be. It runs out by itself |
+
+### Sign your app in
+
+Anyone can do this for their own app, and there is nothing to ask us for. It is standard OAuth 2.1
+(authorization code, S256 PKCE, dynamic client registration), new on this API in 1.5.0, and it is
+the same sign-in the [MCP connector](mcp.md#how-the-url-sign-in-works) uses. Point an OAuth library
+at the first address and it finds the rest.
+
+| | |
+|---|---|
+| All the addresses, for a library | `https://api.doubledone.app/.well-known/oauth-authorization-server` |
+| Register the app | `POST https://api.doubledone.app/register` |
+| Sign the person in | `https://api.doubledone.app/authorize`, in their browser |
+| Get and refresh tokens | `POST https://api.doubledone.app/token` |
+
+1. **Register.** Send `client_name` (shown on the sign-in page), `redirect_uris`, and
+   `"token_endpoint_auth_method": "none"`. You get a `client_id` and no secret. A registration
+   lasts 90 days, so the simplest thing is to register again at each sign-in.
+   - A desktop app registers `http://127.0.0.1/callback`, and can then listen on **any free port**.
+   - A phone app can register a scheme of its own, such as `myplanner://callback`.
+   - A website registers its exact `https://` address.
+   - No address may hold a `#`, or be a link that only opens a browser (`intent:`,
+     `microsoft-edge:` and the like). The sign-in page refuses those.
+2. **Open the browser** at `/authorize` with `response_type=code`, `client_id`, `redirect_uri`,
+   `scope=tasks`, a random `state`, and a PKCE `code_challenge` with
+   `code_challenge_method=S256`. The last page names your app and where its access is going, such as
+   "an app on this device". The person needs a DoubleDone account already. An email without
+   one gets no code, and the page doesn't say so, so that it can't be used to look people up.
+3. **Swap the code.** The browser comes back to your redirect with a `code`, good for 10 minutes
+   and one use. Check that `state` is yours, then post `grant_type=authorization_code`, `code`,
+   `redirect_uri`, `client_id` and `code_verifier` to `/token`, form-encoded. You get an
+   `access_token` for an hour and a `refresh_token`.
+4. **Refresh.** When the hour is up, post `grant_type=refresh_token`, `refresh_token` and
+   `client_id`. **Save the new `refresh_token` every time,** because it replaces the old one.
+
+| You get | Do this |
+|---|---|
+| `401` from the API | Refresh, then try once more |
+| `401` again straight after a refresh, or `invalid_grant` or `invalid_client` from `/token` | The sign-in is over (or, for `invalid_client`, the registration is). Register and ask the person to sign in again |
+| `503` from the API | The sign-in is fine. Wait a few seconds and try again |
+| `429` from the API | Wait as long as `Retry-After` says |
+| `403` with `error code: 1010` | The network in front of the API doesn't take your HTTP client's stock name (Python's `urllib` and old Java are two). Send a `User-Agent` of your own |
+
+**What ends a sign-in:**
+
+- 30 days, however much it is used.
+- **Disconnect AI connectors.** It ends every signed-in app and assistant at once.
+- Signing out of DoubleDone on any device (within the hour), or deleting the account.
+- The same person signing in again with the **same `client_id`**, at once. So each device registers
+  for itself. A new registration leaves the earlier sign-ins running until their 30 days are up.
+
+**What it allows:** everything on this API and on the [MCP server](mcp.md), removing tasks included.
+There is no read-only version, so an app that should never delete has to keep that rule itself.
+Store the tokens where the system keeps passwords (Windows Credential Manager, the macOS Keychain),
+never in a shared file. The same token works on both surfaces, unless you ask for one with the OAuth
+`resource` parameter: exactly `https://api.doubledone.app/api/v1`, with no slash at the end, works
+here only.
+
+A whole desktop sign-in in Python, with nothing to install:
+
+```python
+import base64, hashlib, json, secrets, urllib.parse, urllib.request, webbrowser
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+HOST = "https://api.doubledone.app"
+
+
+def call(path, body=None, form=False, token=None):
+    headers = {"User-Agent": "my-planner/1.0"}  # name your app: some stock client names are refused
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    data = None
+    if body is not None:
+        data = (urllib.parse.urlencode(body) if form else json.dumps(body)).encode()
+        headers["Content-Type"] = "application/x-www-form-urlencoded" if form else "application/json"
+    with urllib.request.urlopen(urllib.request.Request(HOST + path, data, headers)) as reply:
+        return json.load(reply)
+
+
+# 1. Register this app. It is free, instant and good for 90 days.
+app = call("/register", {
+    "client_name": "My planner",
+    "redirect_uris": ["http://127.0.0.1/callback"],
+    "token_endpoint_auth_method": "none",
+})
+
+# 2. Open the browser, and wait for it to come back to a free port on this computer.
+came_back = {}
+
+
+class Catch(BaseHTTPRequestHandler):
+    def do_GET(self):
+        url = urllib.parse.urlparse(self.path)
+        if url.path == "/callback":
+            came_back.update(urllib.parse.parse_qsl(url.query))
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"Done. You can close this tab.")
+
+    def log_message(self, *args):
+        pass
+
+
+server = HTTPServer(("127.0.0.1", 0), Catch)
+redirect = f"http://127.0.0.1:{server.server_port}/callback"
+verifier, state = secrets.token_urlsafe(48), secrets.token_urlsafe(16)
+challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+webbrowser.open(f"{HOST}/authorize?" + urllib.parse.urlencode({
+    "response_type": "code", "client_id": app["client_id"], "redirect_uri": redirect, "scope": "tasks",
+    "state": state, "code_challenge": challenge, "code_challenge_method": "S256",
+}))
+while not came_back:
+    server.handle_request()
+if came_back.get("state") != state or "code" not in came_back:
+    raise SystemExit("Not signed in.")
+
+# 3. Swap the code for tokens. Keep the refresh token somewhere safe.
+tokens = call("/token", {
+    "grant_type": "authorization_code", "code": came_back["code"], "redirect_uri": redirect,
+    "client_id": app["client_id"], "code_verifier": verifier,
+}, form=True)
+
+# Today, the way the app shows it.
+for task in call("/api/v1/tasks?today=true&repeats=true", token=tokens["access_token"])["tasks"]:
+    print("-", task["title"])
+
+
+
+# 4. The hour runs out. When a call answers 401, run this and make the call once more.
+def refresh():
+    global tokens
+    tokens = call("/token", {
+        "grant_type": "refresh_token", "refresh_token": tokens["refresh_token"], "client_id": app["client_id"],
+    }, form=True)
+    # Save the new tokens["refresh_token"] here: it replaces the old one.
+```
+
+### Copy my token
 
 **Where to get it.** In the app, signed in: **Settings → AI → AI agent access (MCP) → Copy my
 token**. It is the same token the MCP server's pasted-token path uses.
@@ -40,17 +187,20 @@ token**. It is the same token the MCP server's pasted-token path uses.
 about an hour, then you copy a fresh one. It is your own session, not a key limited to this API,
 so treat it like a password for that hour and keep it out of shared code and logs.
 
-**How it is checked.** Before any call reaches your data, the Worker verifies the token's
-signature against Supabase's published keys, its issuer and its expiry
-([`server/src/verify.ts`](../server/src/verify.ts)). A missing, expired or forged token is a
-`401` with a plain message telling you to re-copy it, never a `502`. The check fails closed: if
-the Worker briefly cannot reach the key set, a good token gets the same `401`, and a retry a
-moment later usually clears it.
+**There is no early revoke.** Signing out ends the session's refresh tokens, not an access token
+already copied, so a copied token keeps working until it expires. (Settings' **Disconnect AI
+connectors** ends signed-in apps and assistants. It does not touch a copied token.)
 
-**Revoking.** There is no early revoke for a copied token. Signing out ends the session's
-refresh tokens, not an access token already copied, so a copied token keeps working until it
-expires. (Settings' **Disconnect AI connectors** ends OAuth connector access. It does not touch
-a copied token.)
+### How a token is checked
+
+Before any call reaches your data, the Worker verifies the Supabase access token's signature
+against Supabase's published keys, its issuer and its expiry
+([`server/src/verify.ts`](../server/src/verify.ts)). For a signed-in app, the sign-in service checks
+its own token first, and then hands the call on with your Supabase token, which the app never sees.
+A missing, expired or forged token is a `401` with a plain message, never a `502`, and its
+`WWW-Authenticate` header points at the sign-in (RFC 9728). If the Worker briefly can't reach the
+key set, a good pasted token gets the same `401` and a signed-in app a `503`, and a retry a moment
+later usually clears it.
 
 ---
 
@@ -125,8 +275,9 @@ first match wins in this order: `q`, then `upcoming`, then `today`, then the pla
 | Query | Returns | Order |
 |---|---|---|
 | `?q=<text>` | Your **open** tasks whose title contains the text, ignoring case. At most 50. An empty `?q=` returns your first 50 open tasks. | Oldest first |
-| `?upcoming=<days>` | A look-ahead window: your open one-offs dated **after today** up to and including today plus `days`, and the **next occurrence** of each repeating task inside that window. `days` is rounded down and clamped to 1 to 30. A value that is not a number uses 7. A bare `?upcoming` with no value counts as 0, so it looks one day ahead. | By date |
-| `?today=true` | Open one-offs that are undated or due today or earlier. Repeating tasks are **not** included here (the MCP `list_today` tool does include them). Only the exact value `true` turns this on. | Oldest first |
+| `?upcoming=<days>` | A look-ahead window: your open one-offs dated **after today** up to and including today plus `days`, and the **next occurrence** of each repeating task inside that window. `days` is rounded down and clamped to 1 to 30. A value that is not a number uses 7. A bare `?upcoming` with no value looks 7 days ahead too. | By date |
+| `?today=true` | Open one-offs that are undated or due today or earlier. Repeating tasks are **not** included. Only the exact value `true` turns this on. | Oldest first |
+| `?today=true&repeats=true` | The same, plus each **repeating** task due today that is not yet ticked or skipped for today. This is the app's own Today, and what the MCP `list_today` tool lists. A repeat's `due` stays `null`, and its `recurrence` tells you what it is. `repeats` does nothing on its own or with the other modes. | Oldest first |
 | *(none)* | Every task you have that is not deleted: open and finished, one-off and repeating. | Oldest first |
 
 "Open" means not finished and not removed. The search, look-ahead and Today modes also leave out
@@ -135,7 +286,7 @@ done. The plain list and `GET /tasks/{id}` return it, marked `hidden`.
 
 More on `upcoming`:
 
-- The window starts **tomorrow**. Tasks due today belong to `?today=true`.
+- The window starts **tomorrow**. Tasks due today belong to `?today=true`, with `repeats=true` for the repeating ones.
 - A repeat that is already ticked or skipped for its next day shows the occurrence after that,
   if one falls inside the window. A repeat with no occurrence in the window is left out.
 - Each repeat in the result carries that next day in `due`, alongside its `recurrence`.
@@ -175,7 +326,7 @@ Send any of these. At least one is required.
 |---|---|
 | `title` | A non-empty string, trimmed. |
 | `done` | A JSON boolean (`true` or `false`, not a string). |
-| `day` | With `done` only: the `YYYY-MM-DD` day to tick or un-tick on a repeating task. It must be a real calendar day (`2026-02-30` is refused). Defaults to your today (see [Days and time zones](#days-and-time-zones)). |
+| `day` | A `YYYY-MM-DD` day, and a real one (`2026-02-30` is refused). With `done`: the day to tick or un-tick on a repeating task, your today unless you say (see [Days and time zones](#days-and-time-zones)). With a new `repeat` on a task that is already done, and no `done`: the day it was finished, so that finish is kept on that day. |
 | `due` | A `YYYY-MM-DD` day, or `null` to clear the date. Setting a day stops any repeat. As on create, only the shape is checked. |
 | `repeat` | A repeat rule, or `null` to stop repeating. Setting a rule clears the due day. |
 | `partsTotal` | A whole number from 2 to 50 to track the task in parts, or `null` to make it one whole task again. See [Parts](#parts). |
@@ -389,8 +540,9 @@ window, the default `start` and `every_n_days` anchor of a new repeat, a monthly
 day, the default day of a tick, and the day a closed step's finish is dated to. MCP uses the same
 day.
 
-- **Where the zone comes from.** Copy my token in Settings keeps your device's time-zone name
-  (such as `Australia/Melbourne`) on your account, and Supabase puts it in every access token
+- **Where the zone comes from.** Allowing an app or an assistant on the sign-in page, or tapping
+  Copy my token in Settings, keeps your device's time-zone name (such as `Australia/Melbourne`) on
+  your account, and Supabase puts it in every access token
   (`user_metadata.tz`). The API reads it from the token it has just verified, so a token copied
   after that carries your day. Disconnect AI connectors clears it.
 - **Without a zone it is the UTC day,** as before: a token copied before the change, or a zone
@@ -409,14 +561,16 @@ and never a leaked upstream status.
 
 | Status | When |
 |---|---|
-| `400` | The body is not valid JSON, a field breaks the rules above (an empty or missing title, a badly shaped `due`, an unreadable `repeat`, `due` and `repeat` together, a `day` that is not a real calendar day, a `day` without `done`, a `partsTotal` or `partsDone` that is not a whole number in range, more than one of `done` / `partsTotal` / `partsDone`, parts with a repeat, a `partsDone` above the task's `partsTotal`, fewer than 2 or more than 20 steps, a step that breaks its rules, steps with a `due`, `repeat` or `partsTotal`, anything but `steps` in a steps body, nothing to update), or a task id in the path will not decode. |
-| `401` | No bearer token, a token that fails verification (expired, forged or otherwise invalid), or Supabase refusing the token. The message says to re-copy it from Settings. |
+| `400` | The body is not valid JSON, a field breaks the rules above (an empty or missing title, a badly shaped `due`, an unreadable `repeat`, `due` and `repeat` together, a `day` that is not a real calendar day, a `day` without `done` or a new `repeat`, a `partsTotal` or `partsDone` that is not a whole number in range, more than one of `done` / `partsTotal` / `partsDone`, parts with a repeat, a `partsDone` above the task's `partsTotal`, fewer than 2 or more than 20 steps, a step that breaks its rules, steps with a `due`, `repeat` or `partsTotal`, anything but `steps` in a steps body, nothing to update), or a task id in the path will not decode. |
+| `401` | No bearer token, a token that fails verification (expired, forged or otherwise invalid), or Supabase refusing the token. The message says how to get a good one, and `WWW-Authenticate` points at the sign-in. |
 | `404` | No such task, or a task you have removed. Also an unknown path: under `/api/v1` after the token check, and any other `/api/` path with `not found (use /api/v1)`. |
 | `405` | A method the path does not support. |
 | `409` | The task as it stands does not allow the change: a lower `partsDone`, `done: false` on a task in parts, parts on a repeating, done or waiting task, a repeat on a task in parts, a waiting task or a step, `done` on a task waiting on its steps, steps for a task that is done, repeats, is in parts or already waits on its steps, deleting a task waiting on its steps. Or the task changed between the read and the write, so read it again and retry. |
+| `429` | More than 60 calls in a minute from one account. `Retry-After` says how long to wait, and nothing was read or changed. |
 | `413` | A declared request size over 2,000,000 bytes. This one is plain text, sent by the Worker before the API runs. |
 | `500` | Something went wrong on our side. Still JSON with CORS. Try again in a moment. |
 | `502` | Supabase itself failed (anything other than refusing the token), a create came back with no row, or a breakdown that could not be finished could not be undone either (some steps may have landed). |
+| `503` | A signed-in app's token could not be checked just now. The sign-in is fine, so wait for `Retry-After` and try again. |
 
 ---
 
@@ -428,8 +582,10 @@ and never a leaked upstream status.
 - **A breakdown** is 2 to 20 steps a call, each title up to 500 characters.
 - **No pagination parameter.** A list comes back as a single response, in the order shown in
   [Reading](#reading-get-tasks).
-- **Rate limits.** The Worker sets no per-call rate limit on these endpoints. Please poll no more
-  often than your integration needs.
+- **Rate limit.** About 60 calls a minute for each account, across all its apps and tokens. A sign-in
+  that has ended is counted on its own, so an old app can't use up the calls of one you kept. Past it
+  you get a `429` with `Retry-After`. Please check for changes no more often than your app needs:
+  every few minutes is plenty for a board.
 
 ---
 
@@ -447,9 +603,12 @@ fields above. Left out on purpose:
   your own list, so it appears here like any other task you own, without its link to the shared
   list.
 - **Anyone else's data.** Your verified token plus row-level security scopes every call to your
-  account, and the Worker holds no key that could do otherwise.
+  account, and the Worker holds no elevated key. For a signed-in app it keeps your own sign-in keys,
+  the long-lived one encrypted, and uses them only for your calls (see
+  [what the server keeps](mcp.md#what-the-server-keeps-for-a-url-connection)).
 - **The app's working detail.** Pins, "a lot" marks, effort estimates, the bookkeeping behind a
-  tiny or combined task, per-day tick and skip lists, your user id and internal timestamps. (The
+  tiny or combined task, per-day tick and skip lists and internal timestamps. (An app's token
+  begins with your account's id, so treat tokens as opaque. The
   tick and skip lists are read to shape `upcoming`, never returned, and whether a task was made
   tiny is read only to leave its close to the app.) Parts are exposed, as `partsTotal` and
   `partsDone`, and so are step links, as `parentId`, `parentTitle` and `hidden`. Making a task tiny
@@ -469,6 +628,9 @@ BASE="https://api.doubledone.app/api/v1"
 
 # Today's open one-offs (undated, due today or earlier)
 curl -s "$BASE/tasks?today=true" -H "Authorization: Bearer $TOKEN"
+
+# Today as the app shows it: those, plus the repeating tasks due today
+curl -s "$BASE/tasks?today=true&repeats=true" -H "Authorization: Bearer $TOKEN"
 
 # Search your open tasks
 curl -s "$BASE/tasks?q=dentist" -H "Authorization: Bearer $TOKEN"
@@ -536,6 +698,8 @@ curl -s -X DELETE "$BASE/tasks/<id>" -H "Authorization: Bearer $TOKEN"
 | [`server/src/cadence.ts`](../server/src/cadence.ts) | `buildRecurrence`, the due-today maths and the per-day tick, shared with MCP |
 | [`server/src/steps.ts`](../server/src/steps.ts) | The parts arithmetic and its write guard, the step rows, and the finish walk, shared with MCP. [`settle-cases.json`](../server/src/settle-cases.json) holds the cases it and the app's own repair are both tested against |
 | [`server/src/verify.ts`](../server/src/verify.ts) | Token verification |
+| [`server/src/oauth.ts`](../server/src/oauth.ts) | The browser sign-in, shared with MCP, and the hand-over from an app's token to yours |
 | [`server/src/index.ts`](../server/src/index.ts) | Routing on the Worker, including the request-size ceiling |
 | [`server/src/api.test.ts`](../server/src/api.test.ts) | The unit tests for the routes, body checks, read modes and task shape |
+| [`server/src/app-sign-in.test.ts`](../server/src/app-sign-in.test.ts) | An app's sign-in end to end: register, sign in, read, tick, 30 days of refreshing, disconnect |
 | [`server/src/cadence.test.ts`](../server/src/cadence.test.ts) | The unit tests for the shared cadence maths |

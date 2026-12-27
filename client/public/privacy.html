@@ -56,7 +56,7 @@
   <body>
     <main>
       <h1>Privacy</h1>
-      <p class="updated">Last updated 27 November 2026.</p>
+      <p class="updated">Last updated 27 December 2026.</p>
 
       <p class="lead">
         DoubleDone is built to need almost nothing from you. It runs on your device, and the main things that
@@ -76,8 +76,8 @@
       <h2>If you choose to sync</h2>
       <p>
         Syncing across devices is optional. If you turn it on, the only personal information held is your email
-        address, used to send a one-time sign-in code. If you connect an AI assistant, your device's time zone is
-        kept too (see Connecting an AI assistant). There is no password. Your tasks are stored in rows only
+        address, used to send a one-time sign-in code. If you connect an AI assistant or another app, your
+        device's time zone is kept too (see Connecting an AI assistant or another app). There is no password. Your tasks are stored in rows only
         you can read (row-level security scopes every row to your account). Your scrapbook keepsakes sync the
         same way; the keepsake picture itself is stored at an unguessable address so each of your devices can
         show it. You can sign out, or stop syncing, any time.
@@ -252,17 +252,20 @@
         The Android app and the website never send an id for this check.
       </p>
 
-      <h2>Connecting an AI assistant</h2>
+      <h2>Connecting an AI assistant or another app</h2>
       <p>
-        DoubleDone can connect to an AI assistant you already use, such as Claude or ChatGPT, so it can read and
-        add your tasks for you. This is off until you turn it on. Once you connect one, that assistant can read
-        the tasks it asks for, and those tasks travel to whichever company runs it. To hold the connection open we
+        DoubleDone can connect to an AI assistant you already use, such as Claude or ChatGPT, or to another app you
+        choose, so it can read, add, change and remove your tasks for you. This is off until you turn it on. Once
+        you connect one, the tasks it asks for travel to whoever runs it. To hold the connection open we
         store your email address and sign-in keys for your account: the long-lived key is encrypted, and a
         short-lived one (about an hour) is kept as-is so you are not asked to reconnect constantly. If you connect
-        an AI assistant, we also keep the name of your device's time zone, such as Australia/Melbourne, so the
-        assistant works on the same day as your Today. It is read from your device's clock settings, not from your
-        location, and it goes when you disconnect your assistants in Settings or delete your account. You can cut the connection at any time in Settings: it stops working straight away, and the email and
-        keys we held for it are deleted. Deleting your account does the same.
+        one, we also keep the name of your device's time zone, such as Australia/Melbourne, so it works on the same
+        day as your Today. It is read from your device's clock settings, not from your location, and it goes when
+        you disconnect in Settings or delete your account. You can cut every connection at any time in Settings
+        with Disconnect AI connectors: assistants and apps alike stop working straight away, and the email and keys
+        we held for them are deleted. Deleting your account does the same. If a connection ends by itself, after 30
+        days or because you signed out, we delete its email and keys about a month after it was made. One you gave a
+        copied token to stops within the hour, when that token runs out.
       </p>
 
 

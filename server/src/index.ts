@@ -4,7 +4,7 @@
 
 import type { OAuthHelpers } from '@cloudflare/workers-oauth-provider';
 
-import { handleApi } from './api';
+import { bearer as apiBearer, handleApi } from './api';
 import { buildChartRequest, type ChartContext, CHART_MODEL, parseChartContext, parseChartResponse } from './chart';
 import { buildClarifyRequest, CLARIFY_MODEL, parseClarifyResponse } from './clarify';
 import { buildCombineRequest, COMBINE_MODEL, parseCombineResponse } from './combine';
@@ -14,7 +14,8 @@ import { handleGiftEligibility, JUDGE_MODEL, maybeGiveForNote } from './feedback
 import { parseLanguage } from './lang';
 import { buildLookbackSummaryRequest, LOOKBACK_SUMMARY_MODEL, parseLookbackSummaryResponse } from './lookbackSummary';
 import { handleMcp, purgeBreakdownCounts } from './mcp';
-import { handleMcpDisconnect, isJwtShaped, isOAuthPath, type KVNamespaceLike, oauthFetch } from './oauth';
+import { purgeEndedGrants } from './mcp-grants';
+import { handleMcpDisconnect, isJwtShaped, isOAuthPath, isTaskApiPath, type KVNamespaceLike, oauthFetch, taskApiFetch } from './oauth';
 import { buildOcrRequest, type ImageMediaType, OCR_MODEL, parseMediaType, parseOcrResponse } from './ocr';
 import { buildPlanRequest, parsePlanResponse, PLAN_MODEL } from './plan';
 import { handleTrial, requirePremium } from './premium';
@@ -118,6 +119,8 @@ export interface Env {
   OTP_LIMITER?: RateLimitBinding;
   // Per-user limit on POST /account/close-billing (see stripe.ts handleCloseBilling).
   BILLING_LIMITER?: RateLimitBinding;
+  // The task API's ceiling, per account (60/min): an app's sign-in lasts a month, so a loop must not. See api.ts.
+  API_LIMITER?: RateLimitBinding;
   // A RevenueCat v1 SECRET key (sk_…), a Worker secret. Read by POST /apple/reconcile, account deletion's Play
   // cancel, and the store check that lets an iPhone use Premium without an account (store-premium.ts), which
   // also keys its scrambled ids with it. Unset, the store check answers 503.
@@ -189,7 +192,8 @@ const router = {
     // goes to the legacy handleMcp, anything else to the OAuth provider.
 
     // Public REST API (token-authed, OpenAPI-described) over the user's tasks. Not
-    // origin-gated: the bearer token is the auth, and handleApi carries its own CORS.
+    // origin-gated: the bearer token is the auth, and handleApi carries its own CORS. A signed-in
+    // app's opaque token never gets here: the default export hands it to the provider first.
     if (pathname.startsWith('/api/')) {
       return handleApi(request, env);
     }
@@ -1294,6 +1298,14 @@ export default {
       return oauthFetch(request, env, ctx);
     }
 
+    // The task API takes the same two kinds of token. An app that signed the person in through the
+    // browser sends the provider's opaque token, so the provider checks it. A pasted token, no token
+    // at all, the preflight and the two public docs pages go on to the router exactly as before.
+    if (isTaskApiPath(pathname) && request.method !== 'OPTIONS') {
+      const token = apiBearer(request);
+      if (token && !isJwtShaped(token)) return taskApiFetch(request, env, ctx);
+    }
+
     // The OAuth endpoints (/authorize, /token, /register, the two well-known metadata
     // documents) belong to the provider; every other path is the app's, untouched.
     if (isOAuthPath(pathname)) return oauthFetch(request, env, ctx);
@@ -1345,5 +1357,8 @@ export default {
     // The AI-call log's text and replies after 90 days, keeping each row's counts (the privacy policy's promise,
     // 2026-11-03). Best effort, and it never throws.
     ctx.waitUntil(purgeOldAiText(env.DB, at));
+    // The email and keys of connections that ended by themselves, about a month after the sign-in (the privacy
+    // policy's promise, 2026-12-27). Best effort, and it never throws.
+    ctx.waitUntil(purgeEndedGrants(env.DB, at));
   },
 } satisfies ExportedHandler<Env>;
