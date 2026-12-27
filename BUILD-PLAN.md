@@ -46,12 +46,13 @@ The product is complete. Grouped by theme; every commit and its reasoning is in 
 
 ## Now and next
 
-**THE FILM ON THE FRONT PAGE GOES LIVE, 2026-12-27, together with the Safari notice.** Melroy: "DoubleDone's web splash page
+**THE FILM ON THE FRONT PAGE, LIVE 2026-12-27, together with the Safari notice.** Melroy: "DoubleDone's web splash page
 should absolutely have the video in there explaining how it all works", and on the evening of the 27th, with the music and
 both voices settled by his ear: "Put it live". The 1:50 walkthrough sits under the hero as a picture with a play button, tall
 on a phone and wide on a laptop, with subtitles in German, Spanish, French and Italian. Reasons and costs are in the decision
 log (2026-12-27). The two go together because the film says "It'll wait" and in Safari a signed-out list might not.
-**Next:** LP-13 (the film) and WEB-08 (the notice) on a real iPhone, and LP-13 on an Android phone. The four translations of its seven lines
+Melroy tried both in Safari on his iPhone that night, and both work. **Next:** the rest of LP-13 (an Android phone, and
+German on a real iPhone) and of WEB-08 (the last welcome screen, and signed in). The four translations of its seven lines
 and the subtitles are Claude's, and join the next native read.
 
 **BOTH APPS OFF SALE WHERE THE AI FEATURES CAN'T BE OFFERED (2026-12-27, Melroy's call).** The App Store in nine
