@@ -58,7 +58,8 @@ if (!c) {
   console.error('check-landing-boot: no <script id="dd-landing-campaign"> in client/dist/index.html');
   process.exit(1);
 }
-const decode = (s) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+// &amp; goes last, so `&amp;quot;` comes out as the text `&quot;` and never as a quote mark.
+const decode = (s) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 const storeLinks = [...new Set([...html.matchAll(/href="(https:\/\/(?:apps\.apple\.com|play\.google\.com)[^"]+)"/g)].map((x) => decode(x[1])))];
 if (storeLinks.length < 2 || !storeLinks.every((h) => h.includes('ct=website') || h.includes('utm_campaign%3Dwebsite'))) {
   console.error(`check-landing-boot: the export's store links do not all carry the website label: ${JSON.stringify(storeLinks)}`);
