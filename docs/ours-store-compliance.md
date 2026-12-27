@@ -78,6 +78,7 @@ specifically that DoubleDone does not meet.
 | Social media capability | **No** (no feed, no discovery, no amplification) |
 | User-generated content / user communication, if asked separately | **Yes** |
 | Unrestricted web access | **No** |
+| Location sharing, and dating (two newer questions, to be answered with the next iOS version) | **No** to both. The app never reads a location, and it has nothing to do with dating. |
 | Violence, sexual content, profanity, horror, drugs, alcohol, gambling, contests, loot boxes | **None** |
 | Medical or wellness topics | **No.** It is a to-do app. It is designed with ADHD and OCD in mind but makes no medical claim, gives no treatment information, and must not be declared as health content. |
 

@@ -626,15 +626,15 @@ the ladder is fixed and readable, never randomised.
   weighted and scaled by Energy). One is app copy rather than a case: the Repeating note says to choose Remind me
   without naming More, and REP-04 quotes it, so changing the copy means changing REP-04 in the same commit.
   **Trigger:** before the next founder testing pass for a store release, or the next change to any of those features.
-- **Apple's China mainland filings and two new age-rating answers (seen 2026-12-07 in App Store Connect).** The
-  version page carries three banners. (1) Update the Age Ratings answers for Location Sharing and Dating: not required
-  until 15 Jan 2027, unless a new app is submitted or another answer in that section changes. (2) A Security
-  Assessment and (3) an AI-generated content (AIGC) services declaration with its filing information, both to stay on
-  the App Store in China mainland, which existing apps must provide by 31 Jan 2027. DoubleDone is available in all 175
-  App Store countries and regions, China mainland among them, and Claude answers its AI features, which an AIGC
-  filing would have to cover. **Trigger:** 10 Jan 2027, or the first App Store submission after it. Answer the two
-  age-rating questions (App Information), then decide China mainland, Melroy's call: take it out of availability
-  (Pricing and Availability, App Availability, Manage), the likely answer for an app with no entity in China, or file.
+- **Two new age-rating answers for Apple (seen 2026-12-07 in App Store Connect).** The version page carries one notice:
+  update the Age Ratings answers for Location Sharing and Dating. The questions are locked while a version is live, and
+  they aren't required until 15 Jan 2027 unless a new app is submitted or another answer in that section changes. Both
+  answers are **No**: the app never reads a location, and it has nothing to do with dating. **Trigger:** the next iOS
+  version, as soon as it sits in Prepare for Submission (App Information, Age Ratings). The two China mainland notices
+  that sat beside this one are settled: the app is off sale there and both forms are answered (decision log,
+  2026-12-27).
+- **A country check on the AI features (parked 2026-12-27).** Why, and how to build it, are in the private notes.
+  **Trigger:** Melroy's go-ahead, or the next Worker deploy.
 - **Expo SDK 57, for the Hermes memory fix (found 2026-12-07 in the 1.10.9 build logs).** `expo doctor` fails "Check
   for Expo SDK versions affected by Hermes V1 regressions" on every SDK 56 build, the live 1.10.7 ones included: expo
   56.0.12 ships Hermes V1 250829098.0.10, and the doctor names 250829098.0.16 as the first fixed version. Expo's SDK 57

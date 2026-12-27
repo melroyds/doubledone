@@ -12795,3 +12795,24 @@ harmless, with a key the app sends, waits until somebody needs it. Nothing in th
 
 **Checks.** Type-check, lint, all 3,650 tests, the store listing gate, every relative link in the docs, and a search for each
 detail that was taken out. **Can be rolled back:** all of it, though a page somebody has already read stays read.
+
+## 2026-12-27: the iPhone app is off sale in China mainland, and both of Apple's China forms say No
+
+**Why.** Apple now asks two things about every app on sale in China mainland: does it need a security assessment there,
+and does it offer AI services there. An app that was already on sale has until 31 January 2027 to answer. A Yes needs
+papers we don't have: proof of a passed assessment with a sealed report, and a filing number registered in China for the
+AI model, with permission from the company that owns it. Our AI runs on Claude.
+
+**Decided.** Melroy took the app off sale in China mainland. It stays on sale in every other App Store country and
+region. Both forms are answered No, which is true of an app that isn't offered there, and both show Active. Apple lets
+anybody who already has the app keep it, with its updates.
+
+**Decided against:**
+- **Filing in China.** It means registering a model that isn't ours.
+- **Leaving both forms blank.** Apple allows it, because a blank form only keeps an app off sale in China mainland. But
+  the warnings would have stayed up, and a page that always shows a warning hides the next one that matters.
+- **Staying on sale there with the AI features blocked.** Apple accepts a No for that too. It means a country check and
+  an app that still makes sense without those features, for a country we have no plan for.
+
+**Can be rolled back:** yes, in App Store Connect. Answer both forms again before China mainland goes back on sale,
+because No stops being true once the AI features can be used there.
