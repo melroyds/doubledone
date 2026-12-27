@@ -26,7 +26,10 @@
 //     text, so a crawler reads one clean English page. A visitor whose browser language is one of ours gets theirs
 //     swapped in by a tiny inline script before the page is shown (the boot hides the English until then).
 //   - No email collection here, by Melroy's rule (2026-10-18): email is only ever used to sign in.
-//   - No price figure, no social proof, no motion (decided for the redesign, 2026-10-18).
+//   - No price figure, no social proof, and nothing that moves by itself (decided for the redesign, 2026-10-18).
+//   - The film (2026-12-27, Melroy: "the video explaining how it all works") keeps to that: it is a still picture and
+//     a play button until somebody asks for it. Nothing of it but the picture loads before then, it is served from
+//     this site with no outside player, and leaving for the app stops it (lib/landing-dom.ts).
 //
 // Pure: no React Native, no DOM. landingBoot is inlined by toString(), so it must stay self-contained (no imports,
 // no module constants inside it) and plain enough for any browser that runs the app.
@@ -129,6 +132,79 @@ export function landingCampaign(w: any): void {
   }
 }
 
+/** The film: the walkthrough, 1:50 long, in two shapes. A phone gets the tall one (the words inside the app stay
+ *  readable at 320 wide) and everything else the wide one. Files are /landing/film/{wide|tall}.{mp4|webp} and
+ *  {locale}.vtt. They are built by docs/doubledone-social-assets/walkthrough/source (kept off the public repo), so
+ *  replace them together: a test holds the length printed on the button to the length of the real files. */
+export const FILM = { seconds: 110, clock: '1:50', wide: [1280, 720], tall: [960, 1707], phone: '(max-width:639px)' } as const;
+const FILM_LANGUAGE: Record<LandingLocale, string> = { en: 'English', de: 'Deutsch', es: 'Español', fr: 'Français', it: 'Italiano' };
+
+/** Turns the film's picture into a player, in place, when somebody asks for it: a tap on the picture, or on "Watch how
+ *  it works" near the top. Runs inline like landingBoot, self-contained for the same reason. Without it (no
+ *  JavaScript) both are plain links: one opens the film's file, the other jumps to the film.
+ *
+ *  The film is in English and every spoken word is drawn in it. For a reader of another language the subtitles go
+ *  UNDER the film as text, because on it they would cover the app being shown, and move onto it only while it fills
+ *  the screen. English keeps its captions behind the player's own CC button, for the speakers and the sounds. */
+export function landingFilm(w: any): void {
+  const d = w.document;
+  const open = function (box: any): any {
+    const lang = box.getAttribute('data-lang') || 'en';
+    const phone = w.matchMedia && w.matchMedia('(max-width:639px)').matches;
+    const shape = phone ? 'tall' : 'wide';
+    const v = d.createElement('video');
+    v.className = 'ddl-film-' + shape;
+    v.controls = true;
+    v.setAttribute('playsinline', '');
+    v.setAttribute('aria-label', box.getAttribute('data-title') || '');
+    v.poster = '/landing/film/' + shape + '.webp';
+    const track = d.createElement('track');
+    track.kind = lang === 'en' ? 'captions' : 'subtitles';
+    track.srclang = lang;
+    track.label = box.getAttribute('data-label') || lang;
+    track.src = '/landing/film/' + lang + '.vtt';
+    v.appendChild(track);
+    v.src = '/landing/film/' + shape + '.mp4';
+    box.innerHTML = '';
+    box.appendChild(v);
+    if (lang !== 'en') {
+      const line = d.createElement('p');
+      line.className = 'ddl-film-line';
+      box.appendChild(line);
+      const words = track.track;
+      words.mode = 'hidden';
+      words.addEventListener('cuechange', function () {
+        const now = words.activeCues && words.activeCues[0];
+        line.textContent = now ? now.text : '';
+      });
+      const full = function () {
+        words.mode = d.fullscreenElement === v || d.webkitFullscreenElement === v ? 'showing' : 'hidden';
+      };
+      d.addEventListener('fullscreenchange', full);
+      d.addEventListener('webkitfullscreenchange', full);
+      v.addEventListener('webkitbeginfullscreen', function () {
+        words.mode = 'showing';
+      });
+      v.addEventListener('webkitendfullscreen', function () {
+        words.mode = 'hidden';
+      });
+    }
+    return v;
+  };
+  d.addEventListener('click', function (e: any) {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const link = e.target && e.target.closest ? e.target.closest('[data-ddl-film]') : null;
+    const box = link && d.getElementById('ddl-film');
+    if (!box) return;
+    e.preventDefault();
+    const v = box.querySelector('video') || open(box);
+    box.scrollIntoView({ block: 'center' });
+    const started = v.play();
+    if (started && started.catch) started.catch(function () {});
+    v.focus({ preventScroll: true });
+  });
+}
+
 const ESC: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 /** HTML-escape text or an attribute value. */
 export function esc(s: string): string {
@@ -199,9 +275,9 @@ export function renderPage(loc: LandingLocale): string {
   const begin = `<a class="ddl-btn" href="/today" data-dd-begin aria-label="${t('welcome.beginA11y')}">${t('common.begin')}</a>`;
   const browser = `<a class="ddl-browser" href="/today" data-dd-begin>${t('landing.browser')}</a>`;
   const trust = `<p class="ddl-trust">${t('welcome.trustLine')}</p>`;
-  /** The one action, by the same rule in the hero and the closing; only the hero carries the trust line and the
-   *  laptop's "Also on" row. */
-  // Apple asks for one App Store badge per layout, so on an iPhone the closing repeats the action as a plain link.
+  /** The one action, by the same rule in the hero, under the film and in the closing; only the hero carries the trust
+   *  line and the laptop's "Also on" row. */
+  // Apple asks for one App Store badge per layout, so on an iPhone the other two repeat the action as a plain link.
   const iosClosing = `<a class="ddl-browser" href="${esc(APP_STORE_URL)}">${t('welcome.appStoreBadgeA11y')}</a>`;
   const action = (hero: boolean) => `<div class="ddl-act">
       <div class="act-ios">${hero ? badge('appStore', 56) : iosClosing}${browser}${hero ? trust : ''}</div>
@@ -220,6 +296,19 @@ export function renderPage(loc: LandingLocale): string {
         <img src="/landing/${name}-light-${loc}.webp" width="${w}" height="${h}" alt="${t(PICTURES[name].alt)}" loading="lazy" decoding="async">
       </picture>`;
   };
+
+  // The film, as a picture with a play button on it. The visible words start the spoken name (WCAG 2.5.3). The picture
+  // itself says nothing to a screen reader: the button's name and the lines around it already do.
+  const film = `<div class="ddl-film" id="ddl-film" data-lang="${loc}" data-label="${FILM_LANGUAGE[loc]}" data-title="${t('landing.filmTitle')}">
+        <a href="/landing/film/wide.mp4" data-ddl-film aria-label="${t('landing.filmPlayA11y')}">
+          <picture>
+            <source srcset="/landing/film/tall.webp" media="${FILM.phone}" width="${FILM.tall[0]}" height="${FILM.tall[1]}">
+            <img src="/landing/film/wide.webp" width="${FILM.wide[0]}" height="${FILM.wide[1]}" alt="" loading="lazy" decoding="async">
+          </picture>
+          <span class="ddl-film-go" aria-hidden="true"><span class="ddl-tri"></span><span>${t('landing.filmPlay')}</span><span class="ddl-film-clock">${FILM.clock}</span></span>
+        </a>
+      </div>`;
+  const watch = `<p class="ddl-watch"><a href="#ddl-film-h" data-ddl-film><span class="ddl-tri" aria-hidden="true"></span><span>${t('landing.filmLink')}</span><span class="ddl-film-clock">${FILM.clock}</span></a></p>`;
 
   // The drawn Today card: HTML, not a picture, so it is sharp, themed and in every language. One spoken label;
   // everything inside is presentational. Two rows done, one open: the weight bar fills one step of eight (12.5%),
@@ -275,9 +364,18 @@ export function renderPage(loc: LandingLocale): string {
     <section class="ddl-hero" aria-labelledby="ddl-h1">
       <h1 id="ddl-h1"><span class="ddl-kicker">${t('landing.kicker')}</span> <span class="ddl-belief">${t('welcome.heroHeadline')}</span></h1>
       <p class="ddl-sub">${t('landing.sub')}</p>
+      ${watch}
       ${card}
       <p class="ddl-caption">${t('landing.caption')}</p>
       ${action(true)}
+    </section>
+    <section aria-labelledby="ddl-film-h">
+      <p class="ddl-kicker">${t('landing.filmKicker')}</p>
+      <h2 id="ddl-film-h">${t('landing.filmTitle')}</h2>
+      <p>${t('landing.filmBody')}</p>
+      ${film}
+      <p class="ddl-caption">${t('landing.filmNote')}</p>
+      ${action(false)}
     </section>
     <section aria-labelledby="ddl-promise-h">
       <p class="ddl-kicker">${t('landing.promiseKicker')}</p>
@@ -441,6 +539,27 @@ html:not(.ddl-ready)[data-dd-lang]:not([data-dd-lang="en"]) #ddl-page{visibility
 #dd-landing .ddl-row-done .ddl-circle{border:0;background:var(--mauve)}
 #dd-landing .ddl-row-done .ddl-circle::after{content:'';width:6px;height:10px;border:solid var(--on-mauve);border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
 #dd-landing .ddl-caption{margin-top:12px;font-family:${SERIF};font-style:italic;font-size:16px;line-height:24px;color:var(--soft)}
+/* The film: a picture and a play button until it is asked for, then the browser's own player in the same box. The
+   triangle is drawn, because a typed one turns into an emoji on an iPhone. The box never gets taller than the part of
+   the page a phone really shows (svh), with room for the subtitles where there are any: 102 on a phone (three lines),
+   72 from 640 up (two). */
+#dd-landing .ddl-tri{flex:none;width:0;height:0;border-style:solid;border-width:7px 0 7px 12px;border-color:transparent transparent transparent currentColor}
+#dd-landing .ddl-film-clock{font-weight:400;font-variant-numeric:tabular-nums}
+#dd-landing .ddl-watch{margin-top:12px}
+#dd-landing .ddl-watch a{display:inline-flex;align-items:center;gap:10px;min-height:44px;font-size:17px;line-height:24px}
+#dd-landing .ddl-film{margin-top:24px;width:100%;max-width:320px;max-width:clamp(180px,calc((100svh - 126px)*9/16),320px)}
+#dd-landing .ddl-film[data-lang="en"]{max-width:320px;max-width:clamp(180px,calc((100svh - 24px)*9/16),320px)}
+#dd-landing .ddl-film a{display:block;position:relative;border-radius:20px;text-decoration:none}
+#dd-landing .ddl-film img,#dd-landing .ddl-film video{display:block;width:100%;height:auto;border-radius:20px;border:1px solid var(--line);background:var(--surface)}
+#dd-landing .ddl-film img,#dd-landing .ddl-film .ddl-film-tall{aspect-ratio:9/16}
+#dd-landing .ddl-film .ddl-film-wide{aspect-ratio:16/9}
+#dd-landing .ddl-film img{object-fit:cover}
+/* The whole film, always: anything but contain crops its sides in full screen, where the corners go square too. */
+#dd-landing .ddl-film video{object-fit:contain}
+#dd-landing .ddl-film video:fullscreen{border:0;border-radius:0;background:#000}
+#dd-landing .ddl-film-go{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;height:52px;padding:0 24px;border-radius:14px;background:var(--mauve);color:var(--on-mauve);font-size:17px;line-height:24px;font-weight:700;white-space:nowrap;box-shadow:0 6px 20px rgba(43,39,34,.22)}
+#dd-landing .ddl-film a:hover .ddl-film-go{filter:brightness(1.05)}
+#dd-landing .ddl-film-line{margin-top:12px;min-height:90px;font-family:${SERIF};font-size:20px;line-height:30px;color:var(--ink)}
 /* The one action (handoff section 3): CSS shows one of three. No JavaScript, or a browser we cannot place, is desktop. */
 #dd-landing .ddl-act{margin-top:24px}
 #dd-landing .act-ios,#dd-landing .act-android{display:none}
@@ -495,6 +614,11 @@ html[data-platform="ios"] #dd-landing .act-desktop,html[data-platform="android"]
   #dd-landing h1 .ddl-belief{font-size:48px;line-height:54px}
   #dd-landing h2{font-size:34px;line-height:41px}
   #dd-landing h3{font-size:25px;line-height:31px}
+  #dd-landing .ddl-film{max-width:640px;max-width:clamp(240px,calc((100svh - 96px)*16/9),640px)}
+  #dd-landing .ddl-film[data-lang="en"]{max-width:640px;max-width:clamp(240px,calc((100svh - 24px)*16/9),640px)}
+  #dd-landing .ddl-film-line{min-height:60px}
+  #dd-landing .ddl-film img{aspect-ratio:16/9}
+  #dd-landing .ddl-film-go{left:28px;bottom:28px;transform:none}
 }
 `;
 
@@ -533,6 +657,7 @@ ${renderPage('en')}
 ${templates}
 <script>(${landingLocalise.toString()})(window);</script>
 <script id="dd-landing-campaign">(${landingCampaign.toString()})(window);</script>
+<script id="dd-landing-film">(${landingFilm.toString()})(window);</script>
 </div>`;
   return { head, body };
 }

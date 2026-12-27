@@ -12863,3 +12863,52 @@ This came a few hours after the China mainland entry above, and replaces its "ev
 
 **Can be rolled back:** yes, in both consoles, at any time. The list belongs to the app and not to one version, so a
 release never has to touch it ([`docs/operations.md`](docs/operations.md), Cutting a release).
+
+## 2026-12-27: the film goes on the front page, as a picture that plays only when somebody asks
+
+**Why.** Melroy: "DoubleDone's web splash page should absolutely have the video in there explaining how it all works."
+The page said what the app does in words and stills. Nobody could see it happen without starting it.
+
+**What changes from 2026-10-18.** That redesign decided "no motion". It now reads "nothing that moves by itself". The page
+looks and loads as before until somebody presses play, and then they have asked for it.
+
+**Decided.**
+- **Its own section straight after the hero**, with the page's one action under it, because the film ends on "Free to use,
+  on iPhone, Android and the web". A text link in the hero, "Watch how it works", plays it too, so nobody has to scroll to
+  find out it exists. The drawn Today card keeps its place.
+- **Two shapes of the same film.** A phone gets the tall one, because the words inside the app can't be read in a wide film
+  320 across. 640 and up gets the wide one. The box is never taller than the part of the page the phone really shows.
+- **A link first, a player second.** The picture is a plain link to the film's file, and a small inline script
+  (`landingFilm`) swaps in the browser's own player in the same tap. Without JavaScript the link still opens the film.
+- **Served from here.** No outside player, so nobody else hears about the visit and no cookie is set. Nothing but a 40 KB
+  picture loads before the tap. Cloudflare Pages answers a request for part of a file with a `206`, which Safari needs
+  (checked on the live site with files it had not cached).
+- **The voices are English and so is the app in it,** and the page says so in the other four languages. Their subtitles go
+  under the film as text, because on it they would cover the app. In full screen they move onto it. Every quoted button in
+  them is that language's own word in the app, held by a test. English keeps its captions behind the CC button, since every
+  spoken word is already drawn in the film.
+- **"The app is real. The two voices are made by computer."** is under it, and in the film.
+- **Begin stops it.** Hiding a page hides its video but not its sound, so the hand-over to the app pauses it.
+- **"Rather read? The rest of this page says the same things."** It does, scene by scene, and that is also the text
+  alternative for anybody who can't watch.
+
+**Decided against.**
+- Playing by itself, muted or not. People who are easily overwhelmed are who this page is for.
+- YouTube or Vimeo: their scripts, cookies and suggested videos, on a page that promises no tracking.
+- Counting plays with the app's own beacon. The privacy page says reading the front page isn't counted. The only sign will
+  be Cloudflare's totals for the film's file, which are rough. Whether it brings more people in can't be read from here.
+- A film in each language, for now. In the Backlog, with a trigger.
+- A dot on the hero, a badge, or a reminder to watch it.
+
+**The cost.** The two films add 13 MB to this public repo's history for good, and so will every replacement. So only a cut
+Melroy has watched gets committed.
+
+**Goes live with the Safari notice**, not before it. The film ends on "It'll wait", and in Safari
+a signed-out list can be deleted after a week without a visit. The notice says so and offers the free sign-in, here and in
+Settings and Welcome.
+
+**Tests.** `landing-page.test.ts` reads the real files: the length on the button is the length of both films, their headers
+come first so they start before they have arrived, and they stay under 8 MB. The page holds no `<video>` and one mention of
+an `.mp4` in every language, the subtitles run in order inside the film, and `landingFilm` is run from the text that ships.
+`landing-dom.test.ts` holds the pause. Looked at in Chrome at eleven sizes, in five languages, light and dark, by keyboard,
+in full screen and without JavaScript. Safari on a real iPhone is LP-13. **Can be rolled back:** all of it, with a revert.

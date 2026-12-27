@@ -16,16 +16,18 @@ function fakeDoc(withLanding = true) {
       handlers.splice(handlers.indexOf(fn), 1);
     },
   };
+  const film = { pause: vi.fn() };
   const doc = {
     documentElement: { classList: { add: (c: string) => classes.add(c), remove: (c: string) => classes.delete(c) } },
-    getElementById: (id: string) => (withLanding && id === 'dd-landing' ? { querySelectorAll: () => [link, link] } : null),
+    getElementById: (id: string) =>
+      withLanding && id === 'dd-landing' ? { querySelectorAll: (sel: string) => (sel === 'video' ? [film] : [link, link]) } : null,
   } as unknown as Doc;
   const click = (over: Record<string, unknown> = {}) => {
     const e = { button: 0, preventDefault: vi.fn(), ...over };
     for (const h of [...handlers]) h(e as never);
     return e;
   };
-  return { doc, classes, handlers, click };
+  return { doc, classes, handlers, click, film };
 }
 
 describe('the app taking over the static landing', () => {
@@ -46,6 +48,17 @@ describe('the app taking over the static landing', () => {
     undo();
     expect([...f.classes]).toEqual(['dd-app']);
     expect(f.handlers).toHaveLength(0);
+  });
+
+  it('stops the film when the app takes over, or its voices would carry on over Today', () => {
+    const begun = fakeDoc();
+    hideStaticLanding(begun.doc);
+    expect(begun.film.pause).toHaveBeenCalledTimes(1);
+    const left = fakeDoc();
+    const undo = showStaticLanding(vi.fn(), left.doc);
+    expect(left.film.pause).not.toHaveBeenCalled(); // showing the page never touches it
+    undo();
+    expect(left.film.pause).toHaveBeenCalledTimes(1);
   });
 
   it('leaves a new-tab or new-window click to the browser', () => {

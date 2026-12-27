@@ -46,6 +46,14 @@ The product is complete. Grouped by theme; every commit and its reasoning is in 
 
 ## Now and next
 
+**THE FILM ON THE FRONT PAGE GOES LIVE, 2026-12-27, together with the Safari notice.** Melroy: "DoubleDone's web splash page
+should absolutely have the video in there explaining how it all works", and on the evening of the 27th, with the music and
+both voices settled by his ear: "Put it live". The 1:50 walkthrough sits under the hero as a picture with a play button, tall
+on a phone and wide on a laptop, with subtitles in German, Spanish, French and Italian. Reasons and costs are in the decision
+log (2026-12-27). The two go together because the film says "It'll wait" and in Safari a signed-out list might not.
+**Next:** LP-13 (the film) and WEB-08 (the notice) on a real iPhone, and LP-13 on an Android phone. The four translations of its seven lines
+and the subtitles are Claude's, and join the next native read.
+
 **BOTH APPS OFF SALE WHERE THE AI FEATURES CAN'T BE OFFERED (2026-12-27, Melroy's call).** The App Store in nine
 places, on top of China mainland, and Google Play in the seven of them that have a row of their own there. Which ones, and
 why, is in the decision log. **For every later release:** leave both stores' country lists alone
@@ -1050,6 +1058,10 @@ the ladder is fixed and readable, never randomised.
   the German reviewer: a native first reads "depending on"; it is shared by the hero, the footer and the Play listing,
   so change all of them together. Trigger: the next German copy pass.)* (3) **Count landing Begin taps** (a bare-name beacon, like the others), so the Path C test has a top-of-funnel number. **Trigger:** the Instagram test starts.
 
+- **The front page's film in German, Spanish, French and Italian (parked 2026-12-27).** Today it is English with
+  subtitles. A real version needs that language's voices, speech bubbles and app screens, and all of it is built by code,
+  so each is mostly recording and listening. **Trigger:** a native speaker offers to check one, or Cloudflare shows a
+  language's subtitles being fetched often enough to matter.
 - **The last step of the keepsake clean-up (parked 2026-10-05).** The step and its trigger are in the private notes.
 - **Keepsake images a deletion still cannot reach (found 2026-10-05).** The deletion purge only sees the device's 16 newest keepsakes (`MAX_SCRAPBOOKS`), and a remake replaces a week's image without purging the old one, so older or replaced images outlive the account in R2, unreachable but stored. **Fix:** purge the replaced key on a remake, and purge from the account's own `scrapbooks` rows (an RLS read before deleteAccount) as well as the local list. **Trigger:** before the next privacy-policy revision, or any keepsake complaint.
 - ~~**Privacy policy wording for what deletion keeps, waiting for Melroy (2026-10-05).**~~ **DONE 2026-10-05 on Melroy's yes:** both pages now name the free-trial record and say the AI connector's email and keys are deleted on disconnect and on account deletion (Last updated 5 October 2026). *(The original entry follows.)* The policy says the one record kept is a billing record; deletion also keeps the free-trial record (an internal id and two dates), and the policy never mentions the AI-connector record held while an assistant is connected (now removed on disconnect and on deletion). Draft wording is in the 2026-10-05 chat. **Trigger:** Melroy's yes; then both privacy pages together, with 'Last updated' changed.
