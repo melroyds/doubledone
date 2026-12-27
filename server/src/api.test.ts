@@ -13,6 +13,8 @@ import {
   parseUpdate,
   searchRequest,
   searchTasks,
+  todayWithRepeats,
+  todayWithRepeatsRequest,
   toApiTask,
   updateRequest,
   upcomingRequest,
@@ -20,7 +22,8 @@ import {
   upcomingWindow,
 } from './api';
 import { bodyOf, type Call, failWith, GARBLED, paramsOf, REJECTS, sequence } from './fetch-sequence.test-helper';
-import { decodeJwtSub, handleMcp } from './mcp';
+import { decodeJwtSub, handleMcp, listTodayFromRows, listTodayRequest } from './mcp';
+import type { CustodyAnswer } from './mcp-grants';
 import { OPENAPI_SPEC } from './openapi';
 
 const env = { SUPABASE_URL: 'https://sb.example.co', SUPABASE_ANON_KEY: 'anon-key' };
@@ -817,7 +820,7 @@ describe('parts over REST: partsTotal / partsDone, absolute and forward-only', (
 
   // --- the contract and the parity with MCP ---------------------------------------------------
 
-  it('OpenAPI is 1.4.0 and documents the parts fields and the 409', async () => {
+  it('OpenAPI documents the parts fields and the 409', async () => {
     const res = await handleApi(req('GET', '/api/v1/openapi.json'), env, trust);
     type Schema = { properties: Record<string, unknown>; required?: string[] };
     const spec = (await res.json()) as {
@@ -825,7 +828,7 @@ describe('parts over REST: partsTotal / partsDone, absolute and forward-only', (
       paths: Record<string, Record<string, { responses: Record<string, unknown> }>>;
       components: { schemas: Record<string, Schema>; responses: Record<string, unknown> };
     };
-    expect(spec.info.version).toBe('1.4.0');
+    expect(spec.info.version).toBe('1.5.0');
     const { Task, TaskInput, TaskPatch } = spec.components.schemas;
     expect(Task.required).toEqual(expect.arrayContaining(['partsTotal', 'partsDone']));
     expect(TaskInput.properties).toHaveProperty('partsTotal');
@@ -1268,7 +1271,7 @@ describe('linked steps over REST: steps on create, POST /tasks/{id}/steps, and t
 
   // --- the contract -----------------------------------------------------------------------------------------------
 
-  it('OpenAPI 1.4.0 documents the steps route, StepInput, StepsCreated and the new read fields', async () => {
+  it('OpenAPI documents the steps route, StepInput, StepsCreated and the new read fields', async () => {
     const res = await handleApi(req('GET', '/api/v1/openapi.json'), env, trust);
     type Schema = { properties: Record<string, unknown>; required?: string[] };
     const spec = (await res.json()) as {
@@ -1276,7 +1279,7 @@ describe('linked steps over REST: steps on create, POST /tasks/{id}/steps, and t
       paths: Record<string, Record<string, { responses: Record<string, unknown> }>>;
       components: { schemas: Record<string, Schema> };
     };
-    expect(spec.info.version).toBe('1.4.0');
+    expect(spec.info.version).toBe('1.5.0');
     expect(spec.paths['/tasks/{id}/steps'].post.responses).toMatchObject({
       '201': { content: { 'application/json': { schema: { $ref: '#/components/schemas/StepsCreated' } } } },
       '409': { $ref: '#/components/responses/Conflict' },
@@ -1626,5 +1629,157 @@ describe("#24 over REST: today is the user's own day, from the time zone the ver
       trust,
     );
     expect(bodyOf(viaRest[1])).toEqual(bodyOf(viaMcp[1]));
+  });
+});
+
+describe("?today=true&repeats=true: the app's own Today", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+  const daily = { kind: 'daily', start: '2026-12-01' };
+  const today = '2026-12-27'; // a Sunday
+  const rows = [
+    { id: 'one', title: 'Book the dentist', done: false, recurrence: null },
+    { id: 'meds', title: 'Take meds', done: false, recurrence: daily },
+    { id: 'series-ticked-closed', title: 'Water the plants', done: true, recurrence: daily }, // the app ignores `done` on a series (#23)
+    { id: 'ticked', title: 'Stretch', done: false, recurrence: daily, completed_dates: [today] },
+    { id: 'skipped', title: 'Walk', done: false, recurrence: daily, skipped_dates: [today] },
+    { id: 'monday', title: 'Bins', done: false, recurrence: { kind: 'weekly', weekdays: [1], start: '2026-12-01' } },
+    { id: 'garbled', title: 'Garbled', done: false, recurrence: { kind: 'sometimes' } },
+  ];
+
+  it('adds each repeat that is due today and not yet ticked or skipped, and names it by its recurrence, never a due day', () => {
+    const list = todayWithRepeats(rows, today);
+    expect(list.map((t) => t.id)).toEqual(['one', 'meds', 'series-ticked-closed']);
+    expect(list[1]).toMatchObject({ due: null, repeats: 'every day', recurrence: daily });
+    expect(todayWithRepeats({ message: 'nope' }, today)).toEqual([]);
+  });
+
+  it('is the MCP list_today, row for row: the same query and the same rule', () => {
+    expect(todayWithRepeats(rows, today).map((t) => t.id)).toEqual(listTodayFromRows(rows, today).map((t) => t.id));
+    const filters = (url: string) => {
+      const q = new URL(url).searchParams;
+      q.delete('select'); // each reads its own columns
+      return q.toString();
+    };
+    expect(filters(todayWithRepeatsRequest(env, 't', today).url)).toBe(filters(listTodayRequest(env, 't', today).url));
+  });
+
+  it('is opt-in: ?today=true alone still leaves repeats out, and repeats=true alone is the plain list', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-12-27T03:00:00Z') });
+    const asked: URLSearchParams[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        asked.push(new URL(url).searchParams);
+        return new Response(JSON.stringify(rows), { status: 200 });
+      }),
+    );
+    const get = (q: string) => handleApi(req('GET', `/api/v1/tasks${q}`, { token: fakeJwt('u1') }), env, trust);
+    await get('?today=true');
+    await get('?repeats=true');
+    const res = await get('?today=true&repeats=true');
+    expect(asked[0].get('recurrence')).toBe('is.null');
+    expect(asked[1].get('or')).toBeNull();
+    expect(asked[2].get('or')).toContain('recurrence.not.is.null');
+    expect(((await res.json()) as { tasks: { id: string }[] }).tasks.map((t) => t.id)).toEqual(['one', 'meds', 'series-ticked-closed']);
+  });
+});
+
+describe("an app's sign-in, and the per-account ceiling", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  /** An app signed in as u1, whose custody gives this answer. */
+  const signedIn = (answer: CustodyAnswer) => ({ kind: 'oauth' as const, account: 'u1', resolve: vi.fn(async () => answer) });
+  const okFetch = () => {
+    const f = vi.fn(async () => new Response('[]', { status: 200 }));
+    vi.stubGlobal('fetch', f);
+    return f;
+  };
+
+  it("runs the call on the person's own token out of custody, never on the bearer the app sent", async () => {
+    const f = okFetch();
+    const res = await handleApi(req('GET', '/api/v1/tasks', { token: 'user:grant:secret' }), env, trust, signedIn({ token: fakeJwt('u1') }));
+    expect(res.status).toBe(200);
+    const init = (f.mock.calls as unknown as [string, RequestInit][])[0][1];
+    expect(new Headers(init.headers).get('authorization')).toBe(`Bearer ${fakeJwt('u1')}`);
+  });
+
+  it('a check that fails on a token WE minted is a 503 to retry, not a 401 that sends the person back to the sign-in', async () => {
+    const f = okFetch();
+    const res = await handleApi(req('GET', '/api/v1/tasks'), env, async () => null, signedIn({ token: fakeJwt('u1') }));
+    expect(res.status).toBe(503);
+    expect(res.headers.get('Retry-After')).toBe('5');
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it('custody says which: a connection that is gone is a 401, one it cannot reach just now is a 503', async () => {
+    const f = okFetch();
+    expect((await handleApi(req('GET', '/api/v1/tasks'), env, trust, signedIn({ gone: true }))).status).toBe(401);
+    expect((await handleApi(req('GET', '/api/v1/tasks'), env, trust, signedIn({ later: true }))).status).toBe(503);
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it('counts a signed-in app before custody is asked anything, so a dead sign-in in a loop runs out too', async () => {
+    okFetch();
+    let left = 3;
+    const limited = { ...env, API_LIMITER: { limit: async () => ({ success: left-- > 0 }) } };
+    const dead = signedIn({ gone: true });
+    const statuses = [];
+    for (let i = 0; i < 6; i++) statuses.push((await handleApi(req('GET', '/api/v1/tasks'), limited, trust, dead)).status);
+    expect(statuses).toEqual([401, 401, 401, 429, 429, 429]);
+    expect(dead.resolve).toHaveBeenCalledTimes(3);
+  });
+
+  it('takes the scheme in either case, because /token itself says token_type "bearer"', async () => {
+    okFetch();
+    for (const scheme of ['Bearer', 'bearer', 'BEARER']) {
+      const r = new Request('https://doubledone-ai.example.dev/api/v1/tasks', { headers: { Authorization: `${scheme} ${fakeJwt('u1')}` } });
+      expect((await handleApi(r, env, trust)).status, scheme).toBe(200);
+    }
+    const basic = new Request('https://doubledone-ai.example.dev/api/v1/tasks', { headers: { Authorization: 'Basic dXNlcjpwYXNz' } });
+    expect(((await (await handleApi(basic, env, trust)).json()) as { error: string }).error).toMatch(/^unauthorized: send a Bearer token/);
+  });
+
+  it('counts per account, on both kinds of token, and answers 429 with how long to wait before anything is read', async () => {
+    const f = okFetch();
+    const keys: string[] = [];
+    let left = 2;
+    const limited = { ...env, API_LIMITER: { limit: async ({ key }: { key: string }) => (keys.push(key), { success: left-- > 0 }) } };
+    expect((await handleApi(req('GET', '/api/v1/tasks', { token: fakeJwt('u1') }), limited, trust)).status).toBe(200);
+    expect((await handleApi(req('GET', '/api/v1/tasks'), limited, trust, signedIn({ token: fakeJwt('u1') }))).status).toBe(200);
+    const over = await handleApi(req('POST', '/api/v1/tasks', { token: fakeJwt('u1'), body: { title: 'x' } }), limited, trust);
+    expect(over.status).toBe(429);
+    expect(over.headers.get('Retry-After')).toBe('60');
+    expect(((await over.json()) as { error: string }).error).toContain('60 a minute');
+    expect(keys).toEqual(['u1', 'u1', 'u1']);
+    expect(f).toHaveBeenCalledTimes(2);
+  });
+
+  it('a limiter that breaks never breaks the call, and a refused token is never counted', async () => {
+    okFetch();
+    const limit = vi.fn(async () => {
+      throw new Error('limiter down');
+    });
+    const broken = { ...env, API_LIMITER: { limit } };
+    expect((await handleApi(req('GET', '/api/v1/tasks', { token: fakeJwt('u1') }), broken, trust)).status).toBe(200);
+    expect((await handleApi(req('GET', '/api/v1/tasks', { token: 'x' }), broken, async () => null)).status).toBe(401);
+    expect(limit).toHaveBeenCalledTimes(1);
+  });
+
+  it('OpenAPI says so: both ways to get a token, repeats, and the 429 and 503 on every task route', () => {
+    const spec = OPENAPI_SPEC as unknown as {
+      info: { description: string };
+      paths: Record<string, Record<string, { parameters?: { name: string }[]; responses: Record<string, unknown> }>>;
+    };
+    expect(spec.info.description).toContain('https://api.doubledone.app/.well-known/oauth-authorization-server');
+    expect(spec.info.description).toContain('Copy my token');
+    expect(spec.paths['/tasks'].get.parameters?.map((p) => p.name)).toEqual(['q', 'upcoming', 'today', 'repeats']);
+    for (const [path, ops] of Object.entries(spec.paths)) {
+      for (const [verb, op] of Object.entries(ops)) {
+        if (!op.responses) continue; // a path-level key such as `parameters`
+        expect(Object.keys(op.responses), `${verb} ${path}`).toEqual(expect.arrayContaining(['401', '429', '503']));
+      }
+    }
   });
 });

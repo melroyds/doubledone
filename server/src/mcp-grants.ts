@@ -17,8 +17,12 @@
 // transient failure returns that token instead, because a null would 401 a connection
 // made seconds ago and the connector would drop it.
 //
-// Which rejection statuses revoke: 401/403/404 are unambiguous (the token/user/family is
-// gone), so they revoke. A bare 400 is NOT revoked: a 400 is exactly what the LOSER of a
+// Which rejections revoke: 401/403/404 are unambiguous (the token/user/family is gone), and
+// so is a 400 whose error_code says the session is over (ENDED_CODES: the person signed out,
+// or the session ran out), so they revoke. Without that second half a signed-out connection
+// asked Supabase again on every single call, and Supabase counts refreshes per address, so
+// one app in a loop could have cost everybody theirs (review, 2026-12-27).
+// Any OTHER 400 is NOT revoked: a 400 is exactly what the LOSER of a
 // concurrent-rotation race gets when Supabase's reuse-grace window is off or short (a
 // plausible operator hardening the code cannot see), and bricking a healthy grant there
 // forces the user through the whole OAuth flow again for no fault of their own. A truly
@@ -58,6 +62,10 @@ export type McpGrantRow = {
 
 const IV_BYTES = 12; // 96-bit IV, the AES-GCM standard size
 const ACCESS_SKEW_SECONDS = 60; // treat a cached access token as stale this early
+
+/** The error_code values on a 400 that mean this session is over for good. Supabase's own names (auth-js error-codes.ts).
+ *  refresh_token_already_used is left out on purpose: that is the loser of a refresh race, on a healthy connection. */
+const ENDED_CODES = new Set(['refresh_token_not_found', 'session_not_found', 'session_expired']);
 
 function bytesToB64(bytes: Uint8Array): string {
   let bin = '';
@@ -199,6 +207,18 @@ export async function markAccessStale(env: GrantsEnv, grantId: string, nowMs = D
   }
 }
 
+/** Supabase's machine-readable reason on a refused refresh, or ''. `error_code` is the form it sends us (no API version
+ *  header), `code` the newer one. Never throws: an unreadable body is simply no reason. */
+async function errorCodeOf(res: Response): Promise<string> {
+  try {
+    const body = (await res.json()) as { error_code?: unknown; code?: unknown } | null;
+    if (typeof body?.error_code === 'string') return body.error_code;
+    return typeof body?.code === 'string' ? body.code : '';
+  } catch {
+    return '';
+  }
+}
+
 async function markRevoked(env: GrantsEnv, grantId: string, nowMs: number): Promise<void> {
   if (!env.DB) return;
   try {
@@ -208,41 +228,54 @@ async function markRevoked(env: GrantsEnv, grantId: string, nowMs: number): Prom
   }
 }
 
+/** What custody can say about a connection. `gone` means sign in again. `later` means nothing is wrong with the
+ *  sign-in and we could not reach something just now, so asking the person to sign in again would be a lie. */
+export type CustodyAnswer = { token: string } | { gone: true } | { later: true };
+
+/** resolveAccess for the surface that only needs the token: null for gone and later alike, which /mcp surfaces as a 401
+ *  invalid_token so the connector re-authorizes. */
+export async function getAccessToken(env: GrantsEnv, grantId: string, nowMs = Date.now()): Promise<string | null> {
+  const answer = await resolveAccess(env, grantId, nowMs);
+  return 'token' in answer ? answer.token : null;
+}
+
 /**
- * The heart of custody: a provider grantId in, a live Supabase access token out (or null,
- * which the /mcp path surfaces as 401 invalid_token so the client re-authorizes).
+ * The heart of custody: a provider grantId in, a live Supabase access token out, or why not.
  *
- *   row absent or revoked  -> null, no network
+ *   row absent or revoked  -> gone, no network
  *   cached access fresh    -> return it, no network (fresh = access_exp minus 60s skew)
  *   else                   -> refresh against Supabase; persist the ROTATED refresh token
  *                             + the new cached access + exp in ONE update, return the token
- *   refresh REJECTED (401/403/404: the family is dead)     -> set revoked_at, null
- *   refresh failing for a passing reason (network / 5xx / 429 / a bare 400 / an unreadable
- *   answer) -> the cached token if it is still good by its OWN exp, else null; row untouched.
+ *   refresh REJECTED (401/403/404, or a 400 in ENDED_CODES: the family is dead) -> set revoked_at, gone
+ *   refresh failing for a passing reason (network / 5xx / 429 / an unreadable answer) -> the
+ *   cached token if it is still good by its OWN exp, else later; row untouched.
  *   Only a row marked stale on purpose (markAccessStale) has one: a row refreshed on
- *   schedule reaches this point because its token is within 60s of expiry, so for it the
- *   answer is null, exactly as before.
+ *   schedule reaches this point because its token is within 60s of expiry.
+ *   any other 400 (the race loser) -> that same cached token, else gone, row untouched: the winner's
+ *   token is there for the next call, and a row whose rotated token was lost gets a new sign-in
+ *   rather than "try again" for ever.
  */
-export async function getAccessToken(env: GrantsEnv, grantId: string, nowMs = Date.now()): Promise<string | null> {
-  if (!env.DB || !env.MCP_GRANT_KEY || !env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return null;
+export async function resolveAccess(env: GrantsEnv, grantId: string, nowMs = Date.now()): Promise<CustodyAnswer> {
+  if (!env.DB || !env.MCP_GRANT_KEY || !env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return { later: true };
   let row: McpGrantRow | null;
   try {
     row = await env.DB.prepare('SELECT * FROM mcp_grants WHERE grant_id = ?1').bind(grantId).first<McpGrantRow>();
   } catch {
-    return null;
+    return { later: true };
   }
-  if (!row || row.revoked_at != null) return null;
+  if (!row || row.revoked_at != null) return { gone: true };
 
   const nowSec = Math.floor(nowMs / 1000);
   if (row.access_token && typeof row.access_exp === 'number' && row.access_exp - ACCESS_SKEW_SECONDS > nowSec) {
-    return row.access_token;
+    return { token: row.access_token };
   }
 
   // What a refresh that fails for a passing reason falls back on: the cached token while it is still good by its own
   // exp. A new connection whose zone was kept at consent starts with its still-valid consent token marked stale
-  // (markAccessStale, #24), and a Supabase blip on that first refresh must not 401 it. Null for every other row.
+  // (markAccessStale, #24), and a Supabase blip on that first refresh must not 401 it. `later` for every other row.
   const exp = row.access_token ? jwtExp(row.access_token) : null;
-  const stillGood = row.access_token && exp !== null && exp - ACCESS_SKEW_SECONDS > nowSec ? row.access_token : null;
+  const stillGood: CustodyAnswer | null =
+    row.access_token && exp !== null && exp - ACCESS_SKEW_SECONDS > nowSec ? { token: row.access_token } : null;
 
   const refresh = await decryptSecret(env.MCP_GRANT_KEY, row.refresh_enc);
   if (!refresh) {
@@ -250,7 +283,7 @@ export async function getAccessToken(env: GrantsEnv, grantId: string, nowMs = Da
     // tampered with). Dead either way; mark it so future calls short-circuit.
     console.warn('[mcp-grants] undecryptable refresh token; revoking grant');
     await markRevoked(env, grantId, nowMs);
-    return null;
+    return { gone: true };
   }
 
   let res: Response;
@@ -261,32 +294,34 @@ export async function getAccessToken(env: GrantsEnv, grantId: string, nowMs = Da
       body: JSON.stringify({ refresh_token: refresh }),
     });
   } catch {
-    return stillGood; // transient network failure: never revoke a healthy grant over a blip
+    return stillGood ?? { later: true }; // transient network failure: never revoke a healthy grant over a blip
   }
 
   if (!res.ok) {
     // An UNAMBIGUOUS rejection (401 token invalid, 403 forbidden, 404 user/token gone) =
-    // the grant is dead: revoke so future calls short-circuit. A bare 400 is deliberately
-    // NOT revoked (see the header note): it is the concurrent-rotation race's losing
-    // response, and a false revoke there would brick a healthy grant. Everything else
-    // (5xx / 429) is Supabase having a moment; leave the row for the next attempt.
-    if (res.status === 401 || res.status === 403 || res.status === 404) {
-      console.warn(`[mcp-grants] refresh rejected (${res.status}); revoking grant`);
+    // the grant is dead: revoke so future calls short-circuit. So does a 400 that names the
+    // session as over. Any other 400 is deliberately NOT revoked (see the header note): it is
+    // the concurrent-rotation race's losing response, and a false revoke there would brick a
+    // healthy grant. Everything else (5xx / 429) is Supabase having a moment; leave the row
+    // for the next attempt.
+    const code = res.status === 400 ? await errorCodeOf(res) : '';
+    if (res.status === 401 || res.status === 403 || res.status === 404 || ENDED_CODES.has(code)) {
+      console.warn(`[mcp-grants] refresh rejected (${res.status}${code ? ` ${code}` : ''}); revoking grant`);
       await markRevoked(env, grantId, nowMs);
-      return null;
+      return { gone: true };
     }
-    return stillGood;
+    return stillGood ?? (res.status === 400 ? { gone: true } : { later: true });
   }
 
   let session: { access_token?: unknown; refresh_token?: unknown; expires_in?: unknown; expires_at?: unknown };
   try {
     session = (await res.json()) as typeof session;
   } catch {
-    return stillGood;
+    return stillGood ?? { later: true };
   }
   const access = typeof session.access_token === 'string' ? session.access_token : '';
   const rotated = typeof session.refresh_token === 'string' ? session.refresh_token : '';
-  if (!access || !rotated) return stillGood;
+  if (!access || !rotated) return stillGood ?? { later: true };
 
   const accessExp =
     typeof session.expires_at === 'number'
@@ -309,5 +344,5 @@ export async function getAccessToken(env: GrantsEnv, grantId: string, nowMs = Da
       // Supabase's reuse grace window; past it, the next refresh revokes cleanly.
     }
   }
-  return access;
+  return { token: access };
 }

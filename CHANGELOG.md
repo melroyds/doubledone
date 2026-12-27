@@ -17,6 +17,27 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Your own app can sign in to the task API.** The [REST API](docs/api.md#sign-your-app-in) now takes the browser
+  sign-in the AI connectors use, so an app, a board or a script of your own stays signed in for 30 days at a time
+  instead of an hour. It is open to everybody with a DoubleDone account, with nothing to ask for. OpenAPI 1.5.0.
+- **`?today=true&repeats=true`** lists Today as the app shows it, with the repeating tasks due today. `?today=true` alone
+  is unchanged.
+- **A rate limit on the task API,** about 60 calls a minute for each account, because a signed-in app now runs for a
+  month on its own. Past it the answer is a `429` that says how long to wait.
+
+### Changed
+
+- The sign-in page's error lines, the API's `401` and both privacy copies now speak about apps as well as AI assistants.
+
+### Fixed
+
+- **The page where you allow an assistant could name the wrong place.** An app on your device could register itself with
+  an address written to read as a well-known website, and the page would show that website. It now says when access is
+  going to an app on your device, and no other site can put the page in a frame.
+- **A connection you have signed out of asks our sign-in provider once, not on every call.**
+
 ## [1.10.9] - 2026-12-07
 
 _Sent to both stores on 2026-12-07 and live on both within a day: the App Store's automatic release sent out build 51

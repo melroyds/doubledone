@@ -70,6 +70,9 @@ A client that speaks Streamable HTTP and OAuth 2.1 can use the same URL. The ser
 the standard discovery documents and supports dynamic client registration, so a compliant client
 finds its own way to the sign-in page. See [How the URL sign-in works](#how-the-url-sign-in-works).
 
+**Building an app or a board of your own?** Use the [task API](api.md#sign-your-app-in) instead. It
+takes this same sign-in and answers in JSON, where these tools answer in sentences for an assistant.
+
 ---
 
 ## Connect with a token (Claude Code, Claude Desktop, Cursor, Inspector)
@@ -561,9 +564,10 @@ cannot act as an admin.
    page moves on to the code screen whatever the answer, so it cannot be used to find out whether
    someone uses DoubleDone. Codes are limited to 5 a minute per network address.
 5. **Code.** You enter the code, which Supabase checks.
-6. **Consent.** The page names the connector, says what it may do, and shows **the host your
-   access will be sent to**. A connector's display name is not trusted on its own, so a
-   look-alike name cannot quietly send your access elsewhere. Between the code and your click, the
+6. **Consent.** The page names the connector, says what it may do, and shows **where your access
+   will be sent**: a website by its host, and an app as an app on this device, with the kind of link
+   it opens. A connector's display name is not trusted on its own, so a look-alike name cannot
+   quietly send your access elsewhere. No other site can put this page in a frame. Between the code and your click, the
    new session rides the page encrypted, and it is good for 10 minutes. **Cancel** sends
    `access_denied` back to the connector and signs out the session made for it (that one only, so
    your app stays signed in). **Allow** verifies the session again before anything is issued.
@@ -582,15 +586,16 @@ One row per connection in the Worker's database (`mcp_grants`,
   expires.
 
 When a call arrives and the cached token has less than a minute left, the Worker refreshes the
-session first. If Supabase rejects the refresh as dead (a `401`, `403` or `404`), or the stored
-token will not decrypt, the connection is marked dead and the connector is told to sign in again. A brief failure (a network blip, an outage) never marks a
+session first. If Supabase rejects the refresh as dead (a `401`, `403` or `404`, or a `400` that says
+the session is over, which is what signing out of DoubleDone does), or the stored token will not decrypt, the connection is marked dead and the connector is told to sign in again. A brief failure (a network blip, an outage) never marks a
 connection dead: that call is refused and the next one tries again. When a connector signs in
 again under the same client registration, its earlier connection is retired.
 
 ### Disconnecting
 
 - **URL path.** **Settings → AI → AI agent access (MCP) → Disconnect AI connectors** deletes the
-  server's custody of every connector session you have, at once. The next tool call fails and the
+  server's custody of every connector session you have, at once, along with any app of your own
+  signed in to the [task API](api.md#sign-your-app-in). The next tool call fails and the
   connector must sign in again. Removing the connector in Claude or ChatGPT also stops it from
   their side. Under the hood this is `POST /mcp/disconnect` with your own token, which answers
   `{ "ok": true, "disconnected": <number removed> }`.

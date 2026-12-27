@@ -6,6 +6,9 @@
 
 const API_BASE = 'https://api.doubledone.app/api/v1';
 
+/** RFC 9728 metadata for this API: where an OAuth library learns which server signs people in. Every 401 points here. */
+export const RESOURCE_METADATA = 'https://api.doubledone.app/.well-known/oauth-protected-resource/api/v1';
+
 const taskResponse = (description: string) => ({
   description,
   content: { 'application/json': { schema: { type: 'object', properties: { task: { $ref: '#/components/schemas/Task' } }, required: ['task'] } } },
@@ -20,18 +23,22 @@ export const OPENAPI_SPEC = {
   openapi: '3.1.0',
   info: {
     title: 'DoubleDone API',
-    version: '1.4.0',
+    version: '1.5.0',
     description:
-      'A small REST API over your DoubleDone tasks. Authenticate with your own DoubleDone token ' +
-      '(in the app: Settings → AI agent access (MCP) → Copy my token), which scopes every call to your own data through ' +
-      'row-level security. The server holds no elevated key. Tokens refresh about hourly. ' +
+      'A small REST API over your DoubleDone tasks. Every call carries a Bearer token, and there are two ways to get one. ' +
+      'An app signs you in through the browser (OAuth 2.1, authorization code with S256 PKCE) and keeps itself signed in ' +
+      'for 30 days: the addresses are at https://api.doubledone.app/.well-known/oauth-authorization-server and the guide ' +
+      'below walks through it. For a quick try, copy your own token (in the app: Settings → AI agent access (MCP) → Copy my ' +
+      'token), which lasts about an hour. Either way every call is scoped to your own data through row-level security, and ' +
+      'the server holds no elevated key. ' +
       'Tasks can repeat (daily, on chosen weekdays, every N days, or monthly on a day of the month); a repeat and a due date ' +
       'are mutually exclusive. A one-off can be tracked in parts (the app\'s "Track in steps"), counted with partsTotal and ' +
       'partsDone, and parts only go forward. A task can be broken into linked steps (the app\'s "Break it down"): the big ' +
       'task waits hidden behind them, and ticking the last step closes it. Listing supports search (q) and a look-ahead ' +
-      'window (upcoming). "Today" is your own calendar day: once you connect an assistant (Copy my token, or a connector\'s ' +
-      'sign-in), your account keeps your device\'s time zone and every call works on that day. Without one it is the UTC day.',
+      'window (upcoming). "Today" is your own calendar day: signing in an app or an assistant, or copying your token, keeps ' +
+      'your device\'s time zone on your account, and every call works on that day. Without one it is the UTC day.',
   },
+  externalDocs: { description: 'The guide: signing an app in, step by step, and every rule', url: 'https://github.com/melroyds/doubledone/blob/main/docs/api.md' },
   servers: [{ url: API_BASE, description: 'Production' }],
   security: [{ bearerAuth: [] }],
   tags: [{ name: 'tasks', description: 'Your tasks' }],
@@ -65,7 +72,14 @@ export const OPENAPI_SPEC = {
             name: 'today',
             in: 'query',
             required: false,
-            description: 'When true, only open, non-recurring tasks due today or undated (a decomposed-task umbrella the app hides is excluded). Today is your own day in the time zone your account keeps for a connected assistant, else the UTC calendar day. Repeating tasks are not included here (the MCP list_today includes them).',
+            description: 'When true, only open, non-recurring tasks due today or undated (a decomposed-task umbrella the app hides is excluded). Today is your own day in the time zone your account keeps for a connected app or assistant, else the UTC calendar day. Repeating tasks are left out unless you add `repeats=true`.',
+            schema: { type: 'boolean' },
+          },
+          {
+            name: 'repeats',
+            in: 'query',
+            required: false,
+            description: 'With `today=true`: also list each repeating task due today that is not yet ticked or skipped for today, so the list is the app\'s own Today. Its `due` stays null, and `recurrence` says what it is. Ignored by the other read modes.',
             schema: { type: 'boolean' },
           },
         ],
@@ -79,6 +93,8 @@ export const OPENAPI_SPEC = {
             },
           },
           '401': { $ref: '#/components/responses/Unauthorized' },
+          '429': { $ref: '#/components/responses/TooManyRequests' },
+          '503': { $ref: '#/components/responses/SignInUnchecked' },
         },
       },
       post: {
@@ -108,6 +124,8 @@ export const OPENAPI_SPEC = {
           },
           '400': { $ref: '#/components/responses/BadRequest' },
           '401': { $ref: '#/components/responses/Unauthorized' },
+          '429': { $ref: '#/components/responses/TooManyRequests' },
+          '503': { $ref: '#/components/responses/SignInUnchecked' },
         },
       },
     },
@@ -137,6 +155,8 @@ export const OPENAPI_SPEC = {
           '201': stepsCreated('The task, now hidden behind its steps, and the steps in the order given.'),
           '400': { $ref: '#/components/responses/BadRequest' },
           '401': { $ref: '#/components/responses/Unauthorized' },
+          '429': { $ref: '#/components/responses/TooManyRequests' },
+          '503': { $ref: '#/components/responses/SignInUnchecked' },
           '404': { $ref: '#/components/responses/NotFound' },
           '409': { $ref: '#/components/responses/Conflict' },
         },
@@ -152,6 +172,8 @@ export const OPENAPI_SPEC = {
           '200': taskResponse('The task.'),
           '400': { $ref: '#/components/responses/BadRequest' },
           '401': { $ref: '#/components/responses/Unauthorized' },
+          '429': { $ref: '#/components/responses/TooManyRequests' },
+          '503': { $ref: '#/components/responses/SignInUnchecked' },
           '404': { $ref: '#/components/responses/NotFound' },
         },
       },
@@ -180,6 +202,8 @@ export const OPENAPI_SPEC = {
           },
           '400': { $ref: '#/components/responses/BadRequest' },
           '401': { $ref: '#/components/responses/Unauthorized' },
+          '429': { $ref: '#/components/responses/TooManyRequests' },
+          '503': { $ref: '#/components/responses/SignInUnchecked' },
           '404': { $ref: '#/components/responses/NotFound' },
           '409': { $ref: '#/components/responses/Conflict' },
         },
@@ -195,6 +219,8 @@ export const OPENAPI_SPEC = {
           '204': { description: 'Deleted (a soft delete; the row is tombstoned), or there was nothing to delete.' },
           '400': { $ref: '#/components/responses/BadRequest' },
           '401': { $ref: '#/components/responses/Unauthorized' },
+          '429': { $ref: '#/components/responses/TooManyRequests' },
+          '503': { $ref: '#/components/responses/SignInUnchecked' },
           '409': {
             description: 'The task is waiting on its steps (then `stepIds` is there), or it changed between our read and our write, so read it again before retrying.',
             content: {
@@ -223,7 +249,7 @@ export const OPENAPI_SPEC = {
       bearerAuth: {
         type: 'http',
         scheme: 'bearer',
-        description: 'Your DoubleDone token (Settings → AI agent access (MCP) → Copy my token). It is a Supabase access token, verified on every call, and it refreshes about hourly.',
+        description: 'Either an access token from the browser sign-in (OAuth 2.1, S256 PKCE, scope `tasks`; the addresses are at https://api.doubledone.app/.well-known/oauth-authorization-server), or the token from DoubleDone Settings → AI agent access (MCP) → Copy my token. Both last about an hour. An app refreshes the first kind by itself, and you copy the second again.',
       },
     },
     schemas: {
@@ -385,7 +411,21 @@ export const OPENAPI_SPEC = {
     },
     responses: {
       BadRequest: { description: 'Invalid request.', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } },
-      Unauthorized: { description: 'Missing, expired, forged or otherwise invalid token. The token is verified before any call, so re-copy it from the app.', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } },
+      Unauthorized: {
+        description: 'Missing, expired, forged or otherwise invalid token. The token is verified before any call. Refresh the app\'s sign-in, or copy a fresh token. A 401 straight after a refresh means the sign-in is over: sign in again.',
+        headers: { 'WWW-Authenticate': { description: 'Where to sign in (RFC 9728): `Bearer resource_metadata="..."`.', schema: { type: 'string' } } },
+        content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
+      },
+      TooManyRequests: {
+        description: 'More than 60 calls in a minute, counted per account across all its apps. Nothing was read or changed.',
+        headers: { 'Retry-After': { description: 'Seconds to wait.', schema: { type: 'integer' } } },
+        content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
+      },
+      SignInUnchecked: {
+        description: 'An app\'s sign-in could not be checked just now. The sign-in is fine: try again in a moment, and do not send the person back through it. Nothing was read or changed.',
+        headers: { 'Retry-After': { description: 'Seconds to wait.', schema: { type: 'integer' } } },
+        content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
+      },
       NotFound: { description: 'No such task.', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } },
       Conflict: {
         description: 'The task as it stands does not allow this change (for example, lowering partsDone, a repeat on a task in parts, or steps for a task already done), or it changed between our read and our write. The message says which. Read the task again before retrying.',

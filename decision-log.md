@@ -12688,3 +12688,70 @@ on merge, and the phones, where Remind me lives, with the next store build.
 `main` that kept PR #18's and PR #19's entries beside this one. Its lint, type-check and test job was still queued
 at the merge, so it rested on the same three gates passing locally on that exact commit, and the job then finished
 green. The web has the reorder and Lighten today fixes now. The phones get all three with the next store build.
+
+## 2026-12-27: anybody's own app can sign in to the task API, with the browser sign-in the connectors use
+
+**Why now.** The task API took one kind of token, copied out of Settings and good for an hour, so nothing anyone built on
+it could stay signed in. The API audit of 2026-09-25 parked longer access with a trigger, "the first outside
+integrator", and that person wrote on 27 December: a customer making a planner for themselves, who wants their tasks on
+a board. Melroy: "It shouldn't just be for him but for everybody please."
+
+**Decided: `/api/v1` takes the MCP server's OAuth sign-in.** Same page, same emailed code, same scope, same encrypted
+custody, same Disconnect. `index.ts` sorts by the token's shape, as `/mcp` always has: a pasted Supabase token, a missing
+one, the preflight and the two public docs pages go where they always went, and the sign-in service's own token goes to
+the provider, which checks it and hands `handleApi` the person's own Supabase token out of custody. The Worker still
+holds no elevated key and the app never sees a Supabase token. Registration was already open to anyone, so "for
+everybody" needed no list, no keys to hand out and nothing to approve.
+
+**With it:**
+- **`?today=true&repeats=true`** is Today as the app shows it. `?today=true` leaves repeats out, and nothing else in the
+  API could say whether today's repeat had been ticked, so a board could not have been right. It is the MCP `list_today`
+  query and rule, and a test holds the two together.
+- **60 calls a minute for each account** (`API_LIMITER`). The API never had a limit, which was fair when a token died
+  within the hour. An app left in a loop would now run for a month and could spend the database's allowance for
+  everyone. A limiter that breaks never breaks a call.
+- **A `503`, not a `401`, whenever the sign-in itself is fine:** Supabase busy, our store unreadable, a key-set blip. A
+  `401` would send the person back through the emailed code for nothing. Custody now says which it is (`resolveAccess`:
+  a token, gone, or later). `/mcp` still hears one null for both, as before. Every real `401` carries the RFC 9728 pointer
+  to the sign-in.
+- **The guide in [`docs/api.md`](docs/api.md#sign-your-app-in)**, with a whole desktop sign-in in Python that was run
+  exactly as published. Writing it found that Cloudflare refuses a few stock client names (Python's `urllib`, old Java,
+  Perl) with a `403` before our code runs, so the guide says to send your own.
+- **The words.** The sign-in page's error lines and both privacy copies said "AI assistant" only.
+
+**Decided against:**
+- **A permanent key in Settings.** Still no, for June's reason: turning a key into a person needs the elevated database
+  key this server refuses to hold. The sign-in gives an app the same freedom for 30 days, can be cut off, and exists.
+- **Repeats in `?today=true` by default.** The guide says they are left out, and somebody may rely on it.
+- **A read-only or tick-only permission, and ending one app at a time.** One scope and one Disconnect are enough while
+  people write apps for themselves. In the Backlog, with a trigger.
+- **An `oauth2` scheme in the OpenAPI file.** The docs page would draw a sign-in form that needs a client id typed in and
+  goes nowhere. The one bearer scheme names both tokens and links the addresses.
+- **Deleting dead sign-ins on the hourly tick, for now.** Worth doing, and in the Backlog, but it removes stored data for
+  good, so it is Melroy's call.
+
+**What the review changed, before anything shipped.** An independent security review ran main and the branch side by side
+in the Workers runtime and found no way to another person's tasks. It did find:
+- **The Allow page could name the wrong place, and it was already live.** It showed the host of whatever address an app
+  registered, and only a web address has one: `evil-app://claude.ai/...` read as claude.ai. It needs a malicious app on
+  the person's own device, but the guide invites app addresses, so it had to go first. `destinationOf` names the scheme,
+  says "an app on this device" for a loopback address, and no other site can frame the page now.
+- **A signed-out connection asked Supabase on every call.** Supabase answers that refresh with a `400`, which we treated
+  as a possible race and never remembered. It counts refreshes per address, and every one of ours leaves from the same
+  place, so one looping app could have cost everybody theirs. A `400` that names the session as over
+  (`refresh_token_not_found`, confirmed against the live project) now ends the row. The race loser has its own name and
+  is still spared.
+- **The limit was counted after custody,** so a dead sign-in was never counted. A signed-in app is now counted first. A
+  pasted token is still counted only once verified, so nobody can spend another person's allowance by naming them.
+- **Small things:** either spelling of `Bearer`, because `/token` answers `bearer`. An overlong made-up token is a `401`,
+  where the store's key limit made it a `500`. Two old mistakes in the guide.
+
+**Known limits.** One registration holds one sign-in per person, so a second device registers for itself. A sign-in lasts 30 days from the day it is made, however much it is used, and then the person signs in
+again. Signing out of DoubleDone anywhere ends it too, because the app signs out everywhere. A token asked for with the
+OAuth `resource` parameter set to one surface is refused on the other.
+
+**Tests.** `app-sign-in.test.ts` runs the real Worker, library, custody and routes from registration to Disconnect: a
+desktop app on a port nobody registered, 29 days of refreshing and the refusal on day 30, a token for the wrong surface,
+a store outage, Supabase busy, a sign-out, two devices, and a pasted token that never touches any of it. `api.test.ts` holds the
+new list, the limiter and the `503`, and `mcp-grants.test.ts` gone and later. Each fix was taken out in turn to see its test fail. Before the change, the same sign-in on `/api/v1` answered `401`. Manual: API-08, API-09, API-10, and API-03 and
+LEG-08 brought up to date. **Can be rolled back:** all of it, with a Worker rollback. No migration, no stored shape.

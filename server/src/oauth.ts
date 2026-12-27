@@ -1,5 +1,6 @@
-// MCP OAuth 2.1: the connect-by-URL path for claude.ai / Claude Cowork / ChatGPT
-// connectors. @cloudflare/workers-oauth-provider does all the protocol plumbing
+// OAuth 2.1 sign-in: the connect-by-URL path for claude.ai / Claude Cowork / ChatGPT
+// connectors, and since 2026-12-27 for anyone's own app on the task API (/api/v1) too.
+// @cloudflare/workers-oauth-provider does all the protocol plumbing
 // (RFC 8414 + 9728 metadata, /token with PKCE, /register dynamic client registration,
 // its own opaque tokens hashed into OAUTH_KV, end-to-end-encrypted props); this module
 // supplies what the library deliberately leaves to the app:
@@ -11,9 +12,12 @@
 //   - the /mcp triage: a JWT-shaped bearer is the legacy pasted token and keeps its
 //     old path byte-for-byte; anything else is the provider's business, including the
 //     RFC 9728 401 challenge that kicks a connector into the OAuth flow
+//   - the same triage for the task API: an app's sign-in token comes here, is swapped for the
+//     person's own Supabase token out of custody, and api.ts carries on exactly as it would for
+//     a pasted one. One sign-in, one scope, one kill switch for both surfaces.
 //
-// index.ts composes this in front of the existing router so ONLY /mcp and the OAuth
-// endpoints change hands; every other route is untouched.
+// index.ts composes this in front of the existing router so ONLY /mcp, the OAuth endpoints and
+// a signed-in app's calls to /api/v1 change hands; every other route is untouched.
 
 import {
   type AuthRequest,
@@ -24,6 +28,7 @@ import {
   type OAuthProviderOptions,
 } from '@cloudflare/workers-oauth-provider';
 
+import { type ApiEnv, bearer as apiBearer, handleApi, ourFault, unauthorized } from './api';
 import {
   decryptSecret,
   deleteGrant,
@@ -34,6 +39,7 @@ import {
   jwtExp,
   markAccessStale,
   putGrant,
+  resolveAccess,
 } from './mcp-grants';
 import { decodeJwtEmail, handleMcp, type McpEnv } from './mcp';
 import { defaultVerifySub } from './premium';
@@ -56,7 +62,7 @@ interface RateLimiterLike {
   limit(options: { key: string }): Promise<{ success: boolean }>;
 }
 
-export interface OAuthEnv extends McpEnv, GrantsEnv {
+export interface OAuthEnv extends McpEnv, GrantsEnv, ApiEnv {
   /** The provider's storage (clients, grants, token hashes; see wrangler.jsonc). */
   OAUTH_KV?: KVNamespaceLike;
   /** Per-IP limiter on the authorize flow's EMAIL step (5/min, wrangler.jsonc), so the
@@ -72,6 +78,9 @@ export interface OAuthEnv extends McpEnv, GrantsEnv {
 // (RFC 7515 compact serialization), i.e. the legacy pasted token. The provider's own
 // tokens are `userId:grantId:secret` (colons, no dots), so the two can never collide.
 const JWT_SHAPE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+
+/** What a token from our own sign-in looks like, with room to spare. */
+const SIGN_IN_SHAPE = /^[^:\s]{1,80}:[^:\s]{1,80}:[^:\s]{1,80}$/;
 
 export function isJwtShaped(token: string): boolean {
   return JWT_SHAPE.test(token);
@@ -95,20 +104,45 @@ export function isOAuthPath(pathname: string): boolean {
 
 const AS_METADATA = '/.well-known/oauth-authorization-server';
 
-// --- The /mcp API handler (valid provider token -> custody -> the MCP tools) ----
+/** The task API's own endpoints, which take an app's sign-in as well as a pasted token. The spec and the docs page
+ *  are public, so they never go near the provider, whatever bearer a tool happens to send along with them. */
+export function isTaskApiPath(pathname: string): boolean {
+  if (pathname === '/api/v1/openapi.json' || pathname === '/api/v1/docs') return false;
+  return pathname === '/api/v1' || pathname.startsWith('/api/v1/');
+}
+
+// --- The two protected surfaces (valid provider token -> custody -> the person's tasks) ----
 
 // The provider has already validated the opaque token and decrypted the grant's props
-// into ctx.props before this runs. props carry ONLY { grantId, userId, email } (no
-// secrets); custody turns grantId into the user's own Supabase access token lazily, at
-// tools/call time, so discovery (initialize / tools/list) stays free of D1 + Supabase
-// round-trips. A dead grant surfaces as 401 invalid_token from inside handleMcp.
+// into ctx.props before either handler runs. props carry ONLY { grantId, userId, email } (no
+// secrets); custody turns grantId into the user's own Supabase access token lazily, when a
+// call needs it, so MCP discovery (initialize / tools/list) stays free of D1 + Supabase
+// round-trips. A dead grant surfaces as a 401 from inside each handler, in that surface's words.
+function grantOf(ctx: ExecutionContext): { grantId: string; userId: string } {
+  const props = (ctx as ExecutionContext & { props?: { grantId?: unknown; userId?: unknown } }).props;
+  return {
+    grantId: typeof props?.grantId === 'string' ? props.grantId : '',
+    userId: typeof props?.userId === 'string' ? props.userId : '',
+  };
+}
+
 const mcpApiHandler = {
   async fetch(request: Request, env: OAuthEnv, ctx: ExecutionContext): Promise<Response> {
-    const props = (ctx as ExecutionContext & { props?: { grantId?: unknown } }).props;
-    const grantId = typeof props?.grantId === 'string' ? props.grantId : '';
+    const { grantId } = grantOf(ctx);
     return handleMcp(request, env, {
       kind: 'oauth',
       getToken: () => (grantId ? getAccessToken(env, grantId) : Promise.resolve(null)),
+    });
+  },
+};
+
+const taskApiHandler = {
+  async fetch(request: Request, env: OAuthEnv, ctx: ExecutionContext): Promise<Response> {
+    const { grantId, userId } = grantOf(ctx);
+    return handleApi(request, env, undefined, {
+      kind: 'oauth',
+      account: userId,
+      resolve: () => (grantId ? resolveAccess(env, grantId) : Promise.resolve({ gone: true })),
     });
   },
 };
@@ -157,7 +191,14 @@ ${body}
 </html>`;
   return new Response(html, {
     status,
-    headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
+    headers: {
+      'content-type': 'text/html; charset=utf-8',
+      'cache-control': 'no-store',
+      // No other site may frame the sign-in and dress up its Allow button. frame-ancestors on its own leaves the
+      // consent page's inline time-zone script alone, where a script-src would silently stop it.
+      'content-security-policy': "frame-ancestors 'none'",
+      'x-frame-options': 'DENY',
+    },
   });
 }
 
@@ -271,15 +312,15 @@ type ConsentCarry = { nonce: string } | { access: string; refresh: string };
 /** Step 3: consent. The session is held by a single-use KV nonce between verify and Allow
  *  (or, if KV is unbound, the user's OWN tokens ride hidden fields on their own HTTPS page);
  *  either way the Allow step re-verifies the access token's signature before anything is
- *  minted. The registered redirect host is shown so the user sees exactly WHERE their grant
- *  will be sent -- an unverified display name (e.g. "Claude") cannot by itself send a grant
- *  to an attacker's host without that host being visible here.
+ *  minted. Where the grant will be sent is shown in plain words (destinationOf), because the
+ *  display name is whatever the app typed when it registered: calling itself "Claude" cannot
+ *  by itself send a grant to somebody else without that somebody being named here.
  *
  *  The form also carries the browser's time-zone NAME (#24), filled in by the one inline
  *  script (no external asset, nothing phoned): Allow keeps it on the account so the
  *  assistant works on the person's own day. With scripts off the field stays empty, and the
  *  agent keeps the UTC day until a zone is kept another way (Copy my token in the app). */
-function consentPage(view: View, s: { email: string; redirectHost: string; carry: ConsentCarry }): Response {
+function consentPage(view: View, s: { email: string; destination: string; carry: ConsentCarry }): Response {
   const carryFields =
     'nonce' in s.carry
       ? `<input type="hidden" name="sb_nonce" value="${esc(s.carry.nonce)}">`
@@ -289,7 +330,7 @@ function consentPage(view: View, s: { email: string; redirectHost: string; carry
     200,
     `<h1>Allow ${esc(view.clientName)}?</h1>
 <p><strong>${esc(view.clientName)}</strong> will be able to add, see, change, complete, remove, break down and search YOUR DoubleDone tasks. It acts as you, and only you.</p>
-<p class="fine">Access will be sent to <strong>${esc(s.redirectHost)}</strong>. Only continue if you recognise it.</p>
+<p class="fine">Access will be sent to <strong>${esc(s.destination)}</strong>. Only continue if you recognise it.</p>
 <form method="post" action="/authorize${esc(view.search)}">
   <input type="hidden" name="step" value="consent">
   <input type="hidden" name="email" value="${esc(s.email)}">
@@ -303,15 +344,22 @@ function consentPage(view: View, s: { email: string; redirectHost: string; carry
   );
 }
 
-/** The host of a validated redirect_uri, for the consent disclosure. Falls back to the raw
- *  string if it will not parse (it already passed the library's validation, so this is only
- *  defensive). */
-function redirectHostOf(redirectUri: string): string {
+/** Where a validated redirect_uri really goes, for the consent page. Only a web address HAS a host. Any other scheme
+ *  opens whichever app on the device claims it, and the part after its slashes is just text its author chose, so
+ *  `evil://claude.ai/...` must never read as claude.ai (review, 2026-12-27). An app on this computer says so, because
+ *  "127.0.0.1:53682" is not something a person can recognise. Falls back to the raw string if it will not parse (it
+ *  already passed the library's validation, so this is only defensive). */
+export function destinationOf(redirectUri: string): string {
+  let url: URL;
   try {
-    return new URL(redirectUri).host;
+    url = new URL(redirectUri);
   } catch {
     return redirectUri;
   }
+  if (url.protocol === 'https:') return url.host;
+  if (url.protocol !== 'http:') return `the app on this device that opens ${url.protocol} links`;
+  const here = url.hostname === 'localhost' || url.hostname === '[::1]' || /^127(\.\d{1,3}){3}$/.test(url.hostname);
+  return here ? `an app on this device (${url.host})` : `http://${url.host}, which is not a secure address`;
 }
 
 function plainErrorPage(status: number, message: string): Response {
@@ -331,7 +379,7 @@ function pkceRequiredResponse(authReq: AuthRequest): Response {
     if (authReq.state) back.searchParams.set('state', authReq.state);
     return Response.redirect(back.toString(), 302);
   } catch {
-    return plainErrorPage(400, 'This connection needs a newer, more secure sign-in. Update your AI assistant, then connect again.');
+    return plainErrorPage(400, 'This connection needs a newer, more secure sign-in. Update the app you came from, then connect again.');
   }
 }
 
@@ -406,10 +454,9 @@ async function stepCode(env: OAuthEnv, form: FormData, view: View, authReq: Auth
   }
   // Prefer the single-use KV nonce stash so the rotating refresh token never enters the
   // consent HTML; fall back to the hidden-field carry only when KV is unbound.
-  const redirectHost = redirectHostOf(authReq.redirectUri);
   const nonce = await stashSession(env, { email, access, refresh });
   const carry: ConsentCarry = nonce ? { nonce } : { access, refresh };
-  return consentPage(view, { email, redirectHost, carry });
+  return consentPage(view, { email, destination: destinationOf(authReq.redirectUri), carry });
 }
 
 /** Custody rows belonging to grants this re-authorization is about to replace get
@@ -499,13 +546,13 @@ async function stepConsent(env: OAuthEnv, helpers: OAuthHelpers, authReq: AuthRe
   }
 
   if (!env.SUPABASE_URL) return plainErrorPage(500, 'Sign-in is not configured on this server.');
-  if (!access || !refresh) return plainErrorPage(400, 'That sign-in went stale. Go back to your AI assistant and connect again.');
+  if (!access || !refresh) return plainErrorPage(400, 'That sign-in went stale. Go back to the app you came from and connect again.');
 
   // The token, not the form, is the identity: verify the access token's signature
   // against Supabase's JWKS (the same verifier the money gate uses) and take sub/email
   // from its claims. A forged or expired consent POST dies here, minting nothing.
   const userId = await defaultVerifySub(access, env.SUPABASE_URL);
-  if (!userId) return plainErrorPage(400, 'That sign-in could not be verified. Go back to your AI assistant and connect again.');
+  if (!userId) return plainErrorPage(400, 'That sign-in could not be verified. Go back to the app you came from and connect again.');
   const email = decodeJwtEmail(access) ?? String(form.get('email') ?? '');
 
   const grantId = crypto.randomUUID();
@@ -532,7 +579,7 @@ async function stepConsent(env: OAuthEnv, helpers: OAuthHelpers, authReq: AuthRe
       revokeExistingGrants: false,
     }));
   } catch {
-    return plainErrorPage(400, 'This connection request is not valid any more. Go back to your AI assistant and connect again.');
+    return plainErrorPage(400, 'This connection request is not valid any more. Go back to the app you came from and connect again.');
   }
 
   const nowSec = Math.floor(Date.now() / 1000);
@@ -548,7 +595,7 @@ async function stepConsent(env: OAuthEnv, helpers: OAuthHelpers, authReq: AuthRe
     // Without custody the minted grant would 401 on every tool call forever. Better a
     // clean retry now than a wedged connector later, so no redirect on failure.
     console.warn('[mcp-oauth] custody write failed; authorization not delivered');
-    return plainErrorPage(500, 'Could not finish connecting just now. Go back to your AI assistant and try once more.');
+    return plainErrorPage(500, 'Could not finish connecting just now. Go back to the app you came from and try once more.');
   }
 
   // Connecting is the moment the account keeps the device's time zone (#24), so the assistant works on the
@@ -587,10 +634,10 @@ const authorizeHandler = {
       authReq = await helpers.parseAuthRequest(request);
       client = await helpers.lookupClient(authReq.clientId);
     } catch {
-      return plainErrorPage(400, 'This connection link is not valid. Go back to your AI assistant and try connecting again.');
+      return plainErrorPage(400, 'This connection link is not valid. Go back to the app you came from and try connecting again.');
     }
     if (!client || !authReq.clientId || !authReq.redirectUri) {
-      return plainErrorPage(400, 'This connection link is not valid. Go back to your AI assistant and try connecting again.');
+      return plainErrorPage(400, 'This connection link is not valid. Go back to the app you came from and try connecting again.');
     }
 
     // Enforce S256 PKCE at the door, before any UI renders or any session is minted. The
@@ -630,13 +677,14 @@ const authorizeHandler = {
 // --- The provider ---------------------------------------------------------------
 
 // One instance, module scope (its options are static; construction validates them).
-// It serves /.well-known/*, /token and /register itself, guards /mcp (the apiRoute)
+// It serves /.well-known/*, /token and /register itself, guards /mcp and /api/v1
 // with its token validation + the RFC 9728 401 challenge, and hands /authorize to the
 // handler above. S256-only PKCE: OAuth 2.1 discourages plain, and every target
-// connector (claude.ai, Cowork, ChatGPT) speaks S256.
+// connector (claude.ai, Cowork, ChatGPT) speaks S256. A desktop or phone app needs nothing
+// special: the library lets a loopback redirect (http://127.0.0.1/...) use any port.
+// A token asked for with `resource` set to one surface is refused on the other.
 const PROVIDER_OPTIONS: OAuthProviderOptions<OAuthEnv> = {
-  apiRoute: '/mcp',
-  apiHandler: mcpApiHandler,
+  apiHandlers: { '/mcp': mcpApiHandler, '/api/v1': taskApiHandler },
   defaultHandler: authorizeHandler,
   authorizeEndpoint: '/authorize',
   tokenEndpoint: '/token',
@@ -662,6 +710,34 @@ export function oauthFetch(request: Request, env: OAuthEnv, ctx: ExecutionContex
     request = new Request(url.toString(), request);
   }
   return provider.fetch(request, env, ctx);
+}
+
+/** A signed-in app calling the task API. The provider checks its token and hands the call to taskApiHandler. When the
+ *  provider refuses instead (an expired token, one for another surface, junk) it answers in OAuth's own words, so its
+ *  401 is swapped for the one this API documents: a plain message, open CORS, and the pointer to the sign-in. A store
+ *  that throws is the API's calm JSON 500, never a raw Cloudflare page. */
+export async function taskApiFetch(request: Request, env: OAuthEnv, ctx: ExecutionContext): Promise<Response> {
+  const token = apiBearer(request);
+  // The service's tokens are `userId:grantId:secret`, under 100 characters. Anything else is a plain 401 here, because
+  // it would be looked up as a storage key, and an overlong key makes the store throw.
+  if (!SIGN_IN_SHAPE.test(token)) return unauthorized();
+  // It reads the scheme letter for letter, so give it the spelling it expects.
+  if (!request.headers.get('Authorization')?.startsWith('Bearer ')) {
+    const headers = new Headers(request.headers);
+    headers.set('Authorization', `Bearer ${token}`);
+    request = new Request(request, { headers });
+  }
+  let res: Response;
+  try {
+    res = await provider.fetch(request, env, ctx);
+  } catch (e) {
+    // Method, path and message only, as handleApi logs: never the body or the token.
+    console.error('[api]', request.method, new URL(request.url).pathname, e instanceof Error ? e.message : String(e));
+    return ourFault();
+  }
+  if (res.status !== 401) return res;
+  const said = (await res.clone().json().catch(() => null)) as { error?: unknown } | null;
+  return said?.error === 'invalid_token' ? unauthorized() : res;
 }
 
 /** POST /mcp/disconnect -- the IMMEDIATE, user-driven MCP kill switch, authed by the user's

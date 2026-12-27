@@ -1,10 +1,12 @@
 // Public REST API for DoubleDone tasks: a clean, OpenAPI-described CRUD surface over
 // the user's own tasks, on the same Cloudflare Worker as the AI backend and the MCP
-// server. Auth is the user's own Supabase access token (the same "Copy my token" the
-// MCP uses): each call proxies to Supabase REST WITH that token, so row-level
-// security scopes it to their rows and the Worker holds NO elevated key (privacy by
-// architecture, preserved). Pure request/response builders + body parsers are
-// exported and unit-tested; handleApi does the I/O.
+// server. Every call runs on the user's own Supabase access token, so row-level security
+// scopes it to their rows and the Worker holds NO elevated key (privacy by architecture,
+// preserved). That token arrives one of two ways, the same two the MCP server takes:
+//   - pasted ("Copy my token"): the bearer IS the access token, good for about an hour
+//   - an app's browser sign-in (OAuth, since 1.5.0): the bearer is the provider's own opaque
+//     token, checked in oauth.ts, and grant custody (mcp-grants.ts) turns it into the access token
+// Pure request/response builders + body parsers are exported and unit-tested; handleApi does the I/O.
 //
 // Recurrence, and the read-parity query params (?q, ?upcoming), are kept in lockstep
 // with the MCP server (mcp.ts): the SAME `repeat` vocabulary, translated by the ONE
@@ -27,13 +29,15 @@ import {
   buildRecurrence,
   isDueOn,
   isValidIsoDay,
+  recurringDueToday,
   type Recurrence,
   reopenForRepeat,
   REOPEN_GUARD,
   type RepeatSpec,
   tickForDay,
 } from './cadence';
-import { OPENAPI_SPEC, SWAGGER_HTML } from './openapi';
+import type { CustodyAnswer } from './mcp-grants';
+import { OPENAPI_SPEC, RESOURCE_METADATA, SWAGGER_HTML } from './openapi';
 import {
   advanceParts,
   buildStepRows,
@@ -65,7 +69,17 @@ import {
 import { defaultVerifySub, type SubVerifier } from './verify';
 import { localDay, readZoneClaim } from './zone';
 
-export type ApiEnv = { SUPABASE_URL?: string; SUPABASE_ANON_KEY?: string };
+export type ApiEnv = {
+  SUPABASE_URL?: string;
+  SUPABASE_ANON_KEY?: string;
+  /** Per-account ceiling on the task endpoints (wrangler.jsonc). Absent in tests and local dev, where it is skipped. */
+  API_LIMITER?: { limit(options: { key: string }): Promise<{ success: boolean }> };
+};
+
+/** Where the person's Supabase token comes from. 'header': the bearer is that token (Copy my token). 'oauth': the sign-in
+ *  service has checked its own token, `account` is the person it belongs to, and custody answers with their token when
+ *  asked. See oauth.ts. */
+export type ApiTokenSource = { kind: 'header' } | { kind: 'oauth'; account: string; resolve: () => Promise<CustodyAnswer> };
 
 // The public JSON shape of a task (camelCase; internal columns like user_id, deleted_at,
 // and the completed_dates / skipped_dates bookkeeping are never exposed).
@@ -221,6 +235,31 @@ export function upcomingRequest(env: ApiEnv, token: string, todayIso: string, en
     order: 'due.asc',
   });
   return { url: `${tasksUrl(env)}?${q.toString()}`, init: { method: 'GET', headers: headers(env, token, false) } };
+}
+
+/** The rows ?today=true&repeats=true reasons over: the open one-offs `today` lists, plus EVERY repeating task, whose
+ *  "due today, not ticked or skipped" is decided in the Worker because PostgREST can't do the weekday and interval
+ *  maths. The same row set as the MCP list_today tool (listTodayRequest in mcp.ts), done flag and all (#23). */
+export function todayWithRepeatsRequest(env: ApiEnv, token: string, todayIso: string): { url: string; init: RequestInit } {
+  const q = new URLSearchParams({
+    select: SELECT,
+    deleted_at: 'is.null',
+    silent_parent: 'not.is.true',
+    or: `(and(recurrence.is.null,done.is.false,or(due.is.null,due.lte.${todayIso})),recurrence.not.is.null)`,
+    order: 'created_at.asc',
+  });
+  return { url: `${tasksUrl(env)}?${q.toString()}`, init: { method: 'GET', headers: headers(env, token, false) } };
+}
+
+/** Those rows as the app's Today shows them: the one-offs (already scoped by the query), and each repeat that is due
+ *  today and not yet ticked or skipped, by the one shared rule (cadence.ts recurringDueToday), so this list and
+ *  the MCP list_today can never disagree. */
+export function todayWithRepeats(rows: unknown, todayIso: string): ApiTask[] {
+  if (!Array.isArray(rows)) return [];
+  return rows
+    .filter((r): r is Row => r != null && typeof r === 'object')
+    .filter((r) => r.recurrence == null || recurringDueToday(r.recurrence, r.completed_dates, r.skipped_dates, todayIso))
+    .map(toApiTask);
 }
 
 export function getRequest(env: ApiEnv, token: string, id: string): { url: string; init: RequestInit } {
@@ -736,35 +775,71 @@ const API_CORS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
   'Access-Control-Allow-Headers': 'content-type, authorization',
+  // A browser app can only read these two if they are named: how to sign in again, and how long to wait.
+  'Access-Control-Expose-Headers': 'WWW-Authenticate, Retry-After',
 };
 
-function json(payload: unknown, status = 200): Response {
-  return new Response(JSON.stringify(payload), { status, headers: { 'content-type': 'application/json', ...API_CORS } });
+function json(payload: unknown, status = 200, extra: Record<string, string> = {}): Response {
+  return new Response(JSON.stringify(payload), { status, headers: { 'content-type': 'application/json', ...API_CORS, ...extra } });
 }
 
-/** What an integrator needs to hear when the token is refused: the fix, not "upstream error". */
-const TOKEN_EXPIRED = 'unauthorized: token expired or invalid. Re-copy it from DoubleDone Settings → AI agent access (MCP) → Copy my token';
+/** What an integrator needs to hear when the token is refused: the fix, not "upstream error". One line for both
+ *  kinds of token, because the same refusal reaches both and the reader knows which one they sent. */
+const TOKEN_EXPIRED =
+  "unauthorized: token expired or invalid. Refresh your app's sign-in, or copy a fresh token from DoubleDone Settings → AI agent access (MCP) → Copy my token";
+const NO_TOKEN =
+  'unauthorized: send a Bearer token. Sign your app in through the browser (how: https://api.doubledone.app/api/v1/docs), or copy a token from DoubleDone Settings → AI agent access (MCP) → Copy my token';
+
+/** Every 401 this API gives: the plain message, plus the RFC 9728 pointer an OAuth library follows to find the sign-in. */
+export function unauthorized(error: string = TOKEN_EXPIRED): Response {
+  return json({ error }, 401, { 'WWW-Authenticate': `Bearer resource_metadata="${RESOURCE_METADATA}"` });
+}
+
+/** Our own fault, said calmly, as JSON with CORS. Shared with the sign-in path in oauth.ts. */
+export function ourFault(): Response {
+  return json({ error: 'something went wrong on our side. Try again in a moment.' }, 500);
+}
 
 /** A data call that came back not-ok. PostgREST's 401/403 means the token expired or was refused in the
  *  narrow window after verification, and that is the 401 the contract promises, never a 502 that reads as
  *  an outage. Everything else is the upstream 502. */
 function upstream(res: Response): Response {
-  if (res.status === 401 || res.status === 403) return json({ error: TOKEN_EXPIRED }, 401);
+  if (res.status === 401 || res.status === 403) return unauthorized();
   return json({ error: 'upstream error' }, 502);
 }
 
-function bearer(request: Request): string {
-  const auth = request.headers.get('Authorization') ?? '';
-  return auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+/** The bearer token on a request, or ''. The scheme's case is ignored, as HTTP says it is: /token answers
+ *  `token_type: "bearer"`, and plenty of clients build their header from that word. */
+export function bearer(request: Request): string {
+  return /^Bearer +(\S.*)$/i.exec(request.headers.get('Authorization') ?? '')?.[1]?.trim() ?? '';
+}
+
+/** "Not now", said as a 503 with how long to wait: nothing is wrong with the person's sign-in, so nobody is sent back to it. */
+function notJustNow(): Response {
+  return json({ error: 'could not check your sign-in just now. Try again in a moment.' }, 503, { 'Retry-After': '5' });
+}
+
+/** One ceiling per account, across every app and token: true when it is spent. A sign-in lasts a month rather than an
+ *  hour, so an app stuck in a loop would otherwise run unattended for weeks. A limiter that fails never fails the call. */
+async function overLimit(env: ApiEnv, account: string): Promise<boolean> {
+  if (!env.API_LIMITER || !account) return false;
+  const { success } = await env.API_LIMITER.limit({ key: account }).catch(() => ({ success: true }));
+  return !success;
+}
+
+function tooMany(): Response {
+  return json({ error: 'too many requests: up to 60 a minute. Wait a minute, then carry on.' }, 429, { 'Retry-After': '60' });
 }
 
 /** GET /tasks: pick the read mode from the query. Precedence, one mode at a time:
- *  ?q (search) beats ?upcoming beats ?today beats a plain list. Documented in the OpenAPI spec. */
+ *  ?q (search) beats ?upcoming beats ?today beats a plain list. ?repeats=true widens ?today to the repeating tasks
+ *  due today, and means nothing to the others, which carry repeats already. Documented in the OpenAPI spec. */
 async function handleListTasks(request: Request, env: ApiEnv, token: string, zone: string | null): Promise<Response> {
   const params = new URL(request.url).searchParams;
   const q = params.get('q');
   const upcoming = params.get('upcoming');
   const today = params.get('today') === 'true';
+  const repeats = params.get('repeats') === 'true';
   const todayIso = localDay(zone, Date.now());
 
   if (q !== null) {
@@ -782,6 +857,13 @@ async function handleListTasks(request: Request, env: ApiEnv, token: string, zon
     if (!res.ok) return upstream(res);
     const rows = (await res.json()) as unknown;
     return json({ tasks: upcomingTasks(rows, todayIso, count) });
+  }
+
+  if (today && repeats) {
+    const { url, init } = todayWithRepeatsRequest(env, token, todayIso);
+    const res = await fetch(url, init);
+    if (!res.ok) return upstream(res);
+    return json({ tasks: todayWithRepeats((await res.json()) as unknown, todayIso) });
   }
 
   const { url, init } = listRequest(env, token, { today, todayIso });
@@ -881,7 +963,7 @@ async function addStepsToTask(env: ApiEnv, token: string, sub: string, id: strin
   const hide = await sendHide(rowPatchRequest(env, token, id, { ...hidePatch(steps), updated_at: now }, hideGuard(row)));
   if (hide.kind === 'landed') return created(hide.row);
   // The 401 the contract promises, saying what did land, because a retry after a fresh token would add a second set.
-  if (hide.kind === 'refused') return json({ error: `${TOKEN_EXPIRED}. Its steps were added, but the task is not hidden behind them yet: list your tasks before you retry` }, 401);
+  if (hide.kind === 'refused') return unauthorized(`${TOKEN_EXPIRED}. Its steps were added, but the task is not hidden behind them yet: list your tasks before you retry`);
   if (hide.kind === 'unknown') {
     const current = await rereadTask(env, token, id);
     if (current === null) return json({ error: STEPS_MAY_HAVE_LANDED }, 502);
@@ -903,18 +985,23 @@ async function addStepsToTask(env: ApiEnv, token: string, sub: string, id: strin
  *  inside answers calmly; whatever still throws (a fetch that rejects, a body that lies about its type) is
  *  a JSON 500 WITH CORS here, never a raw Cloudflare 1101 page, which also drops the CORS headers and reads
  *  as a network failure to a browser integrator. */
-export async function handleApi(request: Request, env: ApiEnv, verifySub: SubVerifier = defaultVerifySub): Promise<Response> {
+export async function handleApi(
+  request: Request,
+  env: ApiEnv,
+  verifySub: SubVerifier = defaultVerifySub,
+  source: ApiTokenSource = { kind: 'header' },
+): Promise<Response> {
   try {
-    return await handleApiInner(request, env, verifySub);
+    return await handleApiInner(request, env, verifySub, source);
   } catch (e) {
     // Method, path and message only: never the body or the token. The calm 500 the integrator sees and the
     // line the operator needs (wrangler tail) both exist; a bare catch would have hidden the fault entirely.
     console.error('[api]', request.method, new URL(request.url).pathname, e instanceof Error ? e.message : String(e));
-    return json({ error: 'something went wrong on our side. Try again in a moment.' }, 500);
+    return ourFault();
   }
 }
 
-async function handleApiInner(request: Request, env: ApiEnv, verifySub: SubVerifier): Promise<Response> {
+async function handleApiInner(request: Request, env: ApiEnv, verifySub: SubVerifier, source: ApiTokenSource): Promise<Response> {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: API_CORS });
 
   const { pathname } = new URL(request.url);
@@ -929,13 +1016,31 @@ async function handleApiInner(request: Request, env: ApiEnv, verifySub: SubVerif
 
   if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return json({ error: 'server not configured' }, 500);
 
-  const token = bearer(request);
-  if (!token) return json({ error: 'unauthorized: send a Bearer token (DoubleDone Settings → AI agent access (MCP) → Copy my token)' }, 401);
+  let token: string;
+  if (source.kind === 'header') {
+    token = bearer(request);
+    if (!token) return unauthorized(NO_TOKEN);
+  } else {
+    // An app's sign-in. The provider has already checked its own token, so the account is known and is counted BEFORE
+    // custody: a sign-in that has ended would otherwise be asked about, for free, as fast as a loop can go.
+    if (await overLimit(env, source.account)) return tooMany();
+    const answer = await source.resolve();
+    if ('later' in answer) return notJustNow();
+    if ('gone' in answer) return unauthorized(); // Disconnect, a sign-out, a deleted account
+    token = answer.token;
+  }
   // VERIFIED before any call. RLS already keeps the data honest, but a decode-only path answered an expired
   // or forged token with a 502 "upstream error" and let a hand-made sub reach the create path (2026-09-25
   // audit). Now an expired token is the 401 the contract promises, before Supabase is even asked.
   const sub = await verifySub(token, env.SUPABASE_URL);
-  if (!sub) return json({ error: TOKEN_EXPIRED }, 401);
+  if (!sub) {
+    if (source.kind === 'header') return unauthorized();
+    // Supabase minted this token on a refresh WE made, so a refused check is far likelier a key-set blip on a cold
+    // isolate than a bad token (the same call as mcp.ts). A 401 would send the person back through the emailed code.
+    return notJustNow();
+  }
+  // A pasted token is counted only once it is verified, so nobody can spend another person's allowance by naming them.
+  if (source.kind === 'header' && (await overLimit(env, sub))) return tooMany();
   // The user's time zone, from the token just verified (user_metadata.tz, kept only for a person who connected an
   // assistant). Read AFTER the check, never before. Anything odd is null, which is the UTC day, never an error.
   const zone = readZoneClaim(token);
