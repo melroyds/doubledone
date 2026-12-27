@@ -472,7 +472,7 @@ restricted**, and add one set of instructions.
 Before filling it, three things outside the Console, all by hand:
 
 1. **The code relay still works.** Google can check the sign-in at any time, so it has to work between releases too.
-   The address, the mail route and the steps are in the private run sheet, because this repo is public.
+   The steps, and the code page's full address with its key, are in the private run sheet, because this repo is public.
 2. **A permanent comp on the review account.** Add its address to the `COMP_EMAILS` Worker
    secret (Cloudflare dashboard > Workers & Pages > doubledone-ai > Settings > Variables and Secrets, or
    `npx wrangler secret put COMP_EMAILS` from `server/`). The value **replaces** the whole list and cannot

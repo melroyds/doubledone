@@ -6,12 +6,14 @@
 // and stores it in D1; GET /review-code shows the latest one. The reviewer taps "send code" in the
 // app, opens the URL from the review notes, reads the code, types it. Production auth is untouched.
 //
-// Security posture, stated plainly: while the email route exists, anyone who knows the URL can
-// sign in as the REVIEW account (a seeded demo account holding nothing personal). That is the
-// whole blast radius. The kill switch is deleting the Email Routing rule in the Cloudflare
-// dashboard (no new codes can ever arrive), and codes expire on Supabase's side regardless.
+// Security posture, stated plainly: the page answers only at the full address, which carries
+// REVIEW_CODE_KEY (reviewKeyOk below). That address is given to the two stores in their consoles and
+// kept nowhere in this repo. Behind it is a seeded demo account holding nothing personal. The kill
+// switch is deleting the Email Routing rule in the Cloudflare dashboard (no new codes can ever
+// arrive), and codes expire on Supabase's side regardless.
 
 import { type D1LikeDatabase } from './entitlements';
+import { timingSafeEqual } from './stripe';
 
 export const REVIEW_EMAIL = 'appreview@doubledone.app';
 // The second review account (Path A, 2026-10): Google Play's reviewer needs one that is NOT comped, so it
@@ -130,11 +132,37 @@ export async function storeReviewCode(db: D1LikeDatabase, code: string, nowISO: 
 
 const FRESH_MS = 60 * 60 * 1000; // Supabase's own OTP validity; a staler code is useless anyway
 
-/** GET /review-code: each review address's latest fresh code, labelled with the address, as a tiny plain
- *  page a reviewer can read in Safari. 404 when no fresh code exists (nothing arrived yet, or the email
- *  routes have been removed). */
-export async function handleReviewCode(db: D1LikeDatabase | undefined, nowMs: number): Promise<Response> {
-  if (!db) return new Response('not configured', { status: 503 });
+// Every answer on this page: never stored, never indexed, and its address (which holds the key) is never passed on.
+const PAGE_HEADERS = {
+  'content-type': 'text/plain; charset=utf-8',
+  'cache-control': 'no-store',
+  'referrer-policy': 'no-referrer',
+  'x-robots-tag': 'noindex',
+};
+const page = (text: string, status = 200) => new Response(text, { status, headers: PAGE_HEADERS });
+
+/** Does this address open the page? The key must match the REVIEW_CODE_KEY secret. A Worker that has no such
+ *  secret at all doesn't ask, so the address in the consoles can be changed first and the secret set last, with
+ *  no moment when a reviewer is locked out. The secret can hold two keys with a space between them, so a later
+ *  change goes the same way: add the new key, change the consoles, take the old key out. A blank or short key
+ *  opens for nobody: a paste that failed shows at once instead of leaving the page unlocked (`wrangler secret put`
+ *  accepts a blank). */
+export function reviewKeyOk(given: string | null, secret: string | undefined): boolean {
+  if (secret === undefined) return true;
+  if (given === null) return false;
+  return secret.split(/\s+/).some((key) => key.length >= 16 && timingSafeEqual(given, key));
+}
+
+/** GET /review-code?key=…: each review address's latest fresh code, labelled with the address, as a tiny plain
+ *  page a reviewer can read in Safari. 404 without the right key, before anything is read, and 404 when no
+ *  fresh code exists (nothing arrived yet, or the email routes have been removed). */
+export async function handleReviewCode(db: D1LikeDatabase | undefined, nowMs: number, given: string | null = null, secret?: string): Promise<Response> {
+  if (!reviewKeyOk(given, secret)) {
+    // If a store ever says it could not sign in, this line tells us whether the address was why. Never the value.
+    console.warn('[review page] refused:', given ? 'wrong key' : 'no key');
+    return page('This page opens only at the full address in the review notes.', 404);
+  }
+  if (!db) return page('not configured', 503);
   try {
     await ensureTable(db);
     const { results } = await db
@@ -142,22 +170,20 @@ export async function handleReviewCode(db: D1LikeDatabase | undefined, nowMs: nu
       .bind()
       .all<{ id: number; code: string; updated_at: string }>();
     const rows = results ?? [];
-    if (!rows.length) return new Response('No code yet. In the app, enter the review email and tap the send button, then refresh this page.', { status: 404 });
+    if (!rows.length) return page('No code yet. In the app, enter the review email and tap the send button, then refresh this page.', 404);
     const fresh = rows
       .map((row) => ({ row, age: nowMs - Date.parse(row.updated_at) }))
       .filter(({ age }) => age >= 0 && age < FRESH_MS);
     if (!fresh.length) {
-      return new Response('The last code has expired. In the app, tap the send button again, then refresh this page.', { status: 404 });
+      return page('The last code has expired. In the app, tap the send button again, then refresh this page.', 404);
     }
     const lines = fresh.map(({ row, age }) => {
       const mins = Math.max(0, Math.floor(age / 60_000));
       return `${SLOT_EMAIL[row.id] ?? 'review account'}: ${row.code} (sent ${mins} minute${mins === 1 ? '' : 's'} ago)`;
     });
-    return new Response(`DoubleDone App Review sign-in code. Use the line for the email you entered.\n${lines.join('\n')}\n(codes expire after an hour)`, {
-      headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
-    });
+    return page(`DoubleDone App Review sign-in code. Use the line for the email you entered.\n${lines.join('\n')}\n(codes expire after an hour)`);
   } catch {
-    return new Response('unavailable', { status: 503 });
+    return page('unavailable', 503);
   }
 }
 

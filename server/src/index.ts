@@ -108,6 +108,8 @@ export interface Env {
   // The Analytics Centre (see analytics.ts): the shared secret gating the owner's
   // read-only /admin/analytics page. A Worker secret; unset = the page answers 503.
   ANALYTICS_TOKEN?: string;
+  /** What the store-review page's address must carry (review-otp.ts). */
+  REVIEW_CODE_KEY?: string;
   // MCP OAuth (the connect-by-URL path for claude.ai / Cowork / ChatGPT; see oauth.ts).
   // OAUTH_KV is the provider library's store (client registrations, grants, token
   // HASHES and encrypted props only, never a raw secret). OTP_LIMITER rate-limits the
@@ -211,11 +213,11 @@ const router = {
       return handleRcWebhook(request, env, new Date().toISOString(), Date.now());
     }
 
-    // App Review sign-in relay: the latest OTP emailed to the review account, readable by
-    // Apple's reviewer in a browser. Fed by the email() handler below; lives only while the
-    // Email Routing rule for the review address exists. See review-otp.ts for the posture.
+    // App Review sign-in relay: the latest OTP emailed to the review account, readable by a store
+    // reviewer in a browser, at an address that carries REVIEW_CODE_KEY. Fed by the email() handler
+    // below; lives only while the Email Routing rule for the review address exists. See review-otp.ts.
     if (pathname === '/review-code' && request.method === 'GET') {
-      return handleReviewCode(env.DB, Date.now());
+      return handleReviewCode(env.DB, Date.now(), new URL(request.url).searchParams.get('key'), env.REVIEW_CODE_KEY);
     }
 
     // The Analytics Centre: the owner's token-gated, read-only morning glance over D1's

@@ -113,7 +113,7 @@ The privacy tension (this audience distrusts data collection) is resolved by arc
 | 2026-12-07 | 1.10.9 live on both stores: finished items fold away on a shared list. Devices that open the app are counted, with no device id. |
 | 2026-12-27 | Anybody's own app can sign in to the task API for 30 days at a time (OpenAPI 1.5.0). |
 
-Behind those dates: 3,652 automated tests (2,425 client, 1,227 server) and a manual launch gate of 670 cases, [`docs/qa/e2e-test-suite.md`](qa/e2e-test-suite.md), both counted on 2026-12-27.
+Behind those dates: 3,659 automated tests (2,425 client, 1,234 server) and a manual launch gate of 670 cases, [`docs/qa/e2e-test-suite.md`](qa/e2e-test-suite.md), both counted on 2026-12-27.
 
 ## Decisions worth seeing
 

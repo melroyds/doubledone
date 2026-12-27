@@ -58,6 +58,7 @@ build._
 
 ### Security
 
+- **The page that shows a store reviewer their sign-in code opens only at its full address,** which carries a key.
 - **The sign-in page answers the email step at once.** It used to wait for our sign-in provider, and how long that took
   could hint whether an email has an account.
 - **Only a session the sign-in page itself sealed can be allowed.** Nobody can hand the Allow step keys of their own
