@@ -51,9 +51,11 @@ should absolutely have the video in there explaining how it all works", and on t
 both voices settled by his ear: "Put it live". The 1:50 walkthrough sits under the hero as a picture with a play button, tall
 on a phone and wide on a laptop, with subtitles in German, Spanish, French and Italian. Reasons and costs are in the decision
 log (2026-12-27). The two go together because the film says "It'll wait" and in Safari a signed-out list might not.
-Melroy tried both in Safari on his iPhone that night, and both work. **Next:** the rest of LP-13 (an Android phone, and
-German on a real iPhone) and of WEB-08 (the last welcome screen, and signed in). The four translations of its seven lines
-and the subtitles are Claude's, and join the next native read.
+Melroy tried the page on an Android phone on 2026-12-28 and it works. **Nobody has tried it on a real iPhone yet:** this
+paragraph said he had, and that was a mistake. The live page was then run in Safari's own engine (WebKit, set up as an
+iPhone). The film plays with sound, starting the app stops it, the subtitles run in all four languages, and the notice
+shows in Settings and on the last welcome screen. **Next:** LP-13 and WEB-08 on a real iPhone, and WEB-08 signed in. The
+four translations of its seven lines and the subtitles are Claude's, and join the next native read.
 
 **BOTH APPS OFF SALE WHERE THE AI FEATURES CAN'T BE OFFERED (2026-12-27, Melroy's call).** The App Store in nine
 places, on top of China mainland. Google Play in ten: the seven of those nine that have a row of their own there, and
