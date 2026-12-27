@@ -206,6 +206,9 @@ second English one) needs its own paste.
   unrestricted web access **No**. Full reasoning in
   [../ours-store-compliance.md](../ours-store-compliance.md). Confirm the calculated rating still
   comes out 4+ before saving: a 13+ on a calm to-do app is a real cost.
+- **Availability** (Pricing and Availability, Manage): chosen country by country. Ten are off on purpose, China mainland
+  and the nine named in the decision log on 2026-12-27. A new version keeps the list, so leave it alone, and never
+  click Select All there.
 - **EULA:** Apple's standard, plus the terms URL already at the end of the description.
 
 ## Screenshots (1.10.0: six captioned slides in five languages, upload in this order)

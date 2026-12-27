@@ -7,6 +7,7 @@
 > for the step-by-step Play Console mechanics.
 >
 > **Release state (2026-12-27):** Google Play serves **1.10.9 (versionCode 42)**, at 100% since 2026-12-07.
+> On 2026-12-27 seven places where the AI features can't be offered came off its country list (decision log, same day).
 > The first public Android release was versionCode 20 on 2026-07-31. versionCode 11, frozen under the git tag
 > `android-v11`, was a closed-testing build that never reached Production. Web deploys from `main`.
 > Section 5a below has been updated in place: after Play blocked `USE_EXACT_ALARM` on 2026-06-29, the app
@@ -305,7 +306,8 @@ Use a staged rollout, do not go straight to Production:
    - the in-app privacy link opens https://doubledone.app/privacy.
 2. (Optional) **Closed testing** with a handful of real users for a week.
 3. **Production**: create the release, add release notes, Send to review. Automated checks take 1-2h, the
-   manual review usually 1-3 days. Approved apps appear in search within a couple of hours.
+   manual review usually 1-3 days. Approved apps appear in search within a couple of hours. Leave the
+   Countries / regions tab as it is ([operations.md](operations.md), Cutting a release).
 
 **Before Production, confirm the operational readiness (outside the Play Console):**
 - **Stripe is live.** The live secret key + webhook signing secret are the Worker secrets, the live price ids
@@ -610,7 +612,8 @@ Turn on **Managed publishing** before submitting, so an approval does not go liv
 the tested internal AAB to production at **100%** (Melroy's call, 2026-10-03: this early on Android a 20% stage
 reaches too few people to tell us anything, and the money path was proven end to end that day with a
 real purchase and refund). A 100% release cannot be halted, so the nets are the kill switch below and a fix
-build. Release notes go in the six locale
+build. Leave the Countries / regions tab as it is, because some places are off on purpose
+([operations.md](operations.md), Cutting a release). Release notes go in the six locale
 tags (en-AU, de-DE, es-419, es-ES, fr-FR, it-IT). Once it is live, bump `android` to `1.7.0` in
 `client/public/version.json` by hand.
 

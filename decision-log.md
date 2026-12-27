@@ -12839,3 +12839,27 @@ out, and taking it off could not be the quick undo.
 
 **Can be rolled back:** with care. A Worker version from before the key opens the page without one, so a rollback always
 names its version (`docs/operations.md`).
+
+## 2026-12-27: both apps are off sale in the places where the AI features can't be offered
+
+**Why.** The AI features run on Claude, and Anthropic keeps a list of the countries and regions where Claude may be used.
+The iPhone app was on sale in nine places that aren't on it: Afghanistan, Belarus, Hong Kong, Kosovo, Macau, Myanmar,
+Russia, Venezuela and Yemen.
+
+**Decided.** Melroy chose the simple way, which is to stop offering the apps there.
+
+- **App Store:** off sale in all nine. With China mainland, that makes ten of its 175 countries and regions.
+- **Google Play:** the seven that have a row of their own there, sent to Google for review the same evening. Afghanistan
+  and Kosovo don't have one. They sit inside a single "Rest of World" switch, together with more than twenty countries
+  that are on the list, so that switch stays on.
+
+This came a few hours after the China mainland entry above, and replaces its "every other App Store country and region".
+
+**Decided against:**
+- **A country check in the server, for now.** It means new code in front of every AI feature, and a calm refusal to word
+  in five languages. How it would be built is in the private notes.
+- **Switching off "Rest of World" on Google Play.** It would take the app away from everybody else inside it to reach two
+  places.
+
+**Can be rolled back:** yes, in both consoles, at any time. The list belongs to the app and not to one version, so a
+release never has to touch it ([`docs/operations.md`](docs/operations.md), Cutting a release).

@@ -46,14 +46,20 @@ The product is complete. Grouped by theme; every commit and its reasoning is in 
 
 ## Now and next
 
+**BOTH APPS OFF SALE WHERE THE AI FEATURES CAN'T BE OFFERED (2026-12-27, Melroy's call).** The App Store in nine
+places, on top of China mainland, and Google Play in the seven of them that have a row of their own there. Which ones, and
+why, is in the decision log. **For every later release:** leave both stores' country lists alone
+([`docs/operations.md`](docs/operations.md), Cutting a release).
+
 **THE PUBLIC REPO, AUDITED AND BROUGHT UP TO DATE (2026-12-27, on Melroy's ask).** Five reviewers read every public page
 against the code and the live product, and a second one checked what they found. The README, the guides, the store records,
 the test plan and this page now say what is true at 1.10.9. New: [`CONTRIBUTING.md`](CONTRIBUTING.md), a bug form, a
 GitHub release for every version the stores have carried, and patched build tools. What was decided, and what was left
 alone, is in the decision log. The corrected wording in `server/` (the connector's tool descriptions, the API page, and what
-an app is told after a lost reply) went live the same day as Worker `977e1a50` (rollback `121474a7`). **Next:** the Spanish
-store name, subtitle and keywords, due since the December rank check
-([`docs/store-search-ranks.md`](docs/store-search-ranks.md)).
+an app is told after a lost reply) went live the same day as Worker `977e1a50`. That evening the store
+reviewers' page got its key, which made version `369e099e`: the same code, and from now on the lowest version to roll back
+to, because an older one opens that page without the key. **Next:** the Spanish store name, subtitle and keywords, due
+since the December rank check ([`docs/store-search-ranks.md`](docs/store-search-ranks.md)).
 
 **ANYBODY'S OWN APP CAN SIGN IN TO THE TASK API, LIVE 2026-12-27** (Melroy's call: open to everybody, not to one
 person, then his explicit permission to deploy, merge and start the clean-up). The first request came in, which was the
@@ -632,9 +638,10 @@ the ladder is fixed and readable, never randomised.
   answers are **No**: the app never reads a location, and it has nothing to do with dating. **Trigger:** the next iOS
   version, as soon as it sits in Prepare for Submission (App Information, Age Ratings). The two China mainland notices
   that sat beside this one are settled: the app is off sale there and both forms are answered (decision log,
-  2026-12-27).
-- **A country check on the AI features (parked 2026-12-27).** Why, and how to build it, are in the private notes.
-  **Trigger:** Melroy's go-ahead, or the next Worker deploy.
+  2026-12-27). The app came off sale in nine more places the same day, so leave Pricing and Availability as it is.
+- **A country check on the AI features (parked 2026-12-27).** The same day Melroy chose to take both apps off sale in the
+  places it was for (decision log), so a Worker deploy no longer brings it along. How to build it is in the private notes.
+  **Trigger:** Melroy's go-ahead.
 - **Expo SDK 57, for the Hermes memory fix (found 2026-12-07 in the 1.10.9 build logs).** `expo doctor` fails "Check
   for Expo SDK versions affected by Hermes V1 regressions" on every SDK 56 build, the live 1.10.7 ones included: expo
   56.0.12 ships Hermes V1 250829098.0.10, and the doctor names 250829098.0.16 as the first fixed version. Expo's SDK 57
