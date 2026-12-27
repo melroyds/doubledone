@@ -349,7 +349,7 @@ export const es: Catalog = {
     castPharmacy: 'Llamar a la farmacia',
     castSam: 'Responder al mensaje de Sam',
     castTaxes: 'Hacer la declaración',
-    faqAccountA: 'No. Tus tareas se guardan en tu dispositivo, y tu propia lista funciona por completo sin registrarte. Si quieres la misma lista en tu teléfono y en tu portátil, compartir una lista o empezar el mes gratis de Premium, inicia sesión con tu correo y un código de un solo uso. No hay contraseña.',
+    faqAccountA: 'No. Tus tareas se guardan en tu dispositivo, y tu propia lista funciona por completo sin registrarte. Si quieres la misma lista en tu teléfono y en tu portátil, compartir una lista o empezar el mes gratis de Premium, inicia sesión con tu correo y un código de un solo uso. No hay contraseña. Si usas la web en Safari, iniciar sesión también protege tu lista, porque Safari puede borrar los datos de un sitio web si llevas 7 días sin usarlo.',
     faqAccountQ: '¿Necesito una cuenta?',
     faqAiA: 'Solo aquello en lo que la usas, y puedes apagarla. Las funciones de IA vienen activadas. Cuando usas una, como «Ordénalas por mí», «Divídela en pasos» o «Escanear», lo que eliges se envía a Claude, de Anthropic, para que haga su trabajo, y Anthropic no lo usa para entrenar sus modelos. Las imágenes del álbum se crean con modelos de IA de Cloudflare. Guardamos una copia, sin tu nombre y sin vincularla a tu cuenta, para mejorar cómo se dividen las tareas en pasos. Un toque en Ajustes apaga la IA, y la app sigue funcionando.',
     faqAiQ: '¿La IA lee mis tareas?',
@@ -921,6 +921,8 @@ export const es: Catalog = {
     weekOf: 'semana del {date}',
   },
   settings: {
+    safariKeepHint: 'Safari puede borrar los datos de un sitio web si llevas 7 días sin usarlo. Iniciar sesión es gratis y tu lista se conserva.',
+    safariKeepLabel: 'Inicia sesión para conservar tu lista',
     finishedTuck: 'Apartar',
     finishedKeep: 'Dejar en Hoy',
     finishedHint: 'Apartadas, esperan en una línea «Hecho hoy» al pie de Hoy. Tu Calendario las conserva de todos modos.',

@@ -610,6 +610,15 @@ the ladder is fixed and readable, never randomised.
 
 ## Backlog (deferred, with triggers)
 
+- **A line on Today for signed-out Safari users (parked 2026-12-27).** Safari can clear a signed-out list after 7 days
+  without use. Settings, the last Welcome screen, the landing page and the support page say so now, but somebody who
+  is already past the welcome and never opens Settings meets none of them. Build it on the pattern of
+  `client/src/lib/storage-probe.ts` and `today.storageBlocked`, with `inSafariTab()` from
+  `client/src/lib/safari-storage.ts`. **Trigger:** the core-screen freeze ends on 3 January 2027.
+- **Ask the browser to keep the list, `navigator.storage.persist()` (parked 2026-12-27).** WebKit grants it by its own
+  heuristics, such as a Home Screen web app, and nothing shows that an ordinary Safari tab gets it
+  (https://webkit.org/blog/14403/updates-to-storage-policy/). **Trigger:** evidence that Safari grants it in a
+  normal tab.
 - **A closed 'AI agent access (MCP)' row gives VoiceOver no cue (found 2026-12-13 checking SET-13).** The Settings row
   carries aria-expanded, and React Native 0.85 on iOS adds 'expanded' only when it is true and says nothing when it is
   false, so VoiceOver reads the same label open or closed (client/src/app/settings.tsx, the LinkRow). The Finished and
@@ -629,7 +638,8 @@ the ladder is fixed and readable, never randomised.
 - **More manual cases have drifted from the app (found 2026-12-13, left for a dedicated pass).** The 2026-12-13 sweep
   fixed every case on the 1.10.9 phone-check path, plus each held-card label, More step, sync order and Wi-Fi-off step
   it met. The checkers also reported these, each with code evidence: AUTH-05 (Settings has no Sign out, the link is at
-  the foot of Today, and signing out keeps the list), AUTH-11 (signed out, Settings has no way to Sign in), PIN-05
+  the foot of Today, and signing out keeps the list), AUTH-11 (signed out, Settings has no way to Sign in,
+  except in Safari on the web, which has 'Sign in to keep your list' under Access & data since 2026-12-27), PIN-05
   (Pin is never on the card's first level, so its absence check passes without opening More), TOD-18 (its list of
   underlined text actions is stale: 'Done adding' is gone, the low-day toggle is now the Energy pills, and 'Select
   all' is a bordered pill in Standard), OUR-84 (it lists 'Break it down, Make tiny, Steps, Nudge' as the card's

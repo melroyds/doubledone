@@ -349,7 +349,7 @@ export const fr: Catalog = {
     castPharmacy: 'Appeler la pharmacie',
     castSam: 'Répondre au message de Sam',
     castTaxes: 'Faire mes impôts',
-    faqAccountA: 'Non. Tes tâches sont enregistrées sur ton appareil, et ta propre liste fonctionne pleinement sans inscription. Si tu veux retrouver la même liste sur ton téléphone et ton ordi, partager une liste ou commencer le mois gratuit de Premium, connecte-toi avec ton adresse e-mail et un code à usage unique. Pas de mot de passe.',
+    faqAccountA: 'Non. Tes tâches sont enregistrées sur ton appareil, et ta propre liste fonctionne pleinement sans inscription. Si tu veux retrouver la même liste sur ton téléphone et ton ordi, partager une liste ou commencer le mois gratuit de Premium, connecte-toi avec ton adresse e-mail et un code à usage unique. Pas de mot de passe. Si tu utilises DoubleDone dans Safari, te connecter protège aussi ta liste, car Safari peut effacer les données d’un site si tu ne l’as pas utilisé depuis 7 jours.',
     faqAccountQ: 'Il me faut un compte ?',
     faqAiA: "Seulement ce sur quoi tu l’utilises, et tu peux la désactiver. Les fonctions IA sont activées au départ. Quand tu en utilises une, comme « Trie pour moi », « Décompose-la » ou « Scanner », ce que tu as choisi est envoyé à Claude, d’Anthropic, qui fait le travail, et Anthropic ne s’en sert pas pour entraîner ses modèles. Les images des albums souvenirs sont créées avec les modèles d’IA de Cloudflare. On garde une copie, sans ton nom ni ton compte, pour améliorer la façon dont les tâches sont décomposées. Un seul geste dans les Réglages désactive l’IA, et l’appli continue de fonctionner.",
     faqAiQ: "Est-ce que l’IA lit mes tâches ?",
@@ -921,6 +921,8 @@ export const fr: Catalog = {
     weekOf: 'semaine du {date}',
   },
   settings: {
+    safariKeepHint: 'Safari peut effacer les données d’un site si tu ne l’as pas utilisé depuis 7 jours. Se connecter est gratuit et ta liste est conservée.',
+    safariKeepLabel: 'Connecte-toi pour garder ta liste',
     finishedTuck: 'Ranger',
     finishedKeep: "Garder dans Aujourd’hui",
     finishedHint: "Rangées, elles attendent dans une ligne « Fait aujourd’hui » en bas d’Aujourd’hui. Ton Calendrier les garde de toute façon.",

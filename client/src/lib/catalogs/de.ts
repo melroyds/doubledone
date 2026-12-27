@@ -353,7 +353,7 @@ export const de: Catalog = {
     castPharmacy: 'Apotheke anrufen',
     castSam: 'Auf Sams Nachricht antworten',
     castTaxes: 'Steuererklärung machen',
-    faqAccountA: 'Nein. Deine Aufgaben liegen auf deinem Gerät, und deine eigene Liste kannst du ohne Registrierung voll nutzen. Wenn du dieselbe Liste auf Handy und Laptop haben, eine Liste teilen oder den Premium-Gratismonat starten willst, melde dich mit deiner E-Mail-Adresse und einem Einmalcode an. Ein Passwort gibt es nicht.',
+    faqAccountA: 'Nein. Deine Aufgaben liegen auf deinem Gerät, und deine eigene Liste kannst du ohne Registrierung voll nutzen. Wenn du dieselbe Liste auf Handy und Laptop haben, eine Liste teilen oder den Premium-Gratismonat starten willst, melde dich mit deiner E-Mail-Adresse und einem Einmalcode an. Ein Passwort gibt es nicht. Wenn du DoubleDone in Safari nutzt, ist deine Liste mit einer Anmeldung auch besser geschützt, denn Safari kann die Daten einer Website löschen, wenn du die Website 7 Tage lang nicht genutzt hast.',
     faqAccountQ: 'Brauche ich ein Konto?',
     faqAiA: 'Nur das, wofür du sie nutzt, und du kannst sie ausschalten. Die KI-Funktionen sind zu Beginn eingeschaltet. Wenn du eine davon nutzt, etwa „Sortier für mich“, „Mach Schritte draus“ oder „Scannen“, geht dafür das, was du ausgewählt hast, an Claude von Anthropic, und Anthropic trainiert damit keine KI-Modelle. Die Bilder im Erinnerungsalbum entstehen mit KI-Modellen von Cloudflare. Wir behalten eine Kopie ohne deinen Namen und ohne Bezug zu deinem Konto, damit aus Aufgaben bessere Schritte werden. Ein Fingertipp in den Einstellungen schaltet die KI aus, und die App funktioniert weiter.',
     faqAiQ: 'Liest die KI meine Aufgaben?',
@@ -925,6 +925,8 @@ export const de: Catalog = {
     weekOf: 'Woche vom {date}',
   },
   settings: {
+    safariKeepHint: 'Safari kann die Daten einer Website löschen, wenn du die Website 7 Tage lang nicht genutzt hast. Die Anmeldung ist kostenlos, und deine Liste bleibt erhalten.',
+    safariKeepLabel: 'Anmelden, um deine Liste zu behalten',
     finishedTuck: 'Wegräumen',
     finishedKeep: 'In Heute lassen',
     finishedHint: 'Weggeräumt warten sie unten in Heute in einer Zeile „Heute erledigt“. Dein Kalender behält sie so oder so.',
