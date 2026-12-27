@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 
 import type { D1LikeDatabase } from './entitlements';
 import worker, { type Env } from './index';
@@ -228,7 +228,7 @@ describe('emailBodyText + extractOtpCode on real-shaped mail', () => {
 describe('the page opens only at the address that carries the key', () => {
   const KEY = 'test-key-that-is-long-enough';
   const NEXT = 'the-next-key-also-long-enough';
-  let refusals: ReturnType<typeof vi.spyOn>;
+  let refusals: MockInstance<typeof console.warn>; // named, because Vitest 4 reads the looser form as any
   beforeEach(() => { refusals = vi.spyOn(console, 'warn').mockImplementation(() => {}); });
   afterEach(() => { refusals.mockRestore(); });
 
