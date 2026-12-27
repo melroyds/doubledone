@@ -5,10 +5,12 @@ import {
   deleteGrantsForUser,
   encryptSecret,
   getAccessToken,
+  GRANT_KEEP_DAYS,
   type GrantsEnv,
   jwtExp,
   markAccessStale,
   type McpGrantRow,
+  purgeEndedGrants,
   putGrant,
   resolveAccess,
 } from './mcp-grants';
@@ -388,7 +390,7 @@ describe('resolveAccess: gone (sign in again) or later (nothing wrong with the s
 
   it('a 400 that names the session as over is gone AND revoked, so the next call asks nobody', async () => {
     const quiet = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    for (const code of ['refresh_token_not_found', 'session_not_found', 'session_expired']) {
+    for (const code of ['refresh_token_not_found', 'session_not_found', 'session_expired', 'user_banned']) {
       // Both of Supabase's shapes: `error_code` with a numeric `code` (what it sends us), and `code` alone (the newer one).
       for (const body of [{ code: 400, error_code: code, msg: 'x' }, { code, message: 'x' }]) {
         const { db, calls } = await expired();
@@ -400,8 +402,8 @@ describe('resolveAccess: gone (sign in again) or later (nothing wrong with the s
     quiet.mockRestore();
   });
 
-  it('the loser of a refresh race, or a 400 with no reason, is gone for this call and never revoked', async () => {
-    for (const body of [JSON.stringify({ code: 400, error_code: 'refresh_token_already_used', msg: 'x' }), JSON.stringify({ error: 'invalid_grant' }), 'not json', 'null']) {
+  it('the loser of a refresh race, a 400 with no reason, or one that calls our token malformed, is gone for this call and never revoked', async () => {
+    for (const body of [JSON.stringify({ code: 400, error_code: 'refresh_token_already_used', msg: 'x' }), JSON.stringify({ code: 400, error_code: 'validation_failed', msg: 'x' }), JSON.stringify({ error: 'invalid_grant' }), 'not json', 'null']) {
       const { db, calls } = await expired();
       vi.stubGlobal('fetch', vi.fn(async () => new Response(body, { status: 400 })));
       expect(await resolveAccess(makeEnv(db), 'g1', NOW_MS), body).toEqual({ gone: true });
@@ -440,5 +442,24 @@ describe('resolveAccess: gone (sign in again) or later (nothing wrong with the s
     expect(await resolveAccess(makeEnv(fakeDb(null).db), 'g1', NOW_MS)).toEqual({ gone: true });
     expect(await resolveAccess(makeEnv(fakeDb(row({ revoked_at: 1 })).db), 'g1', NOW_MS)).toEqual({ gone: true });
     expect(f).not.toHaveBeenCalled();
+  });
+});
+
+describe('purgeEndedGrants: the email and keys go about a month after the sign-in', () => {
+  it('deletes by age alone, at 31 days, a day past the longest a sign-in can live', async () => {
+    const { db, calls } = fakeDb(null);
+    await purgeEndedGrants(db, NOW_MS);
+    expect(GRANT_KEEP_DAYS).toBeGreaterThan(30);
+    expect(calls).toEqual([{ sql: 'DELETE FROM mcp_grants WHERE created_at < ?1', params: [NOW_MS - 31 * 86_400_000] }]);
+  });
+
+  it('never throws, and does nothing without a DB', async () => {
+    await expect(purgeEndedGrants(undefined, NOW_MS)).resolves.toBeUndefined();
+    const broken = {
+      prepare: () => {
+        throw new Error('d1 down');
+      },
+    } as unknown as D1LikeDatabase;
+    await expect(purgeEndedGrants(broken, NOW_MS)).resolves.toBeUndefined();
   });
 });

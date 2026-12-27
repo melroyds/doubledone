@@ -102,7 +102,7 @@ Only the current release is supported.
 - The user's Supabase refresh token is held AES-GCM-256 encrypted in D1 under a Worker secret
   ([`server/src/mcp-grants.ts`](server/src/mcp-grants.ts)). A short-lived access token (about an hour)
   is cached alongside it, unencrypted. **Disconnect AI connectors** in Settings deletes that custody at once, so the
-  next call is refused.
+  next call is refused. A connection that ends by itself has its row deleted 31 days after the sign-in.
 - **A pasted token is your own Supabase access token**, valid for about an hour. Treat it like a
   password: whoever holds it can act as you, inside your own rows, until it expires.
 - The MCP `break_down` tool is propose-only (it adds nothing without your yes), and is capped at 20 an

@@ -225,8 +225,9 @@ export default function PrivacyScreen() {
           same day as your Today. It is read from your device&apos;s clock settings, not from your location, and it goes
           when you disconnect in Settings or delete your account. You can cut every connection at any time in Settings
           with Disconnect AI connectors: assistants and apps alike stop working straight away, and the email and keys
-          we held for them are deleted. One you gave a copied token to stops within the hour, when that token runs
-          out. Deleting your account does the same.
+          we held for them are deleted. Deleting your account does the same. If a connection ends by itself, after 30
+          days or because you signed out, we delete its email and keys about a month after it was made. One you gave a
+          copied token to stops within the hour, when that token runs out.
         </Section>
 
 

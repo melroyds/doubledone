@@ -62,6 +62,8 @@ at the first address and it finds the rest.
    - A desktop app registers `http://127.0.0.1/callback`, and can then listen on **any free port**.
    - A phone app can register a scheme of its own, such as `myplanner://callback`.
    - A website registers its exact `https://` address.
+   - No address may hold a `#`, or be a link that only opens a browser (`intent:`,
+     `microsoft-edge:` and the like). The sign-in page refuses those.
 2. **Open the browser** at `/authorize` with `response_type=code`, `client_id`, `redirect_uri`,
    `scope=tasks`, a random `state`, and a PKCE `code_challenge` with
    `code_challenge_method=S256`. The last page names your app and where its access is going, such as
@@ -165,10 +167,15 @@ tokens = call("/token", {
 for task in call("/api/v1/tasks?today=true&repeats=true", token=tokens["access_token"])["tasks"]:
     print("-", task["title"])
 
-# 4. When the hour is up, refresh. Save the new refresh token each time: it replaces the old one.
-tokens = call("/token", {
-    "grant_type": "refresh_token", "refresh_token": tokens["refresh_token"], "client_id": app["client_id"],
-}, form=True)
+
+
+# 4. The hour runs out. When a call answers 401, run this and make the call once more.
+def refresh():
+    global tokens
+    tokens = call("/token", {
+        "grant_type": "refresh_token", "refresh_token": tokens["refresh_token"], "client_id": app["client_id"],
+    }, form=True)
+    # Save the new tokens["refresh_token"] here: it replaces the old one.
 ```
 
 ### Copy my token
@@ -575,7 +582,8 @@ and never a leaked upstream status.
 - **A breakdown** is 2 to 20 steps a call, each title up to 500 characters.
 - **No pagination parameter.** A list comes back as a single response, in the order shown in
   [Reading](#reading-get-tasks).
-- **Rate limit.** About 60 calls a minute for each account, across all its apps and tokens. Past it
+- **Rate limit.** About 60 calls a minute for each account, across all its apps and tokens. A sign-in
+  that has ended is counted on its own, so an old app can't use up the calls of one you kept. Past it
   you get a `429` with `Retry-After`. Please check for changes no more often than your app needs:
   every few minutes is plenty for a board.
 
@@ -595,9 +603,12 @@ fields above. Left out on purpose:
   your own list, so it appears here like any other task you own, without its link to the shared
   list.
 - **Anyone else's data.** Your verified token plus row-level security scopes every call to your
-  account, and the Worker holds no key that could do otherwise.
+  account, and the Worker holds no elevated key. For a signed-in app it keeps your own sign-in keys,
+  the long-lived one encrypted, and uses them only for your calls (see
+  [what the server keeps](mcp.md#what-the-server-keeps-for-a-url-connection)).
 - **The app's working detail.** Pins, "a lot" marks, effort estimates, the bookkeeping behind a
-  tiny or combined task, per-day tick and skip lists, your user id and internal timestamps. (The
+  tiny or combined task, per-day tick and skip lists and internal timestamps. (An app's token
+  begins with your account's id, so treat tokens as opaque. The
   tick and skip lists are read to shape `upcoming`, never returned, and whether a task was made
   tiny is read only to leave its close to the app.) Parts are exposed, as `partsTotal` and
   `partsDone`, and so are step links, as `parentId`, `parentTitle` and `hidden`. Making a task tiny

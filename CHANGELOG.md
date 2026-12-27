@@ -33,10 +33,12 @@ versioning: [SemVer](https://semver.org/).
 
 ### Fixed
 
-- **The page where you allow an assistant could name the wrong place.** An app on your device could register itself with
-  an address written to read as a well-known website, and the page would show that website. It now says when access is
-  going to an app on your device, and no other site can put the page in a frame.
+- **The page where you allow an assistant now always says where access is really going.** An address made for an app could
+  be written to read as a well-known website. It is now named as an app, with its whole address, links that only open a
+  browser are refused, a long address wraps instead of running off a phone, and no other site can put the page in a frame.
 - **A connection you have signed out of asks our sign-in provider once, not on every call.**
+- **A connection that ends by itself no longer keeps its email and keys for good.** They are deleted about a month after
+  the sign-in.
 
 ## [1.10.9] - 2026-12-07
 

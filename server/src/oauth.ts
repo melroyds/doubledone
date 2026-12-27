@@ -118,17 +118,14 @@ export function isTaskApiPath(pathname: string): boolean {
 // secrets); custody turns grantId into the user's own Supabase access token lazily, when a
 // call needs it, so MCP discovery (initialize / tools/list) stays free of D1 + Supabase
 // round-trips. A dead grant surfaces as a 401 from inside each handler, in that surface's words.
-function grantOf(ctx: ExecutionContext): { grantId: string; userId: string } {
-  const props = (ctx as ExecutionContext & { props?: { grantId?: unknown; userId?: unknown } }).props;
-  return {
-    grantId: typeof props?.grantId === 'string' ? props.grantId : '',
-    userId: typeof props?.userId === 'string' ? props.userId : '',
-  };
+function grantOf(ctx: ExecutionContext): string {
+  const props = (ctx as ExecutionContext & { props?: { grantId?: unknown } }).props;
+  return typeof props?.grantId === 'string' ? props.grantId : '';
 }
 
 const mcpApiHandler = {
   async fetch(request: Request, env: OAuthEnv, ctx: ExecutionContext): Promise<Response> {
-    const { grantId } = grantOf(ctx);
+    const grantId = grantOf(ctx);
     return handleMcp(request, env, {
       kind: 'oauth',
       getToken: () => (grantId ? getAccessToken(env, grantId) : Promise.resolve(null)),
@@ -138,10 +135,10 @@ const mcpApiHandler = {
 
 const taskApiHandler = {
   async fetch(request: Request, env: OAuthEnv, ctx: ExecutionContext): Promise<Response> {
-    const { grantId, userId } = grantOf(ctx);
+    const grantId = grantOf(ctx);
     return handleApi(request, env, undefined, {
       kind: 'oauth',
-      account: userId,
+      signIn: grantId,
       resolve: () => (grantId ? resolveAccess(env, grantId) : Promise.resolve({ gone: true })),
     });
   },
@@ -183,6 +180,9 @@ function page(status: number, body: string): Response {
   .err { background: #F7EDEA; border: 1px solid #E5CCC4; color: #7A4638; border-radius: 10px;
          padding: 10px 12px; font-size: 13px; line-height: 1.45; margin-bottom: 14px; }
   .fine { font-size: 12px; color: #8A837B; margin-top: 14px; margin-bottom: 0; }
+  /* A name or an address the app chose must wrap: cut off at a phone's edge, the end of a long host (its real owner)
+     would never be seen. */
+  h1, p { overflow-wrap: anywhere; }
 </style>
 </head>
 <body><main class="card"><div class="brand">DoubleDone</div>
@@ -219,15 +219,18 @@ ${body}
 // never exposed even though it rides the page. A timestamp inside bounds it to a short
 // window (a stale carry is rejected). Trade-off vs the KV nonce: it is NOT single-use (a
 // replayed consent POST within the window could mint a second grant), which is a minor,
-// PKCE-and-state-bound risk we accept for a carry that actually works every time. If the
-// key is unbound (tests / local dev), the caller falls back to the plaintext hidden fields.
+// PKCE-and-state-bound risk we accept for a carry that actually works every time. It is
+// also the ONLY way into the Allow step. Until 2026-12-27 plaintext hidden fields were a
+// fallback for a missing key, which meant anybody could post a refresh token of their own
+// making, and every call on that connection then asked Supabase about it (review). Without
+// the key custody can't store a connection anyway, so the fallback never finished one.
 
 const SESSION_CARRY_TTL_MS = 600_000; // 10 min: comfortably longer than a consent click
 
 type StashedSession = { email: string; access: string; refresh: string };
 
 /** Encrypt the verified session into a stateless carry token (or null if the key is unbound
- *  or encryption fails, so the caller can fall back to the hidden-field carry). No KV. */
+ *  or encryption fails, and then the sign-in stops there). No KV. */
 async function stashSession(env: OAuthEnv, s: StashedSession): Promise<string | null> {
   if (!env.MCP_GRANT_KEY) return null;
   const enc = await encryptSecret(env.MCP_GRANT_KEY, JSON.stringify({ ...s, ts: Date.now() }));
@@ -305,13 +308,8 @@ ${errorBlock(opts.error)}<form method="post" action="/authorize${esc(view.search
   );
 }
 
-/** The carry that survives the verify->Allow round-trip: a single-use KV nonce (preferred)
- *  or, when KV is unbound, the raw session tokens on hidden fields (the fallback). */
-type ConsentCarry = { nonce: string } | { access: string; refresh: string };
-
-/** Step 3: consent. The session is held by a single-use KV nonce between verify and Allow
- *  (or, if KV is unbound, the user's OWN tokens ride hidden fields on their own HTTPS page);
- *  either way the Allow step re-verifies the access token's signature before anything is
+/** Step 3: consent. The session rides the page sealed (stashSession above), and the Allow
+ *  step re-verifies the access token's signature before anything is
  *  minted. Where the grant will be sent is shown in plain words (destinationOf), because the
  *  display name is whatever the app typed when it registered: calling itself "Claude" cannot
  *  by itself send a grant to somebody else without that somebody being named here.
@@ -320,12 +318,7 @@ type ConsentCarry = { nonce: string } | { access: string; refresh: string };
  *  script (no external asset, nothing phoned): Allow keeps it on the account so the
  *  assistant works on the person's own day. With scripts off the field stays empty, and the
  *  agent keeps the UTC day until a zone is kept another way (Copy my token in the app). */
-function consentPage(view: View, s: { email: string; destination: string; carry: ConsentCarry }): Response {
-  const carryFields =
-    'nonce' in s.carry
-      ? `<input type="hidden" name="sb_nonce" value="${esc(s.carry.nonce)}">`
-      : `<input type="hidden" name="sb_access" value="${esc(s.carry.access)}">
-  <input type="hidden" name="sb_refresh" value="${esc(s.carry.refresh)}">`;
+function consentPage(view: View, s: { email: string; destination: string; nonce: string }): Response {
   return page(
     200,
     `<h1>Allow ${esc(view.clientName)}?</h1>
@@ -335,7 +328,7 @@ function consentPage(view: View, s: { email: string; destination: string; carry:
   <input type="hidden" name="step" value="consent">
   <input type="hidden" name="email" value="${esc(s.email)}">
   <input type="hidden" name="tz" id="tz" value="">
-  ${carryFields}
+  <input type="hidden" name="sb_nonce" value="${esc(s.nonce)}">
   <button type="submit" name="decision" value="allow">Allow</button>
   <button type="submit" name="decision" value="cancel" class="quiet">Cancel</button>
 </form>
@@ -344,11 +337,30 @@ function consentPage(view: View, s: { email: string; destination: string; carry:
   );
 }
 
+/** Links that only hand their address to a web browser: Android's intent:, and the browsers' own. An app coming back
+ *  through one is really a website, one that no page could name honestly, and no app needs it. */
+const BROWSER_LINKS = new Set([
+  'intent:', 'android-app:', 'microsoft-edge:', 'googlechrome:', 'googlechromes:', 'googlechrome-x-callback:', 'x-safari-http:',
+  'x-safari-https:', 'firefox:', 'firefox-focus:', 'opera-http:', 'opera-https:', 'touch-http:', 'touch-https:', 'brave:',
+]);
+
+/** A redirect we refuse before any code is emailed: a browser link in disguise, or one with a `#`, which OAuth forbids
+ *  (RFC 6749 3.1.2) and which an Android intent needs to reach a website. */
+export function refusedRedirect(redirectUri: string): boolean {
+  if (redirectUri.includes('#')) return true;
+  try {
+    return BROWSER_LINKS.has(new URL(redirectUri).protocol);
+  } catch {
+    return true;
+  }
+}
+
 /** Where a validated redirect_uri really goes, for the consent page. Only a web address HAS a host. Any other scheme
  *  opens whichever app on the device claims it, and the part after its slashes is just text its author chose, so
- *  `evil://claude.ai/...` must never read as claude.ai (review, 2026-12-27). An app on this computer says so, because
- *  "127.0.0.1:53682" is not something a person can recognise. Falls back to the raw string if it will not parse (it
- *  already passed the library's validation, so this is only defensive). */
+ *  `evil://claude.ai/...` must never read as plain claude.ai (review, 2026-12-27). It is called an app, and its whole
+ *  address is shown as well, because BROWSER_LINKS can't know every scheme that opens a website. `href`, not the raw
+ *  text: it spells out invisible characters that would redraw the line. An app on this computer says so, because
+ *  "127.0.0.1:53682" is not something a person can recognise. */
 export function destinationOf(redirectUri: string): string {
   let url: URL;
   try {
@@ -357,7 +369,7 @@ export function destinationOf(redirectUri: string): string {
     return redirectUri;
   }
   if (url.protocol === 'https:') return url.host;
-  if (url.protocol !== 'http:') return `the app on this device that opens ${url.protocol} links`;
+  if (url.protocol !== 'http:') return `the app on this device that opens ${url.protocol} links (${url.href})`;
   const here = url.hostname === 'localhost' || url.hostname === '[::1]' || /^127(\.\d{1,3}){3}$/.test(url.hostname);
   return here ? `an app on this device (${url.host})` : `http://${url.host}, which is not a secure address`;
 }
@@ -385,7 +397,7 @@ function pkceRequiredResponse(authReq: AuthRequest): Response {
 
 // --- The /authorize steps ----------------------------------------------------------
 
-async function stepEmail(request: Request, env: OAuthEnv, form: FormData, view: View): Promise<Response> {
+async function stepEmail(request: Request, env: OAuthEnv, ctx: ExecutionContext, form: FormData, view: View): Promise<Response> {
   if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return plainErrorPage(500, 'Sign-in is not configured on this server.');
   const email = String(form.get('email') ?? '').trim();
   if (!email || !email.includes('@')) {
@@ -413,15 +425,18 @@ async function stepEmail(request: Request, env: OAuthEnv, form: FormData, view: 
   // refuse to disclose it: an unknown email simply never receives a code, so the code step
   // fails for them at verify. Only proving inbox control advances further. A network throw
   // is swallowed for the same reason -- it must not become a distinguishable branch either.
-  try {
-    await fetch(`${env.SUPABASE_URL}/auth/v1/otp`, {
+  // And the page does not WAIT for the answer: sending a real email takes Supabase longer than
+  // refusing an unknown one, so a page that waited would tell the two apart by the clock.
+  ctx.waitUntil(
+    fetch(`${env.SUPABASE_URL}/auth/v1/otp`, {
       method: 'POST',
       headers: { apikey: env.SUPABASE_ANON_KEY, 'content-type': 'application/json' },
       body: JSON.stringify({ email, create_user: false }),
-    });
-  } catch {
-    // swallow: the response must be identical whether or not the send succeeded
-  }
+    }).then(
+      () => undefined,
+      () => undefined,
+    ),
+  );
   return codePage(view, email);
 }
 
@@ -452,11 +467,11 @@ async function stepCode(env: OAuthEnv, form: FormData, view: View, authReq: Auth
   if (!access || !refresh) {
     return codePage(view, email, { error: 'Something went sideways signing you in. Try the code again.' });
   }
-  // Prefer the single-use KV nonce stash so the rotating refresh token never enters the
-  // consent HTML; fall back to the hidden-field carry only when KV is unbound.
+  // Sealed, so the rotating refresh token never enters the consent HTML. No key means custody could not keep the
+  // connection either, so say so now rather than after Allow.
   const nonce = await stashSession(env, { email, access, refresh });
-  const carry: ConsentCarry = nonce ? { nonce } : { access, refresh };
-  return consentPage(view, { email, destination: destinationOf(authReq.redirectUri), carry });
+  if (!nonce) return plainErrorPage(500, 'Sign-in is not configured on this server.');
+  return consentPage(view, { email, destination: destinationOf(authReq.redirectUri), nonce });
 }
 
 /** Custody rows belonging to grants this re-authorization is about to replace get
@@ -509,20 +524,12 @@ async function writeAccountZone(env: OAuthEnv, accessToken: string, zone: string
 async function stepConsent(env: OAuthEnv, helpers: OAuthHelpers, authReq: AuthRequest, form: FormData): Promise<Response> {
   const decision = String(form.get('decision') ?? '');
 
-  // Resolve the session: the single-use nonce (preferred) is traded back and consumed here;
-  // the hidden-field carry is the KV-unbound fallback. Either way the tokens are the user's
-  // own, and the access token's signature is re-verified below before anything is minted.
-  const nonce = String(form.get('sb_nonce') ?? '');
-  let access: string;
-  let refresh: string;
-  if (nonce) {
-    const stashed = await takeSession(env, nonce);
-    access = stashed?.access ?? '';
-    refresh = stashed?.refresh ?? '';
-  } else {
-    access = String(form.get('sb_access') ?? '');
-    refresh = String(form.get('sb_refresh') ?? '');
-  }
+  // Open the session the code step sealed. Nothing else is accepted: only we can seal one, so the refresh token in it
+  // is one Supabase gave us for the person who typed the code, never one somebody posted. The access token's signature
+  // is still re-verified below before anything is minted.
+  const session = await takeSession(env, String(form.get('sb_nonce') ?? ''));
+  const access = session?.access ?? '';
+  const refresh = session?.refresh ?? '';
 
   if (decision !== 'allow') {
     // Cancel: tidy away the session the code step just minted -- scope=local ONLY (the
@@ -619,7 +626,7 @@ async function stepConsent(env: OAuthEnv, helpers: OAuthHelpers, authReq: AuthRe
 // The defaultHandler: everything the provider does not handle itself lands here, which
 // (given the composition in index.ts) is exactly the /authorize UI.
 const authorizeHandler = {
-  async fetch(request: Request, env: OAuthEnv, _ctx: ExecutionContext): Promise<Response> {
+  async fetch(request: Request, env: OAuthEnv, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname !== '/authorize') return new Response('not found', { status: 404 });
     const helpers = env.OAUTH_PROVIDER;
@@ -637,6 +644,11 @@ const authorizeHandler = {
       return plainErrorPage(400, 'This connection link is not valid. Go back to the app you came from and try connecting again.');
     }
     if (!client || !authReq.clientId || !authReq.redirectUri) {
+      return plainErrorPage(400, 'This connection link is not valid. Go back to the app you came from and try connecting again.');
+    }
+
+    // Before anything is sent back to it (the PKCE refusal below redirects there), and before any code is emailed.
+    if (refusedRedirect(authReq.redirectUri)) {
       return plainErrorPage(400, 'This connection link is not valid. Go back to the app you came from and try connecting again.');
     }
 
@@ -667,7 +679,7 @@ const authorizeHandler = {
       return plainErrorPage(400, 'That did not come through right. Go back and try again.');
     }
     const step = String(form.get('step') ?? '');
-    if (step === 'email') return stepEmail(request, env, form, view);
+    if (step === 'email') return stepEmail(request, env, ctx, form, view);
     if (step === 'code') return stepCode(env, form, view, authReq);
     if (step === 'consent') return stepConsent(env, helpers, authReq, form);
     return plainErrorPage(400, 'That did not come through right. Go back and try again.');
@@ -721,8 +733,8 @@ export async function taskApiFetch(request: Request, env: OAuthEnv, ctx: Executi
   // The service's tokens are `userId:grantId:secret`, under 100 characters. Anything else is a plain 401 here, because
   // it would be looked up as a storage key, and an overlong key makes the store throw.
   if (!SIGN_IN_SHAPE.test(token)) return unauthorized();
-  // It reads the scheme letter for letter, so give it the spelling it expects.
-  if (!request.headers.get('Authorization')?.startsWith('Bearer ')) {
+  // It reads the header letter for letter, so give it the spelling and the single space it expects.
+  if (request.headers.get('Authorization') !== `Bearer ${token}`) {
     const headers = new Headers(request.headers);
     headers.set('Authorization', `Bearer ${token}`);
     request = new Request(request, { headers });

@@ -1336,13 +1336,6 @@ A payer asked for a way to keep work tasks apart from home tasks, with search by
 
 **Platform and build**
 - **Four more writes stamp a task nobody edited** (found 2026-12-01 by the review of the reorder fix, decision log the same day). Each can undo an edit made elsewhere that this phone has not pulled yet, and each is narrower than a reorder was. (1) The Ours settle closes a linked copy at the current time on a visit or a warm resume, where a stamp from the row (`updatedAt + 1`) would do. (2) setPin stamps the task whose pin it displaces: stamp it from its row instead, and decide what a leftover older pin should do. (3) Multi-select's Mark as a lot and Move to stamp selected rows whose value does not change: return those rows untouched. (4) The held card's editor writes back the title it opened with when a sync landed mid-edit: write only a field whose draft changed. The rule each would follow: a write that changes nothing the server keeps never stamps. Trigger: a report of a tick, a removal or a rename coming back, or the next pass on sync.
-- **Dead sign-ins are kept for good, and the task API makes more of them** (found 2026-12-27). A connector's or an app's
-  sign-in ends for good 30 days after it is made, but its row in `mcp_grants` (an email address, an encrypted key, an
-  expired one) stays until Disconnect or account deletion. The guide tells apps to register again at each sign-in, so an
-  app that is used every month leaves a row behind every month. The fix is one line on the hourly tick: delete rows made
-  more than 31 days ago. It is safe, because the library has been at 0.8.1, with its 30-day limit, since the first
-  sign-in ever made, and the live table holds no row that was used after day 31. It deletes stored data for good, so it
-  waits for Melroy's yes. Trigger: that yes.
 - **Settings still says AI where apps now count too** (2026-12-27): "AI agent access (MCP)", and "Disconnect AI
   connectors", which ends apps as well. The guide and the privacy copies say so in words. New labels need five
   languages and reach the phones with a store build. Trigger: the next copy pass on Settings.

@@ -1689,8 +1689,19 @@ describe("?today=true&repeats=true: the app's own Today", () => {
 
 describe("an app's sign-in, and the per-account ceiling", () => {
   afterEach(() => vi.unstubAllGlobals());
-  /** An app signed in as u1, whose custody gives this answer. */
-  const signedIn = (answer: CustodyAnswer) => ({ kind: 'oauth' as const, account: 'u1', resolve: vi.fn(async () => answer) });
+  /** An app signed in as u1 on this connection, whose custody gives this answer. */
+  const signedIn = (answer: CustodyAnswer, signIn = 'grant-1') => ({ kind: 'oauth' as const, signIn, resolve: vi.fn(async () => answer) });
+  /** A limiter that allows `max` calls for each key, and the keys it was asked about. */
+  const limiter = (max: number) => {
+    const spent = new Map<string, number>();
+    const keys: string[] = [];
+    const limit = async ({ key }: { key: string }) => {
+      keys.push(key);
+      spent.set(key, (spent.get(key) ?? 0) + 1);
+      return { success: (spent.get(key) ?? 0) <= max };
+    };
+    return { keys, env: { ...env, API_LIMITER: { limit } } };
+  };
   const okFetch = () => {
     const f = vi.fn(async () => new Response('[]', { status: 200 }));
     vi.stubGlobal('fetch', f);
@@ -1720,15 +1731,17 @@ describe("an app's sign-in, and the per-account ceiling", () => {
     expect(f).not.toHaveBeenCalled();
   });
 
-  it('counts a signed-in app before custody is asked anything, so a dead sign-in in a loop runs out too', async () => {
+  it('counts a signed-in app before custody is asked anything, so a dead sign-in in a loop runs out too, on its own calls', async () => {
     okFetch();
-    let left = 3;
-    const limited = { ...env, API_LIMITER: { limit: async () => ({ success: left-- > 0 }) } };
-    const dead = signedIn({ gone: true });
+    const { env: limited } = limiter(3);
+    const dead = signedIn({ gone: true }, 'old-laptop');
     const statuses = [];
     for (let i = 0; i < 6; i++) statuses.push((await handleApi(req('GET', '/api/v1/tasks'), limited, trust, dead)).status);
     expect(statuses).toEqual([401, 401, 401, 429, 429, 429]);
     expect(dead.resolve).toHaveBeenCalledTimes(3);
+    // The apps the same person kept are untouched by it.
+    expect((await handleApi(req('GET', '/api/v1/tasks'), limited, trust, signedIn({ token: fakeJwt('u1') }, 'new-desktop'))).status).toBe(200);
+    expect((await handleApi(req('GET', '/api/v1/tasks', { token: fakeJwt('u1') }), limited, trust)).status).toBe(200);
   });
 
   it('takes the scheme in either case, because /token itself says token_type "bearer"', async () => {
@@ -1743,16 +1756,14 @@ describe("an app's sign-in, and the per-account ceiling", () => {
 
   it('counts per account, on both kinds of token, and answers 429 with how long to wait before anything is read', async () => {
     const f = okFetch();
-    const keys: string[] = [];
-    let left = 2;
-    const limited = { ...env, API_LIMITER: { limit: async ({ key }: { key: string }) => (keys.push(key), { success: left-- > 0 }) } };
+    const { env: limited, keys } = limiter(2);
     expect((await handleApi(req('GET', '/api/v1/tasks', { token: fakeJwt('u1') }), limited, trust)).status).toBe(200);
     expect((await handleApi(req('GET', '/api/v1/tasks'), limited, trust, signedIn({ token: fakeJwt('u1') }))).status).toBe(200);
     const over = await handleApi(req('POST', '/api/v1/tasks', { token: fakeJwt('u1'), body: { title: 'x' } }), limited, trust);
     expect(over.status).toBe(429);
     expect(over.headers.get('Retry-After')).toBe('60');
     expect(((await over.json()) as { error: string }).error).toContain('60 a minute');
-    expect(keys).toEqual(['u1', 'u1', 'u1']);
+    expect(keys).toEqual(['u1', 'sign-in:grant-1', 'u1', 'u1']); // two live tokens, one person's ceiling
     expect(f).toHaveBeenCalledTimes(2);
   });
 

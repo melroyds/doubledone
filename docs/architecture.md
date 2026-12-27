@@ -290,7 +290,7 @@ D1 (`doubledone-telemetry`, binding `DB`) is bound only to the Worker. Its schem
 | `trials` | The one card-free 30-day trial per account | Supabase user id |
 | `rc_events` | Every RevenueCat delivery and what was done with it, from a named allowlist of fields | RevenueCat's app user id as sent, and the resolved Supabase user id |
 | `processed_events` | Webhook event ids already applied, for idempotency | None |
-| `mcp_grants` | MCP OAuth custody: the user's Supabase refresh token, AES-GCM encrypted, plus a cached access token | User id and email |
+| `mcp_grants` | MCP OAuth custody: the user's Supabase refresh token, AES-GCM encrypted, plus a cached access token. Deleted on Disconnect, on account deletion, and on the :00 tick once the sign-in is 31 days old | User id and email |
 | `scrapbook_log` | One row per keepsake for the per-IP daily cap | IP, deleted after 24 hours |
 | `alerts_sent` | When each alarm kind last fired, for a 6-hour dedup | None |
 

@@ -77,9 +77,9 @@ export type ApiEnv = {
 };
 
 /** Where the person's Supabase token comes from. 'header': the bearer is that token (Copy my token). 'oauth': the sign-in
- *  service has checked its own token, `account` is the person it belongs to, and custody answers with their token when
- *  asked. See oauth.ts. */
-export type ApiTokenSource = { kind: 'header' } | { kind: 'oauth'; account: string; resolve: () => Promise<CustodyAnswer> };
+ *  service has checked its own token, `signIn` names that one connection, and custody answers with the person's token
+ *  when asked. See oauth.ts. */
+export type ApiTokenSource = { kind: 'header' } | { kind: 'oauth'; signIn: string; resolve: () => Promise<CustodyAnswer> };
 
 // The public JSON shape of a task (camelCase; internal columns like user_id, deleted_at,
 // and the completed_dates / skipped_dates bookkeeping are never exposed).
@@ -819,11 +819,11 @@ function notJustNow(): Response {
   return json({ error: 'could not check your sign-in just now. Try again in a moment.' }, 503, { 'Retry-After': '5' });
 }
 
-/** One ceiling per account, across every app and token: true when it is spent. A sign-in lasts a month rather than an
- *  hour, so an app stuck in a loop would otherwise run unattended for weeks. A limiter that fails never fails the call. */
-async function overLimit(env: ApiEnv, account: string): Promise<boolean> {
-  if (!env.API_LIMITER || !account) return false;
-  const { success } = await env.API_LIMITER.limit({ key: account }).catch(() => ({ success: true }));
+/** 60 calls a minute for whatever `key` names: true when they are spent. A sign-in lasts a month rather than an hour, so
+ *  an app stuck in a loop would otherwise run unattended for weeks. A limiter that fails never fails the call. */
+async function overLimit(env: ApiEnv, key: string): Promise<boolean> {
+  if (!env.API_LIMITER || !key) return false;
+  const { success } = await env.API_LIMITER.limit({ key }).catch(() => ({ success: true }));
   return !success;
 }
 
@@ -1021,9 +1021,10 @@ async function handleApiInner(request: Request, env: ApiEnv, verifySub: SubVerif
     token = bearer(request);
     if (!token) return unauthorized(NO_TOKEN);
   } else {
-    // An app's sign-in. The provider has already checked its own token, so the account is known and is counted BEFORE
-    // custody: a sign-in that has ended would otherwise be asked about, for free, as fast as a loop can go.
-    if (await overLimit(env, source.account)) return tooMany();
+    // An app's sign-in. It is counted BEFORE custody is asked, or one that has ended could be asked about, for free, as
+    // fast as a loop can go. Counted as itself, not as the person: an old app still knocking must not use up the calls
+    // of the apps they kept.
+    if (await overLimit(env, source.signIn && `sign-in:${source.signIn}`)) return tooMany();
     const answer = await source.resolve();
     if ('later' in answer) return notJustNow();
     if ('gone' in answer) return unauthorized(); // Disconnect, a sign-out, a deleted account
@@ -1039,8 +1040,9 @@ async function handleApiInner(request: Request, env: ApiEnv, verifySub: SubVerif
     // isolate than a bad token (the same call as mcp.ts). A 401 would send the person back through the emailed code.
     return notJustNow();
   }
-  // A pasted token is counted only once it is verified, so nobody can spend another person's allowance by naming them.
-  if (source.kind === 'header' && (await overLimit(env, sub))) return tooMany();
+  // One ceiling per account, across every app and token. Counted only once the token is verified, so nobody can spend
+  // another person's calls by naming them.
+  if (await overLimit(env, sub)) return tooMany();
   // The user's time zone, from the token just verified (user_metadata.tz, kept only for a person who connected an
   // assistant). Read AFTER the check, never before. Anything odd is null, which is the UTC day, never an error.
   const zone = readZoneClaim(token);

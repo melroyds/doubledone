@@ -8,7 +8,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import worker, { type Env } from './index';
 import type { McpGrantRow } from './mcp-grants';
-import { destinationOf, isTaskApiPath } from './oauth';
+import { destinationOf, isTaskApiPath, refusedRedirect } from './oauth';
 
 const HOST = 'https://api.doubledone.app';
 const SUPA = 'https://app-sign-in.supabase.co'; // its own host: the verifier caches one key set per Supabase URL
@@ -84,7 +84,9 @@ function grantsDb() {
           else if (sql.startsWith('UPDATE mcp_grants SET refresh_enc')) Object.assign(row() ?? {}, { refresh_enc: v[1], access_token: v[2], access_exp: v[3] });
           else if (sql.startsWith('UPDATE mcp_grants SET revoked_at')) Object.assign(row() ?? {}, { revoked_at: v[1] });
           else if (sql.startsWith('DELETE FROM mcp_grants WHERE grant_id')) rows.delete(v[0] as string);
-          else if (sql.startsWith('DELETE FROM mcp_grants WHERE user_id')) {
+          else if (sql.startsWith('DELETE FROM mcp_grants WHERE created_at < ')) {
+            for (const r of [...rows.values()]) if (r.created_at < (v[0] as number)) rows.delete(r.grant_id);
+          } else if (sql.startsWith('DELETE FROM mcp_grants WHERE user_id')) {
             const mine = [...rows.values()].filter((r) => r.user_id === v[0]);
             for (const r of mine) rows.delete(r.grant_id);
             return { meta: { changes: mine.length } };
@@ -301,7 +303,7 @@ describe("an app's own sign-in on the task API", () => {
     const over = await refresh(env, t);
     expect(over.status).toBe(400);
     expect(((await over.json()) as { error: string }).error).toBe('invalid_grant');
-  });
+  }, 20_000); // a month of refreshing, and real cryptography each day
 
   it('refuses a token asked for the other surface only, and takes one asked for this API', async () => {
     const { env } = world();
@@ -375,6 +377,31 @@ describe("an app's own sign-in on the task API", () => {
     quiet.mockRestore();
   });
 
+  it('the hourly clean-up takes an ended connection and never a live one, whatever day of its life it is on', async () => {
+    const start = Date.parse('2026-12-27T09:00:00Z');
+    vi.useFakeTimers({ toFake: ['Date'], now: start });
+    const { env, rows } = world();
+    const tick = async (at: number) => {
+      vi.setSystemTime(at);
+      const work: Promise<unknown>[] = [];
+      await worker.scheduled({ scheduledTime: at, cron: '*/15 * * * *', noRetry() {} } as ScheduledController, env, { ...ctx, waitUntil: (p: Promise<unknown>) => void work.push(p) } as unknown as ExecutionContext);
+      await Promise.all(work);
+    };
+    await signIn(env); // ends by itself on day 30
+    let kept = await signIn(env); // a second app, used to the last hour it can be
+    for (let day = 1; day <= 29; day++) {
+      await tick(start + day * DAY);
+      kept = { ...kept, ...((await (await refresh(env, kept)).json()) as Omit<Tokens, 'clientId'>) };
+      expect((await api(env, kept.access_token, '/tasks')).status, `day ${day}`).toBe(200);
+    }
+    await tick(start + 31 * DAY); // exactly 31 days: not yet
+    expect(rows.size).toBe(2);
+    await tick(start + 31 * DAY + 15 * 60_000); // a quarter-hour tick never cleans up
+    expect(rows.size).toBe(2);
+    await tick(start + 31 * DAY + 3_600_000);
+    expect(rows.size).toBe(0);
+  }, 20_000); // a month of refreshing, and real cryptography each day
+
   it('a connection that has gone (custody deleted under a live token) is the same 401, not a 500', async () => {
     const { env, rows } = world();
     const t = await signIn(env);
@@ -424,12 +451,14 @@ describe('what the sign-in leaves alone on the task API', () => {
     for (const p of ['/api/v1/docs', '/api/v1/openapi.json', '/api/v10/tasks', '/api/v2/tasks', '/mcp', '/entitlement']) expect(isTaskApiPath(p), p).toBe(false);
   });
 
-  it('both kinds of token read the same way: either spelling of Bearer, and the bare base address is a 404, not a sign-in', async () => {
+  it('both kinds of token read the same way: either spelling of Bearer, a stray space, and the bare base address is a 404, not a sign-in', async () => {
     const { env } = world();
     const t = await signIn(env);
     for (const token of [t.access_token, await accessToken()]) {
-      const lower = await worker.fetch(new Request(`${HOST}/api/v1/tasks`, { headers: { Authorization: `bearer ${token}` } }), env, ctx);
-      expect(lower.status).toBe(200);
+      for (const header of [`bearer ${token}`, `Bearer  ${token}`, `bearer  ${token} `]) {
+        const res = await worker.fetch(new Request(`${HOST}/api/v1/tasks`, { headers: { Authorization: header } }), env, ctx);
+        expect(res.status, header.slice(0, 9)).toBe(200);
+      }
       expect((await api(env, token, '')).status).toBe(404);
     }
   });
@@ -449,9 +478,57 @@ describe('the consent page names where access really goes', () => {
   });
 
   it("an app's own scheme names the scheme, so evil-app://claude.ai can never read as claude.ai", () => {
-    expect(destinationOf('evil-app://claude.ai/api/mcp/auth_callback')).toBe('the app on this device that opens evil-app: links');
-    expect(destinationOf('myplanner://callback')).toBe('the app on this device that opens myplanner: links');
-    expect(destinationOf('com.example.planner:/oauth2redirect')).toBe('the app on this device that opens com.example.planner: links');
+    expect(destinationOf('evil-app://claude.ai/api/mcp/auth_callback')).toBe('the app on this device that opens evil-app: links (evil-app://claude.ai/api/mcp/auth_callback)');
+    expect(destinationOf('myplanner://callback')).toBe('the app on this device that opens myplanner: links (myplanner://callback)');
+    // An invisible character that would redraw the line right to left is spelt out instead.
+    expect(destinationOf(`evil-app://x/${String.fromCharCode(0x202e)}ia.edualc`)).toContain('%E2%80%AE');
+  });
+
+  it('a link that only hands its address to a web browser is refused, and so is any address with a #', () => {
+    for (const uri of [
+      'intent://evil.example/cb#Intent;scheme=https;end',
+      'intent://evil.example/cb',
+      'microsoft-edge:https://evil.example/cb',
+      'googlechromes://evil.example/cb',
+      'X-Safari-https://evil.example/cb',
+      'https://ai.example/cb#x',
+      'myplanner://callback#x',
+    ])
+      expect(refusedRedirect(uri), uri).toBe(true);
+    for (const uri of [
+      'https://claude.ai/api/mcp/auth_callback',
+      'https://chatgpt.com/connector_platform_oauth_redirect',
+      'http://127.0.0.1:53682/callback',
+      'http://localhost/callback',
+      'cursor://anysphere.cursor-retrieval/oauth/callback',
+      'com.example.planner:/oauth2redirect',
+    ])
+      expect(refusedRedirect(uri), uri).toBe(false);
+  });
+
+  it('refuses it before any code is emailed, and sends nothing back to it', async () => {
+    const { env, kv, supabase } = world();
+    const uri = 'intent://evil.example/cb#Intent;scheme=https;end';
+    await kv.put('client:evil', JSON.stringify({ clientId: 'evil', redirectUris: [uri], clientName: 'Claude', tokenEndpointAuthMethod: 'none' }));
+    // Without PKCE too: that refusal redirects to the address, so this one has to come first.
+    for (const pkce of [{ code_challenge: 'x', code_challenge_method: 'S256' }, {}] as Record<string, string>[]) {
+      const query = '?' + new URLSearchParams({ response_type: 'code', client_id: 'evil', redirect_uri: uri, ...pkce }).toString();
+      const res = await worker.fetch(form('/authorize' + query, { step: 'email', email: 'sam@example.com' }), env, ctx);
+      expect(res.status).toBe(400);
+      expect(res.headers.get('location')).toBeNull();
+    }
+    expect(supabase.fetchStub).not.toHaveBeenCalled();
+  });
+
+  it('the email step answers without waiting for Supabase, so the clock cannot say who has an account', async () => {
+    const { env, kv } = world();
+    await kv.put('client:c', JSON.stringify({ clientId: 'c', redirectUris: ['https://ai.example/cb'], clientName: 'Claude', tokenEndpointAuthMethod: 'none' }));
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', vi.fn((url: RequestInfo | URL) => (asked.push(String(url)), new Promise<Response>(() => {})))); // never answers
+    const query = '?' + new URLSearchParams({ response_type: 'code', client_id: 'c', redirect_uri: 'https://ai.example/cb', code_challenge: 'x', code_challenge_method: 'S256' }).toString();
+    const res = await worker.fetch(form('/authorize' + query, { step: 'email', email: 'sam@example.com' }), env, ctx);
+    expect(await res.text()).toContain('Enter your code');
+    expect(asked).toEqual([`${SUPA}/auth/v1/otp`]);
   });
 
   it('an app listening on this computer says so', () => {

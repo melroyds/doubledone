@@ -535,10 +535,9 @@ calling again.
 
 ## Security model
 
-The design is the same on both paths: **the server never holds a key that can reach your data
-on its own.** Every task call is made with your own Supabase session, so the database's row-level
-security scopes it to exactly your rows. The server cannot see or touch anyone else's tasks, and
-cannot act as an admin.
+The design is the same on both paths: **the server holds no elevated key.** Every task call is made
+with your own Supabase session, so the database's row-level security scopes it to exactly your rows.
+No call can see or touch anyone else's tasks, or act as an admin.
 
 - **Verified before every tool call.** Before any tool runs, the Worker verifies the Supabase
   token's signature against Supabase's published keys, its issuer and its expiry
@@ -565,8 +564,8 @@ cannot act as an admin.
    someone uses DoubleDone. Codes are limited to 5 a minute per network address.
 5. **Code.** You enter the code, which Supabase checks.
 6. **Consent.** The page names the connector, says what it may do, and shows **where your access
-   will be sent**: a website by its host, and an app as an app on this device, with the kind of link
-   it opens. A connector's display name is not trusted on its own, so a look-alike name cannot
+   will be sent**: a website by its host, and an app as an app on this device, with its whole
+   address. Links that only open a browser are refused. A connector's display name is not trusted on its own, so a look-alike name cannot
    quietly send your access elsewhere. No other site can put this page in a frame. Between the code and your click, the
    new session rides the page encrypted, and it is good for 10 minutes. **Cancel** sends
    `access_denied` back to the connector and signs out the session made for it (that one only, so
@@ -590,6 +589,9 @@ session first. If Supabase rejects the refresh as dead (a `401`, `403` or `404`,
 the session is over, which is what signing out of DoubleDone does), or the stored token will not decrypt, the connection is marked dead and the connector is told to sign in again. A brief failure (a network blip, an outage) never marks a
 connection dead: that call is refused and the next one tries again. When a connector signs in
 again under the same client registration, its earlier connection is retired.
+
+A connection lasts at most 30 days from the sign-in. An hourly clean-up deletes its row, email and
+keys included, once the sign-in is 31 days old, however the connection ended.
 
 ### Disconnecting
 

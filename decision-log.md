@@ -12727,22 +12727,32 @@ everybody" needed no list, no keys to hand out and nothing to approve.
   people write apps for themselves. In the Backlog, with a trigger.
 - **An `oauth2` scheme in the OpenAPI file.** The docs page would draw a sign-in form that needs a client id typed in and
   goes nowhere. The one bearer scheme names both tokens and links the addresses.
-- **Deleting dead sign-ins on the hourly tick, for now.** Worth doing, and in the Backlog, but it removes stored data for
-  good, so it is Melroy's call.
+- **Refusing every app address without a dot in its name,** as RFC 8252 suggests. It would close the browser links below in
+  one rule, and break Cursor and others whose addresses have none.
 
-**What the review changed, before anything shipped.** An independent security review ran main and the branch side by side
-in the Workers runtime and found no way to another person's tasks. It did find:
+**What two rounds of review changed, before anything shipped.** They ran main and the branch side by side in the Workers
+runtime. Neither found a way to another person's tasks, and every connection already live behaved as before. They did find:
 - **The Allow page could name the wrong place, and it was already live.** It showed the host of whatever address an app
-  registered, and only a web address has one: `evil-app://claude.ai/...` read as claude.ai. It needs a malicious app on
-  the person's own device, but the guide invites app addresses, so it had to go first. `destinationOf` names the scheme,
-  says "an app on this device" for a loopback address, and no other site can frame the page now.
+  registered, and only a web address has one: `evil-app://claude.ai/...` read as claude.ai. The first fix called every
+  other address "an app on this device", and the second review showed that some of those open a website (`intent:` on
+  Android, `microsoft-edge:` on Windows). So a browser link, or any address with a `#`, is now refused before a code is
+  emailed, and an app is named as one with its whole address beside it. A long address wraps, because on a phone its real
+  owner sat off the edge. No other site can frame the page.
 - **A signed-out connection asked Supabase on every call.** Supabase answers that refresh with a `400`, which we treated
   as a possible race and never remembered. It counts refreshes per address, and every one of ours leaves from the same
   place, so one looping app could have cost everybody theirs. A `400` that names the session as over
   (`refresh_token_not_found`, confirmed against the live project) now ends the row. The race loser has its own name and
   is still spared.
-- **The limit was counted after custody,** so a dead sign-in was never counted. A signed-in app is now counted first. A
-  pasted token is still counted only once verified, so nobody can spend another person's allowance by naming them.
+- **The limit was counted after custody,** so a dead sign-in was never counted. A signed-in app is now counted first, as
+  itself, and the person once their token is verified. So an old app still knocking can't use up the calls of the ones
+  they kept, and nobody can spend another person's by naming them.
+- **Anybody could hand the Allow step a refresh token of their own making,** through two plaintext fields left from a
+  fallback that never worked without the key. Each call on that connection then asked Supabase about it. Only the session
+  the page itself sealed is accepted now.
+- **An ended connection kept its email and keys for good,** and an app that registers at each sign-in leaves one behind
+  every month. The hourly tick deletes a row 31 days after its sign-in, a day past the longest one can live. The live
+  table held none that was used later than that. Both privacy copies say so.
+- **The email step waited for Supabase,** so a slower answer could have hinted that an account exists. It answers at once.
 - **Small things:** either spelling of `Bearer`, because `/token` answers `bearer`. An overlong made-up token is a `401`,
   where the store's key limit made it a `500`. Two old mistakes in the guide.
 

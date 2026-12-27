@@ -64,8 +64,13 @@ const IV_BYTES = 12; // 96-bit IV, the AES-GCM standard size
 const ACCESS_SKEW_SECONDS = 60; // treat a cached access token as stale this early
 
 /** The error_code values on a 400 that mean this session is over for good. Supabase's own names (auth-js error-codes.ts).
- *  refresh_token_already_used is left out on purpose: that is the loser of a refresh race, on a healthy connection. */
-const ENDED_CODES = new Set(['refresh_token_not_found', 'session_not_found', 'session_expired']);
+ *  Two are left out on purpose. refresh_token_already_used is the loser of a refresh race, on a healthy connection.
+ *  validation_failed means the token is not a token at all, and every one we hold came from Supabase, so if it were ever
+ *  sent for ours the fault would be theirs, and believing it would end everybody's connection at once. */
+const ENDED_CODES = new Set(['refresh_token_not_found', 'session_not_found', 'session_expired', 'user_banned']);
+
+/** A sign-in cannot outlive 30 days (the library's refresh TTL, never extended), so nothing can use a row older than this. */
+export const GRANT_KEEP_DAYS = 31;
 
 function bytesToB64(bytes: Uint8Array): string {
   let bin = '';
@@ -188,6 +193,22 @@ export async function deleteGrantsForUser(env: GrantsEnv, userId: string): Promi
     return typeof changes === 'number' ? changes : 0;
   } catch {
     return 0; // best effort: a store hiccup must not throw the disconnect handler
+  }
+}
+
+/** Delete the email and the keys of every connection too old to be anybody's any more. Runs on the cron's :00 tick, and it
+ *  is the privacy policy's promise (2026-12-27): until then a connection that ended by itself kept its row until
+ *  Disconnect or account deletion, and an app that registers anew at each sign-in left one behind every month. Best
+ *  effort, and it never throws: a missed hour is caught by the next. */
+export async function purgeEndedGrants(db: D1LikeDatabase | undefined, nowMs: number): Promise<void> {
+  if (!db) return;
+  try {
+    await db
+      .prepare('DELETE FROM mcp_grants WHERE created_at < ?1')
+      .bind(nowMs - GRANT_KEEP_DAYS * 86_400_000)
+      .run();
+  } catch {
+    // best effort
   }
 }
 

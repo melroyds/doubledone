@@ -14,6 +14,7 @@ import { handleGiftEligibility, JUDGE_MODEL, maybeGiveForNote } from './feedback
 import { parseLanguage } from './lang';
 import { buildLookbackSummaryRequest, LOOKBACK_SUMMARY_MODEL, parseLookbackSummaryResponse } from './lookbackSummary';
 import { handleMcp, purgeBreakdownCounts } from './mcp';
+import { purgeEndedGrants } from './mcp-grants';
 import { handleMcpDisconnect, isJwtShaped, isOAuthPath, isTaskApiPath, type KVNamespaceLike, oauthFetch, taskApiFetch } from './oauth';
 import { buildOcrRequest, type ImageMediaType, OCR_MODEL, parseMediaType, parseOcrResponse } from './ocr';
 import { buildPlanRequest, parsePlanResponse, PLAN_MODEL } from './plan';
@@ -1356,5 +1357,8 @@ export default {
     // The AI-call log's text and replies after 90 days, keeping each row's counts (the privacy policy's promise,
     // 2026-11-03). Best effort, and it never throws.
     ctx.waitUntil(purgeOldAiText(env.DB, at));
+    // The email and keys of connections that ended by themselves, about a month after the sign-in (the privacy
+    // policy's promise, 2026-12-27). Best effort, and it never throws.
+    ctx.waitUntil(purgeEndedGrants(env.DB, at));
   },
 } satisfies ExportedHandler<Env>;
