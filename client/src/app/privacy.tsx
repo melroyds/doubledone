@@ -33,8 +33,9 @@ export default function PrivacyScreen() {
         </Text>
 
         <Section styles={styles} heading="On your device by default">
-          Your tasks live on your device. You can use the whole app, capture, the Calendar, all of it, with no account,
-          and what you write is never sent to us unless you choose an AI feature or sync. On Android, your phone&apos;s
+          Your tasks live on your device. Your own list works fully, from capture to the Calendar, with no account,
+          and what you write is never sent to us unless you choose an AI feature or sync. Syncing, sharing a list, and
+          buying Premium on the web or on Android do need one. On Android, your phone&apos;s
           own backup to your Google account can include the app&apos;s data, your tasks with it, which is how a new phone
           can bring them back. That backup is kept by Google for you, and we never see it.
         </Section>
@@ -84,8 +85,8 @@ export default function PrivacyScreen() {
             long.
           </Text>
           <Text style={styles.body}>
-            And when you finish steps from a broken-down task, the app notes only that they got done, a random id and
-            a number of days, never the task text or anything about you, so it can learn how long things really take.
+            And when you finish steps from a broken-down task, the app notes only that they got done, how many there
+            were, a random id and a number of days, never the task text or anything about you, so it can learn how long things really take.
             Prefer not to? Just don&apos;t use those features. The rest of the app works fully without them.
           </Text>
           <Text style={styles.body}>

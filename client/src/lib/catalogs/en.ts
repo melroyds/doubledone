@@ -995,7 +995,7 @@ export const en = {
     mcpDisconnectError: "Couldn't disconnect just now. Try again in a moment?",
     mcpExpired: 'Your session expired. Sign in again to get a fresh token.',
     mcpExpiredA11y: 'Sign in again to get a fresh token',
-    mcpFootnote: 'The token refreshes about hourly. Re-copy it if your agent stops connecting.',
+    mcpFootnote: 'A copied token lasts about an hour. Copy it again if your agent stops connecting.',
     mcpHint: 'Let an AI agent add, change, finish and remove your tasks, acting as you. Add this server to your MCP client, then paste your token.',
     mcpLabel: 'AI agent access (MCP)',
     motionFollowSystem: 'Follow system',

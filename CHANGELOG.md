@@ -49,6 +49,10 @@ otherwise. The privacy page inside the phone apps keeps its older words until th
 - **A connection you have signed out of asks our sign-in provider once, not on every call.**
 - **A connection that ends by itself no longer keeps its email and keys for good.** They are deleted about a month after
   the sign-in.
+- **Three lines now say exactly what happens.** The privacy page names the one number it had left out (when you finish the
+  steps of a broken-down task, how many there were is sent too) and says which parts need an account. The token note in
+  Settings says a copied token lasts about an hour, in all five languages. The web has them now, and the phones get them
+  with the next store build.
 
 ### Security
 

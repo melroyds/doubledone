@@ -35,6 +35,8 @@ describe('the privacy copies say what you write is never sent to us, and name An
     "On Android, your phone's own backup to your Google account can include the app's data, your tasks with it, which " +
       'is how a new phone can bring them back.',
     'That backup is kept by Google for you, and we never see it.',
+    // What reportOutcome sends (lib/outcome.ts): the finish itself, steps_total, the random id and days_elapsed.
+    'the app notes only that they got done, how many there were, a random id and a number of days,',
   ];
 
   for (const [name, file] of COPIES) {

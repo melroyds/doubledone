@@ -972,7 +972,7 @@ export const fr: Catalog = {
     mcpDisconnectError: "Impossible de déconnecter pour l’instant. Réessayer dans un moment ?",
     mcpExpired: 'Ta session a expiré. Reconnecte-toi pour obtenir un nouveau jeton.',
     mcpExpiredA11y: 'Se reconnecter pour obtenir un nouveau jeton',
-    mcpFootnote: 'Le jeton se renouvelle environ toutes les heures. Recopie-le si ton agent ne se connecte plus.',
+    mcpFootnote: 'Un jeton copié est valable environ une heure. Recopie-le si ton agent ne se connecte plus.',
     mcpHint: 'Laisse un agent IA ajouter, modifier, terminer et retirer tes tâches, en ton nom. Ajoute ce serveur à ton client MCP, puis colle ton jeton.',
     mcpLabel: 'Accès agent IA (MCP)',
     motionFollowSystem: 'Suivre le système',

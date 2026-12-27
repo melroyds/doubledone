@@ -972,7 +972,7 @@ export const es: Catalog = {
     mcpDisconnectError: 'No se pudo desconectar ahora. ¿Probamos de nuevo en un momento?',
     mcpExpired: 'Tu sesión caducó. Inicia sesión otra vez para conseguir un token nuevo.',
     mcpExpiredA11y: 'Inicia sesión otra vez para conseguir un token nuevo',
-    mcpFootnote: 'El token se renueva más o menos cada hora. Vuelve a copiarlo si tu agente deja de conectarse.',
+    mcpFootnote: 'Un token copiado dura más o menos una hora. Vuelve a copiarlo si tu agente deja de conectarse.',
     mcpHint: 'Deja que un agente de IA añada, cambie, termine y quite tus tareas, en tu nombre. Añade este servidor a tu cliente MCP y pega tu token.',
     mcpLabel: 'Acceso para agentes de IA (MCP)',
     motionFollowSystem: 'Según el sistema',
