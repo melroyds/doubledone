@@ -33,7 +33,7 @@ const QUERIES = [
 ];
 
 function query(sql) {
-  const cmd = `npm exec -w server -- wrangler d1 execute doubledone-telemetry --remote --json --command "${sql.replace(/"/g, '\\"')}"`;
+  const cmd = `npm exec -w server -- wrangler d1 execute doubledone-telemetry --remote --json --command "${sql.replace(/[\\"]/g, '\\$&')}"`;
   const out = execSync(cmd, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 20 * 1024 * 1024 });
   const i = out.indexOf('[');
   if (i < 0) return [];

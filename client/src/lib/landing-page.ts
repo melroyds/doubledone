@@ -117,7 +117,7 @@ export function landingCampaign(w: any): void {
   let ref = '';
   try {
     ref = (new w.URLSearchParams(w.location.search).get('ref') || '').trim().toLowerCase();
-  } catch (e) {
+  } catch {
     return;
   }
   if (channels.indexOf(ref) < 0) return;
