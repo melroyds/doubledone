@@ -7,7 +7,7 @@
 > for the step-by-step Play Console mechanics.
 >
 > **Release state (2026-12-27):** Google Play serves **1.10.9 (versionCode 42)**, at 100% since 2026-12-07.
-> On 2026-12-27 seven places where the AI features can't be offered came off its country list (decision log, same day).
+> On 2026-12-27 ten places where the AI features can't be offered came off its country list (decision log, same day).
 > The first public Android release was versionCode 20 on 2026-07-31. versionCode 11, frozen under the git tag
 > `android-v11`, was a closed-testing build that never reached Production. Web deploys from `main`.
 > Section 5a below has been updated in place: after Play blocked `USE_EXACT_ALARM` on 2026-06-29, the app

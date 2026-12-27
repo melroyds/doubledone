@@ -12852,6 +12852,8 @@ Russia, Venezuela and Yemen.
 - **Google Play:** the seven that have a row of their own there, sent to Google for review the same evening. Afghanistan
   and Kosovo don't have one. They sit inside a single "Rest of World" switch, together with more than twenty countries
   that are on the list, so that switch stays on.
+- **Google Play, the same night:** China, Cuba and Iran too, on Melroy's word. They aren't on Anthropic's list either, and
+  each has its own row there. On the App Store, China mainland was already off, and Cuba and Iran aren't among its 175.
 
 This came a few hours after the China mainland entry above, and replaces its "every other App Store country and region".
 

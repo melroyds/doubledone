@@ -206,7 +206,12 @@ Play Console and in the private run sheet. The code is [`server/src/review-otp.t
 - **After every Worker deploy,** open the address without its key. It must say "This page opens only at the full address
   in the review notes."
 - **Rolling back:** always name the version. One from before the key opens the page without it, and `369e099e`
-  (27 December 2026) is the first that has the key.
+  (27 December 2026) is the first that has the key. The next one, `5d111dd6`, is the same code deployed again that night, so
+  that the version behind the live one has the key too.
+- **Deploying, the careful way:** upload, look, then go live, so no version without its key ever answers anybody. From
+  `server/`: `npx wrangler versions upload --strict --tag <a name>`, then `npx wrangler versions view <the new id>`, which
+  must list `REVIEW_CODE_KEY` and every other secret, then `npx wrangler versions deploy <the new id>@100 --yes`. This
+  leaves the domain and the timer alone. A change to either goes out with `npx wrangler triggers deploy`.
 - **Changing the key:** the secret can hold two, with a space between them. Add the new one, change both consoles, and
   take the old one out only when Google has accepted the change (in Play Console that is Save, then Publishing overview,
   then Send for review).
@@ -223,7 +228,7 @@ The process, first used for the 2026-07-12 Play release (versionCode 11) and kep
 4. **Align the version name at the cut** (decided 2026-07-12): set `expo.version` in [`client/app.json`](../client/app.json) to match the CHANGELOG heading before queueing the AAB. versionCode 11 shipped with the name lagging at 1.0.0 while the changelog read 1.2.0; from the next release the two move together.
 5. **Web ships from the same commit** (versionCode 11's web deploy came from `d983bbf` too), so the two surfaces never drift within a release.
 6. **Builds only on Melroy's explicit ask** (rule, 2026-07-12): never queue an EAS build (APK or AAB, any profile) on your own initiative, and ask before any cancel-and-requeue consolidation. EAS moved to a paid Expo subscription (US$19/month) in the week of this release; the ask-first rule stands regardless.
-7. **Leave both stores' country lists alone.** On the App Store, China mainland and nine more places are off on purpose, and on Google Play the seven of them that have a row of their own, because the AI features can't be offered there ([`decision-log.md`](../decision-log.md), the two entries of 27 December 2026 that say "off sale"). The list belongs to the app and not to one version, so a new version keeps it. Never choose all countries, and when a store adds a new one, look for it on [Anthropic's list](https://www.anthropic.com/legal/supported-regions) first.
+7. **Leave both stores' country lists alone.** On the App Store, China mainland and nine more places are off on purpose. On Google Play ten are: China, Cuba, Iran, and the seven of those nine that have a row of their own. The AI features can't be offered in any of them ([`decision-log.md`](../decision-log.md), the two entries of 27 December 2026 that say "off sale"). The list belongs to the app and not to one version, so a new version keeps it. Never choose all countries, and when a store adds a new one, look for it on [Anthropic's list](https://www.anthropic.com/legal/supported-regions) first.
 
 ## The exact-alarm Play declaration
 

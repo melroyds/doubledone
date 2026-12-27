@@ -56,9 +56,9 @@ German on a real iPhone) and of WEB-08 (the last welcome screen, and signed in).
 and the subtitles are Claude's, and join the next native read.
 
 **BOTH APPS OFF SALE WHERE THE AI FEATURES CAN'T BE OFFERED (2026-12-27, Melroy's call).** The App Store in nine
-places, on top of China mainland, and Google Play in the seven of them that have a row of their own there. Which ones, and
-why, is in the decision log. **For every later release:** leave both stores' country lists alone
-([`docs/operations.md`](docs/operations.md), Cutting a release).
+places, on top of China mainland. Google Play in ten: the seven of those nine that have a row of their own there, and
+China, Cuba and Iran. Why, and which two are left, is in the decision log. **For every later release:** leave both stores'
+country lists alone ([`docs/operations.md`](docs/operations.md), Cutting a release).
 
 **THE PUBLIC REPO, AUDITED AND BROUGHT UP TO DATE (2026-12-27, on Melroy's ask).** Five reviewers read every public page
 against the code and the live product, and a second one checked what they found. The README, the guides, the store records,
@@ -67,12 +67,14 @@ GitHub release for every version the stores have carried, and patched build tool
 alone, is in the decision log. The corrected wording in `server/` (the connector's tool descriptions, the API page, and what
 an app is told after a lost reply) went live the same day as Worker `977e1a50`. That evening the store
 reviewers' page got its key, which made version `369e099e`: the same code, and from now on the lowest version to roll back
-to, because an older one opens that page without the key. **Next:** the Spanish store name, subtitle and keywords, due
-since the December rank check ([`docs/store-search-ranks.md`](docs/store-search-ranks.md)).
+to, because an older one opens that page without the key. One more deploy of the same code followed that night, `5d111dd6`, so
+the version behind the live one has the key as well. **Next:** the Spanish store name, subtitle and keywords, due since the
+December rank check ([`docs/store-search-ranks.md`](docs/store-search-ranks.md)).
 
 **ANYBODY'S OWN APP CAN SIGN IN TO THE TASK API, LIVE 2026-12-27** (Melroy's call: open to everybody, not to one
 person, then his explicit permission to deploy, merge and start the clean-up). The first request came in, which was the
-trigger. Worker `121474a7` from `2aeec85` (the rollback is `81e7970f`, the same but for the new `API_LIMITER`).
+trigger. Worker `121474a7` from `2aeec85` (its rollback that day was `81e7970f`, the same but for the new `API_LIMITER`.
+Since that evening, never go below `369e099e`).
 Checked live without signing anyone in: every refusal and header as built, OpenAPI 1.5.0, the browser links refused, and an
 AI connector made before the deploy listed Today on the new version without reconnecting. The hourly tick now deletes a
 connection's email and keys 31 days after its sign-in, which can't be undone. The guide is
@@ -86,7 +88,7 @@ AU, US and GB, dated 7 Dec 2026 (versionCode 42 at 100%). The Finished fold, the
 privacy wording and the reorder fix are now on the web and both stores. **Done 2026-12-13, on Melroy's word ("Yeah, do
 that too"):** `client/public/version.json` offers 1.10.9 to both phones, so a phone on 1.10.7 or older gets the calm "a
 newer version is ready" (a push to main, so it deployed the web, as `8b6a3ef` did for 1.10.7). `ACTIVE_COUNT_FROM` is
-`2026-12-08` in `server/wrangler.jsonc`, live in Worker `81e7970f` (the rollback is `aff1cc6a`, identical but for the
+`2026-12-08` in `server/wrangler.jsonc`, live in Worker `81e7970f` (its rollback then was `aff1cc6a`, identical but for the
 var). The counts run on UTC days. Apple went live at 22:01 UTC on 7 Dec, and Google's listing gives only a date, 7
 Dec, so the 8th is the first UTC day iPhones counted from its start, with Android out by then or within hours, which
 at this scale would not move the estimate. Too early would take in a day when a phone was not yet counting, while a
