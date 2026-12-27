@@ -12792,3 +12792,18 @@ reaches people with the next Worker deploy. Nothing in the app itself changed.
 
 **Checks.** Type-check, lint, all 3,650 tests, the store listing gate, every relative link in the docs, and a search for each
 detail that was taken out. **Can be rolled back:** all of it, though a page somebody has already read stays read.
+
+## 2026-12-27: the store reviewers' page opens only at its full address
+
+**Why.** Sign-in is an emailed code, and a store reviewer can't read our inbox, so one page shows them the code for the
+demo account they use. The audit asked who else should be able to open it. Nobody.
+
+**Decided.** The page's address carries a key. The key is the Worker secret `REVIEW_CODE_KEY`, and the address is given
+to the two stores in their consoles and kept in the private run sheet. Without the key the page answers 404 and reads
+nothing. A blank or short secret opens for nobody, because `wrangler secret put` accepts a blank and a failed paste must
+show at once.
+
+**Decided against.** Switching the mail rule off between reviews, because Google asks for sign-in details that work at
+any time. A fixed code inside sign-in itself, because that is a back door into real sign-ins that never closes.
+
+**Can be rolled back:** yes. Without the secret the page works as it did before.

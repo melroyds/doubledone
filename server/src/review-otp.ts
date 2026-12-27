@@ -6,12 +6,14 @@
 // and stores it in D1; GET /review-code shows the latest one. The reviewer taps "send code" in the
 // app, opens the URL from the review notes, reads the code, types it. Production auth is untouched.
 //
-// Security posture, stated plainly: while the email route exists, anyone who knows the URL can
-// sign in as the REVIEW account (a seeded demo account holding nothing personal). That is the
-// whole blast radius. The kill switch is deleting the Email Routing rule in the Cloudflare
-// dashboard (no new codes can ever arrive), and codes expire on Supabase's side regardless.
+// Security posture, stated plainly: the page answers only at the full address, which carries
+// REVIEW_CODE_KEY (reviewKeyOk below). That address is given to the two stores in their consoles and
+// kept nowhere in this repo. Behind it is a seeded demo account holding nothing personal. The kill
+// switch is deleting the Email Routing rule in the Cloudflare dashboard (no new codes can ever
+// arrive), and codes expire on Supabase's side regardless.
 
 import { type D1LikeDatabase } from './entitlements';
+import { timingSafeEqual } from './stripe';
 
 export const REVIEW_EMAIL = 'appreview@doubledone.app';
 // The second review account (Path A, 2026-10): Google Play's reviewer needs one that is NOT comped, so it
@@ -130,10 +132,22 @@ export async function storeReviewCode(db: D1LikeDatabase, code: string, nowISO: 
 
 const FRESH_MS = 60 * 60 * 1000; // Supabase's own OTP validity; a staler code is useless anyway
 
-/** GET /review-code: each review address's latest fresh code, labelled with the address, as a tiny plain
- *  page a reviewer can read in Safari. 404 when no fresh code exists (nothing arrived yet, or the email
- *  routes have been removed). */
-export async function handleReviewCode(db: D1LikeDatabase | undefined, nowMs: number): Promise<Response> {
+/** Does this address open the page? The key must match the REVIEW_CODE_KEY secret. A Worker that has no such
+ *  secret at all doesn't ask, so the address in the consoles can be changed first and the secret set last, with
+ *  no moment when a reviewer is locked out. A blank or short secret counts as set and opens for nobody: a paste
+ *  that failed shows at once instead of leaving the page unlocked (`wrangler secret put` accepts a blank). */
+export function reviewKeyOk(given: string | null, secret: string | undefined): boolean {
+  if (secret === undefined) return true;
+  return secret.length >= 16 && given !== null && timingSafeEqual(given, secret);
+}
+
+/** GET /review-code?key=…: each review address's latest fresh code, labelled with the address, as a tiny plain
+ *  page a reviewer can read in Safari. 404 without the right key, before anything is read, and 404 when no
+ *  fresh code exists (nothing arrived yet, or the email routes have been removed). */
+export async function handleReviewCode(db: D1LikeDatabase | undefined, nowMs: number, given: string | null = null, secret?: string): Promise<Response> {
+  if (!reviewKeyOk(given, secret)) {
+    return new Response('This page opens only at the full address in the review notes.', { status: 404, headers: { 'cache-control': 'no-store' } });
+  }
   if (!db) return new Response('not configured', { status: 503 });
   try {
     await ensureTable(db);

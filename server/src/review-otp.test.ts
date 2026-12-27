@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import type { D1LikeDatabase } from './entitlements';
-import { emailBodyText, extractOtpCode, handleReviewCode, handleReviewEmail, REVIEW_BUY_EMAIL, REVIEW_EMAIL, reviewSlot, storeReviewCode } from './review-otp';
+import worker, { type Env } from './index';
+import { emailBodyText, extractOtpCode, handleReviewCode, handleReviewEmail, REVIEW_BUY_EMAIL, REVIEW_EMAIL, reviewKeyOk, reviewSlot, storeReviewCode } from './review-otp';
 
 const NOW = Date.parse('2026-07-19T10:00:00Z');
 
@@ -221,5 +222,50 @@ describe('emailBodyText + extractOtpCode on real-shaped mail', () => {
     const raw = `${HEADERS}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${b64('<p>Your code: 604218</p>')}\r\n`;
     await handleReviewEmail({ to: REVIEW_EMAIL, raw: new Response(raw).body as ReadableStream, rawSize: raw.length }, db, new Date(NOW).toISOString());
     expect(db.rows.get(1)?.code).toBe('604218');
+  });
+});
+
+describe('the page opens only at the address that carries the key', () => {
+  const KEY = 'test-key-that-is-long-enough';
+
+  it('refuses no key, a wrong key and one that only starts the same, and never reads a code first', async () => {
+    const db = fakeDb();
+    await storeReviewCode(db, '482913', new Date(NOW - 60_000).toISOString());
+    const unread = { prepare: () => { throw new Error('the table was read'); } } as unknown as D1LikeDatabase;
+    for (const given of [null, '', 'wrong', KEY.slice(0, -1), `${KEY}x`, KEY.toUpperCase()]) {
+      const res = await handleReviewCode(db, NOW, given, KEY);
+      expect(res.status, String(given)).toBe(404);
+      const body = await res.text();
+      expect(body).toContain('the full address in the review notes');
+      expect(body).not.toContain('482913');
+      expect((await handleReviewCode(unread, NOW, given, KEY)).status).toBe(404);
+    }
+  });
+
+  it('shows the code at the right address', async () => {
+    const db = fakeDb();
+    await storeReviewCode(db, '482913', new Date(NOW - 60_000).toISOString());
+    const res = await handleReviewCode(db, NOW, KEY, KEY);
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain('482913');
+  });
+
+  it('a blank or short secret opens for nobody, so a paste that failed shows at once', () => {
+    for (const secret of ['', ' ', 'short']) {
+      for (const given of [null, '', secret, KEY]) expect(reviewKeyOk(given, secret), `${secret}/${given}`).toBe(false);
+    }
+  });
+
+  it('the route hands over the key from the address and the secret from the Worker', async () => {
+    const db = fakeDb();
+    await storeReviewCode(db, '482913', new Date().toISOString());
+    const env = { DB: db, REVIEW_CODE_KEY: KEY } as unknown as Env;
+    const ctx = { waitUntil() {}, passThroughOnException() {} } as unknown as ExecutionContext;
+    const open = (query: string) => worker.fetch(new Request(`https://api.doubledone.app/review-code${query}`), env, ctx);
+    expect((await open('')).status).toBe(404);
+    expect((await open('?key=wrong')).status).toBe(404);
+    const res = await open(`?key=${KEY}`);
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain('482913');
   });
 });
