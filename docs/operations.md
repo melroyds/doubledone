@@ -197,6 +197,21 @@ Keepsakes follow the account as of 2026-07-12. Two moving parts an operator shou
 
 Deleting an account purges the pictures this device knows and the ones the account's `scrapbooks` rows name, read just before the delete because the rows go with the account. One accepted edge is left: a picture another device made and never synced, or a read that timed out, can orphan in R2. The keys are unguessable.
 
+## The store reviewers' sign-in page (its key added in December 2026)
+
+A store reviewer can't read our inbox, so `GET /review-code` shows the newest sign-in code for the two demo accounts. It
+answers only when its address carries the Worker secret `REVIEW_CODE_KEY`. The full address is in App Store Connect, in
+Play Console and in the private run sheet. The code is [`server/src/review-otp.ts`](../server/src/review-otp.ts).
+
+- **After every Worker deploy,** open the address without its key. It must say "This page opens only at the full address
+  in the review notes."
+- **Rolling back:** always name the version. One from before the key opens the page without it.
+- **Changing the key:** the secret can hold two, with a space between them. Add the new one, change both consoles, and
+  take the old one out only when Google has accepted the change (in Play Console that is Save, then Publishing overview,
+  then Send for review).
+- **If a store says it could not sign in,** look in the Worker's logs for `[review page] refused`, which says "no key" or
+  "wrong key".
+
 ## Cutting a release
 
 The process, first used for the 2026-07-12 Play release (versionCode 11) and kept current since:

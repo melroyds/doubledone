@@ -569,7 +569,7 @@ and never a leaked upstream status.
 | `409` | The task as it stands does not allow the change: a lower `partsDone`, `done: false` on a task in parts, parts on a repeating, done or waiting task, a repeat on a task in parts, a waiting task or a step, `done` on a task waiting on its steps, steps for a task that is done, repeats, is in parts or already waits on its steps, deleting a task waiting on its steps. Or the task changed between the read and the write, so read it again and retry. |
 | `429` | More than 60 calls in a minute from one account. `Retry-After` says how long to wait, and nothing was read or changed. |
 | `413` | A declared request size over 2,000,000 bytes. This one is plain text, sent by the Worker before the API runs. |
-| `500` | Something went wrong on our side. Still JSON with CORS. Try again in a moment. |
+| `500` | Something went wrong on our side. Still JSON with CORS. After a `POST`, what you sent may have been saved all the same, so list your tasks before you try again. Anything else is safe to try again in a moment. |
 | `502` | Supabase itself failed (anything other than refusing the token), a create came back with no row, or a breakdown that could not be finished could not be undone either (some steps may have landed). |
 | `503` | A signed-in app's token could not be checked just now. The sign-in is fine, so wait for `Retry-After` and try again. |
 

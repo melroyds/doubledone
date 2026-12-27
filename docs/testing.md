@@ -40,8 +40,8 @@ As of 2026-12-27, on release 1.10.9:
 | Suite | Files | Tests |
 |---|---|---|
 | Client, [`client/src`](../client/src) (102 in `lib/`, 2 each in `widget/`, `components/` and `constants/`) | 108 | 2,425 |
-| Server, [`server/src`](../server/src) | 43 | 1,229 |
-| **Total** | **151** | **3,654** |
+| Server, [`server/src`](../server/src) | 43 | 1,234 |
+| **Total** | **151** | **3,659** |
 
 The tests in each suite take about three seconds. The manual suite holds **670 cases**.
 

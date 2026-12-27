@@ -4229,7 +4229,7 @@ Verified: 517 client tests (5 new locking the mapping), 404 server, gate green; 
 
 ## 2026-07-19 App Review sign-in: relay the real OTP, never backdoor the auth
 
-Apple's reviewer must sign in to test the IAP (2.1(b)), and DoubleDone's only auth is passwordless email OTP a reviewer cannot receive. Melroy chose the reliable route over reviewer-uses-their-own-email (three assumptions gating the review). **Decided: relay the REAL code rather than force a fixed one.** Production auth is untouched, and the code is Supabase's own and expires normally. The review address, the code page and the steps are in the private run sheet, never in this repo.
+Apple's reviewer must sign in to test the IAP (2.1(b)), and DoubleDone's only auth is passwordless email OTP a reviewer cannot receive. Melroy chose the reliable route over reviewer-uses-their-own-email (three assumptions gating the review). **Decided: relay the REAL code rather than force a fixed one.** Production auth is untouched, and the code is Supabase's own and expires normally. The steps are in the private run sheet, and since 2026-12-27 the page's address carries a key that is never in this repo.
 
 **Decided against the fixed-OTP-in-Supabase trick** (a trigger writing a constant token into auth.users): it rides undocumented auth internals that have broken before (the community approach died on a Postgres update in July 2025), it is a permanent static credential inside production auth, and it sits badly against 2.3.1's ban on hidden features. The relay gives the reviewer the same experience with none of that.
 
@@ -12769,7 +12769,7 @@ is found exactly as expected.
   it. Only pages that describe the present were rewritten.
 - **Details about customers, testers and family are out,** as the business figures were on 14 November. A story keeps its
   reason, not its person. The originals are kept privately.
-- **How a store reviewer signs in lives in the private run sheet,** not here.
+- **The steps a store reviewer follows to sign in live in the private run sheet,** not in these pages.
 - **"Anonymous" became "pseudonymous" wherever a page meant the AI log,** because that is what the code does: one row per
   call, without a name, account or IP address, and the text deleted after 90 days.
 - **A GitHub release for every version the stores have carried,** with its English store notes, on the exact commit it was
@@ -12798,12 +12798,20 @@ detail that was taken out. **Can be rolled back:** all of it, though a page some
 **Why.** Sign-in is an emailed code, and a store reviewer can't read our inbox, so one page shows them the code for the
 demo account they use. The audit asked who else should be able to open it. Nobody.
 
-**Decided.** The page's address carries a key. The key is the Worker secret `REVIEW_CODE_KEY`, and the address is given
-to the two stores in their consoles and kept in the private run sheet. Without the key the page answers 404 and reads
-nothing. A blank or short secret opens for nobody, because `wrangler secret put` accepts a blank and a failed paste must
-show at once.
+**Decided.** The page's address carries a key, the Worker secret `REVIEW_CODE_KEY`. The two stores have the full address
+in their consoles, and the key is never in this repo. Without it the page answers 404, reads nothing, and leaves one log
+line saying "no key" or "wrong key", never the value. Reviewers attacked it before it was deployed, and four details are
+theirs:
+
+- **The secret can hold two keys,** so a key can be changed without a day when one store is locked out.
+- **A blank or short key opens for nobody,** because `wrangler secret put` accepts a blank and prints Success.
+- **The page never passes its own address on,** is never stored and is never indexed.
+- **The secret scan knows the address** (`.gitleaks.toml`), so a full one pasted into a file here stops the commit.
 
 **Decided against.** Switching the mail rule off between reviews, because Google asks for sign-in details that work at
-any time. A fixed code inside sign-in itself, because that is a back door into real sign-ins that never closes.
+any time. A fixed code inside sign-in itself, because that is a back door into real sign-ins that never closes. Refusing
+when there is no secret at all, because then the secret could not go on last, with no moment when a reviewer is locked
+out, and taking it off could not be the quick undo.
 
-**Can be rolled back:** yes. Without the secret the page works as it did before.
+**Can be rolled back:** with care. A Worker version from before the key opens the page without one, so a rollback always
+names its version (`docs/operations.md`).

@@ -35,7 +35,8 @@ otherwise. The privacy page inside the phone apps keeps its older words until th
 - The sign-in page's error lines, the API's `401` and both privacy copies now speak about apps as well as AI assistants.
 - **The task API's page and the connector's tools describe themselves more exactly** (with the next Worker deploy):
   removing a task can't be undone, a monthly repeat takes its day from `start` or today, `?today=true` includes earlier
-  days still open, and the `500` and `502` answers are listed.
+  days still open, and the `500` and `502` answers are listed. When our side fails after an app or an assistant adds
+  something, the answer says it may have been saved, so look before trying again and nothing is added twice.
 - **The docs were read against the code and the live product**, and corrected. There is now a guide for contributors, a
   bug form, and a GitHub release for every version the stores have carried.
 - **Build tools:** 43 packages patched, each inside the range Expo accepts, and the tests run on Vitest 4. Nothing in the
@@ -56,6 +57,7 @@ otherwise. The privacy page inside the phone apps keeps its older words until th
 
 ### Security
 
+- **The page that shows a store reviewer their sign-in code opens only at its full address,** which carries a key.
 - **The sign-in page answers the email step at once.** It used to wait for our sign-in provider, and how long that took
   could hint whether an email has an account.
 - **Only a session the sign-in page itself sealed can be allowed.** Nobody can hand the Allow step keys of their own

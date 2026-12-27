@@ -1,0 +1,10 @@
+# The secret scan: gitleaks' own rules, plus the one address of ours that carries a key.
+# The commit hook and CI both read this file by themselves.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "store-review-page-address"
+description = "The store reviewers' page with its key. The full address belongs in the store consoles and the private run sheet."
+regex = '''review-code\?key=([A-Za-z0-9_-]{16,})'''
+keywords = ["review-code"]

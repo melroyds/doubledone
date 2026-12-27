@@ -732,6 +732,28 @@ describe('PR A: the bearer is verified before any tool runs', () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
+  it('a lost reply on a tool that adds each time says to check first, and every other tool says try again', async () => {
+    const lost = () => vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('connection lost'); }));
+    const adds: [string, object][] = [
+      ['add_task', { title: 'buy milk' }],
+      ['add_steps', { task_id: 't1', steps: [{ title: 'one' }, { title: 'two' }] }],
+      ['complete_task', { id: 't1' }],
+    ];
+    for (const [name, args] of adds) {
+      lost();
+      const r = await callTool(name, args);
+      expect(r.result.isError, name).toBe(true);
+      expect(r.result.content[0].text, name).toContain('may have gone through all the same');
+      expect(r.result.content[0].text, name).toContain('before you try again');
+    }
+    for (const [name, args] of [['list_today', {}], ['delete_task', { id: 't1' }], ['update_task', { id: 't1', title: 'x' }]] as [string, object][]) {
+      lost();
+      const r = await callTool(name, args);
+      expect(r.result.isError, name).toBe(true);
+      expect(r.result.content[0].text, name).toBe('Something went wrong reaching DoubleDone. Try again.');
+    }
+  });
+
   it('an upstream 401 on a data tool says the token expired, not "try again"', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 401, json: async () => ({}) }) as unknown as Response));
     const r = await callTool('list_today', {});

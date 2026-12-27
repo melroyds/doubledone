@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { D1LikeDatabase } from './entitlements';
 import worker, { type Env } from './index';
@@ -227,6 +227,10 @@ describe('emailBodyText + extractOtpCode on real-shaped mail', () => {
 
 describe('the page opens only at the address that carries the key', () => {
   const KEY = 'test-key-that-is-long-enough';
+  const NEXT = 'the-next-key-also-long-enough';
+  let refusals: ReturnType<typeof vi.spyOn>;
+  beforeEach(() => { refusals = vi.spyOn(console, 'warn').mockImplementation(() => {}); });
+  afterEach(() => { refusals.mockRestore(); });
 
   it('refuses no key, a wrong key and one that only starts the same, and never reads a code first', async () => {
     const db = fakeDb();
@@ -254,6 +258,48 @@ describe('the page opens only at the address that carries the key', () => {
     for (const secret of ['', ' ', 'short']) {
       for (const given of [null, '', secret, KEY]) expect(reviewKeyOk(given, secret), `${secret}/${given}`).toBe(false);
     }
+  });
+
+  it('two keys with a space between them both open, so a key can be changed without locking a store out', () => {
+    for (const secret of [`${KEY} ${NEXT}`, `${NEXT}\n${KEY}`, `  ${KEY}   ${NEXT} `]) {
+      expect(reviewKeyOk(KEY, secret)).toBe(true);
+      expect(reviewKeyOk(NEXT, secret)).toBe(true);
+      for (const given of [null, '', ' ', secret, `${KEY} ${NEXT}`, KEY.slice(0, -1), `${NEXT}x`]) expect(reviewKeyOk(given, secret), String(given)).toBe(false);
+    }
+    expect(reviewKeyOk('short', `${KEY} short`)).toBe(false); // a short one never counts, even beside a good one
+    expect(reviewKeyOk(KEY, `${KEY} short`)).toBe(true);
+  });
+
+  it('every answer keeps its address to itself: not stored, not indexed, not passed on', async () => {
+    const withCode = fakeDb();
+    await storeReviewCode(withCode, '482913', new Date(NOW - 60_000).toISOString());
+    const stale = fakeDb();
+    await storeReviewCode(stale, '482913', new Date(NOW - 2 * 60 * 60_000).toISOString());
+    const broken = { prepare: () => { throw new Error('down'); } } as unknown as D1LikeDatabase;
+    const answers = await Promise.all([
+      handleReviewCode(withCode, NOW, 'wrong', KEY),
+      handleReviewCode(withCode, NOW, KEY, KEY),
+      handleReviewCode(stale, NOW, KEY, KEY),
+      handleReviewCode(fakeDb(), NOW, KEY, KEY),
+      handleReviewCode(undefined, NOW, KEY, KEY),
+      handleReviewCode(broken, NOW, KEY, KEY),
+    ]);
+    expect(answers.map((r) => r.status)).toEqual([404, 200, 404, 404, 503, 503]);
+    for (const r of answers) {
+      expect(r.headers.get('cache-control')).toBe('no-store');
+      expect(r.headers.get('referrer-policy')).toBe('no-referrer');
+      expect(r.headers.get('x-robots-tag')).toBe('noindex');
+      expect(r.headers.get('content-type')).toContain('text/plain');
+    }
+  });
+
+  it('a refusal leaves one line saying why, and never the key somebody sent', async () => {
+    await handleReviewCode(fakeDb(), NOW, null, KEY);
+    await handleReviewCode(fakeDb(), NOW, 'somebody-typed-this', KEY);
+    expect(refusals.mock.calls.map((c) => c.join(' '))).toEqual(['[review page] refused: no key', '[review page] refused: wrong key']);
+    refusals.mockClear();
+    await handleReviewCode(fakeDb(), NOW, KEY, KEY); // the right key, no code yet: nothing to explain
+    expect(refusals).not.toHaveBeenCalled();
   });
 
   it('the route hands over the key from the address and the secret from the Worker', async () => {

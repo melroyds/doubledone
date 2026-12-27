@@ -56,7 +56,7 @@ jobs:
         # cannot change what runs. To update, take the commit of a newer release and change both together.
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:
-          wranglerVersion: '4.173.1' # the version the Worker is deployed with
+          wranglerVersion: '4.173.1' # pinned, so a new Wrangler release never changes a deploy by itself
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: a02cf1c14ba965dff2b2549e9dc7e1db
           workingDirectory: client

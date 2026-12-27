@@ -555,7 +555,22 @@ describe('PR B + C: a repeat is ticked, not closed; a bad id is a 400; a throw i
     const res = await handleApi(req('GET', '/api/v1/tasks', { token: fakeJwt('u1') }), env, trust);
     expect(res.status).toBe(500);
     expect(res.headers.get('access-control-allow-origin')).toBe('*');
-    expect(((await res.json()) as { error: string }).error).toMatch(/Try again/);
+    expect(((await res.json()) as { error: string }).error).toBe('something went wrong on our side. Try again in a moment.');
+  });
+
+  it('a POST whose reply is lost says to look first, because the rows may be there and a retry would add them twice', async () => {
+    for (const [path, body] of [
+      ['/api/v1/tasks', { title: 'buy milk' }],
+      ['/api/v1/tasks', { title: 'big', steps: [{ title: 'one' }, { title: 'two' }] }],
+      ['/api/v1/tasks/r1/steps', { steps: [{ title: 'one' }, { title: 'two' }] }],
+    ] as const) {
+      vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('connection lost'); }));
+      const res = await handleApi(req('POST', path, { token: fakeJwt('u1'), body }), env, trust);
+      expect(res.status, path).toBe(500);
+      expect(((await res.json()) as { error: string }).error, path).toBe(
+        'something went wrong on our side. What you sent may have been saved, so list your tasks before you try again.',
+      );
+    }
   });
 });
 
