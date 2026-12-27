@@ -443,9 +443,9 @@ export const OPENAPI_SPEC = {
         description: 'The task as it stands does not allow this change (for example, lowering partsDone, a repeat on a task in parts, or steps for a task already done), or it changed between our read and our write. The message says which. Read the task again before retrying.',
         content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
       },
-      InternalError: { description: 'Something went wrong on our side (always JSON, always with CORS). Retry in a moment.', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } },
+      InternalError: { description: 'Something went wrong on our side (always JSON, always with CORS). After a `POST`, what you sent may have been saved all the same, so list your tasks before you try again. Anything else is safe to try again in a moment.', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } },
       UpstreamError: {
-        description: 'The database behind the API failed. After a breakdown the message can say that some steps may have landed, so list your tasks before you try again.',
+        description: 'The database behind the API failed. After a `POST`, list your tasks before you try again: after a breakdown the message can say that some steps may have landed.',
         content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
       },
     },

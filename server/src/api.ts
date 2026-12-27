@@ -795,9 +795,12 @@ export function unauthorized(error: string = TOKEN_EXPIRED): Response {
   return json({ error }, 401, { 'WWW-Authenticate': `Bearer resource_metadata="${RESOURCE_METADATA}"` });
 }
 
-/** Our own fault, said calmly, as JSON with CORS. Shared with the sign-in path in oauth.ts. */
-export function ourFault(): Response {
-  return json({ error: 'something went wrong on our side. Try again in a moment.' }, 500);
+/** Our own fault, said calmly, as JSON with CORS. Shared with the sign-in path in oauth.ts, which fails before
+ *  anything is written. A POST can fail after its rows were saved (the reply is lost, not the write), and an app
+ *  that obeys a plain "try again" would add them twice, so that answer says to look first. */
+export function ourFault(maybeSaved = false): Response {
+  const next = maybeSaved ? 'What you sent may have been saved, so list your tasks before you try again.' : 'Try again in a moment.';
+  return json({ error: `something went wrong on our side. ${next}` }, 500);
 }
 
 /** A data call that came back not-ok. PostgREST's 401/403 means the token expired or was refused in the
@@ -997,7 +1000,7 @@ export async function handleApi(
     // Method, path and message only: never the body or the token. The calm 500 the integrator sees and the
     // line the operator needs (wrangler tail) both exist; a bare catch would have hidden the fault entirely.
     console.error('[api]', request.method, new URL(request.url).pathname, e instanceof Error ? e.message : String(e));
-    return ourFault();
+    return ourFault(request.method === 'POST');
   }
 }
 

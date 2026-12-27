@@ -35,7 +35,8 @@ otherwise. The privacy page inside the phone apps keeps its older words until th
 - The sign-in page's error lines, the API's `401` and both privacy copies now speak about apps as well as AI assistants.
 - **The task API's page and the connector's tools describe themselves more exactly** (with the next Worker deploy):
   removing a task can't be undone, a monthly repeat takes its day from `start` or today, `?today=true` includes earlier
-  days still open, and the `500` and `502` answers are listed.
+  days still open, and the `500` and `502` answers are listed. When our side fails after an app or an assistant adds
+  something, the answer says it may have been saved, so look before trying again and nothing is added twice.
 - **The docs were read against the code and the live product**, and corrected. There is now a guide for contributors, a
   bug form, and a GitHub release for every version the stores have carried.
 - **Build tools:** 43 packages patched, each inside the range Expo accepts, and the tests run on Vitest 4. Nothing in the

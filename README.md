@@ -162,7 +162,7 @@ Every `EXPO_PUBLIC_` value is bundled into the app, so none of them is a secret.
 
 ## Testing and quality gates
 
-- **3,650 automated tests in 151 files**, all passing on 27 December 2026: 2,425 client tests in 108 files and 1,225 server tests in 43 files, run with Vitest. Client tests cover pure logic, and the AI request contract is tested against mocked calls, so CI never calls a live model.
+- **3,652 automated tests in 151 files**, all passing on 27 December 2026: 2,425 client tests in 108 files and 1,227 server tests in 43 files, run with Vitest. Client tests cover pure logic, and the AI request contract is tested against mocked calls, so CI never calls a live model.
 - **Coverage floors**, enforced in CI: 90% lines, functions and statements and 85% branches on `client/src/lib`, and 70% lines and statements, 85% functions and 73% branches on the server ([client config](client/vitest.config.ts), [server config](server/vitest.config.ts)).
 - **Typecheck is a hard gate** for both workspaces. [`platform-split.contract.ts`](client/src/lib/platform-split.contract.ts) fails it when an iOS or Android file drifts from its base, and [`schema-drift.test.ts`](client/src/lib/schema-drift.test.ts) keeps the SQL that lives in two files in step.
 - **The pre-commit Inspector** ([`.githooks/pre-commit`](.githooks/pre-commit)) runs lint, typecheck, the tests and a secret scan, plus gitleaks when it is installed. The house rule is never to skip it with `--no-verify`.

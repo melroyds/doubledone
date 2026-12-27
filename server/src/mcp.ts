@@ -353,6 +353,12 @@ export function toolsListResult(): object {
 
 // --- Tool results ----------------------------------------------------------
 
+// The tools that add or tick something every time they are called. The reply can be lost after the write has landed,
+// and an assistant that obeys a plain "try again" would then do it twice. Every other tool is harmless to repeat.
+const ADDS_EACH_TIME = new Set(['add_task', 'add_steps', 'complete_task']);
+const MAYBE_WENT_THROUGH =
+  'Something went wrong reaching DoubleDone, and this may have gone through all the same. Check the list (list_today, list_upcoming or search) before you try again.';
+
 export type ToolResult = { content: { type: 'text'; text: string }[]; isError?: boolean };
 
 export function toolText(text: string, isError = false): ToolResult {
@@ -1755,7 +1761,7 @@ export async function handleMcp(
     try {
       return mcpJson(rpcResult(id, await runTool(env, token, sub, zone, name, args, ip)));
     } catch {
-      return mcpJson(rpcResult(id, toolText('Something went wrong reaching DoubleDone. Try again.', true)));
+      return mcpJson(rpcResult(id, toolText(ADDS_EACH_TIME.has(name) ? MAYBE_WENT_THROUGH : 'Something went wrong reaching DoubleDone. Try again.', true)));
     }
   }
 

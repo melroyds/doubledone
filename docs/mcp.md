@@ -509,7 +509,9 @@ names on a write still wins.
 
 - **A tool that cannot do what was asked** answers with a normal tool result marked
   `isError: true` and one plain sentence: a missing title, a bad date, a task that cannot be
-  found, a limit reached, or a brief outage ("Could not add it just now. Try again.").
+  found, a limit reached, or a brief outage ("Could not add it just now. Try again."). If our side fails
+  partway through adding or ticking something, the sentence says it may have gone through all the same, and to check
+  the list before trying again.
 - **An expired or invalid pasted token** gets an `isError` result saying so and pointing to
   Settings to copy a fresh one. (A pasted string that is not shaped like a token at all is
   treated as a URL-connection token, so it gets the `401` below instead.)
