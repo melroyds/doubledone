@@ -72,7 +72,7 @@ const RC_EVENTS_APP_USER_INDEX = 'CREATE INDEX IF NOT EXISTS rc_events_app_user 
 const PURCHASE_ROW =
   `type IN (${PURCHASE_TYPES.map((t) => `'${t}'`).join(', ')}) AND product_id LIKE '${PREMIUM_PRODUCT_PREFIX}%'`;
 
-// Everything the decision needs before RevenueCat, in one read (D1's primary is a long way from India):
+// Everything the decision needs before RevenueCat, in one read (D1's primary can be a long way from the buyer):
 //   refused   blocked, or listed among an account's aliases
 //   resolved  a delivery for this very id resolved to an account
 //   bought    the webhook saw it buy in production, resolved to no account

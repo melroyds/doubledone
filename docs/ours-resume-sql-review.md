@@ -1,3 +1,5 @@
+*The review of 9 August 2026, kept as a record. Every defect it names was fixed before the file was applied, and Ours has been live since 1.3.0 (August 2026).*
+
 Do not apply as-is. Eight defects, three of which are security or data-loss, and one of them puts a user into a live shared list their own app cannot render or leave.
 
 Nothing here is exploitable on apply day through the shipped UI, because no client calls `invite_to_resume`, `resume_pair` or `sweep_shared_tombstones` (verified: zero references in `client/`, `server/`, `scripts/`). But all three are granted to `authenticated` and therefore reachable by any signed-in bearer token through PostgREST, so "no client calls it" is not "unreachable". Fix the schema before the client work, not after.

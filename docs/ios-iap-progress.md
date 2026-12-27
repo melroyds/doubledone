@@ -1,6 +1,6 @@
 # iOS In-App Purchase, where we are
 
-*Live progress note so nobody has to remember the state. Started 2026-07-15.*
+*A progress note from July 2026, kept as the record of how Apple in-app purchase was built. It shipped on 31 July 2026 with the first App Store release, so nothing below is still waiting.*
 
 ## Decisions locked
 - **Ship Apple IAP from iOS v1** (not the hide-everything path). Melroy: "15% of 0 is 0, I want a path to convert iOS users."
@@ -9,9 +9,9 @@
 - Architecture (RevenueCat Path C): RevenueCat is **iOS StoreKit plumbing only**. Stripe stays the source of truth. A RevenueCat webhook writes Apple purchases into the existing D1 `entitlements` table. App User ID = Supabase user id.
 
 ## Done
-- **Apple:** Paid Apps agreement, tax (ABN + GST + W-8BEN), banking, all Active. Small Business Program enrolled (15%), awaiting approval (blocks nothing).
+- **Apple:** Paid Apps agreement, tax forms and banking, all Active. Small Business Program enrolled (15%), awaiting approval at the time (blocks nothing).
 - **App Store Connect subscription products created:** `app.doubledone.premium.monthly` and `app.doubledone.premium.annual`. Promo image done (docs/doubledone-premium-1024.png).
-- **RevenueCat: FULLY SET UP (2026-07-15).** Project `DoubleDone`; iOS app (bundle `app.doubledone`); App Store connected (In-App Purchase key + App Store Connect API key + vendor number `94342932`); entitlement **`premium`**; both products (`app.doubledone.premium.monthly` / `.annual`, showing "Missing Metadata" which is normal until App Store review, both attached to `premium`); offering **`default`** ("DoubleDone Premium") with a `$rc_monthly` package -> Premium Monthly and a `$rc_annual` package -> Premium Annual, set current.
+- **RevenueCat: FULLY SET UP (2026-07-15).** Project `DoubleDone`; iOS app (bundle `app.doubledone`); App Store connected (In-App Purchase key, App Store Connect API key and vendor number); entitlement **`premium`**; both products (`app.doubledone.premium.monthly` / `.annual`, showing "Missing Metadata" which is normal until App Store review, both attached to `premium`); offering **`default`** ("DoubleDone Premium") with a `$rc_monthly` package -> Premium Monthly and a `$rc_annual` package -> Premium Annual, set current.
 - **RevenueCat iOS SDK key captured** in `.env` as `EXPO_PUBLIC_RC_IOS_KEY` (the public `appl_…` key; placeholder in `.env.example`).
 
 ## Melroy's dashboard tasks: ALL DONE. From here it is code (Claude).

@@ -3,8 +3,8 @@
 -- Applies AFTER supabase/ours.sql and supabase/ours-resume.sql. Idempotent: safe to run twice.
 -- PASTE THIS FILE ALONE, like the last one. It adds one function and touches nothing else.
 --
--- DO NOT APPLY UNTIL REVIEWED. Every SQL file in this feature has been, and the two that were not
--- reviewed hard enough came back with eight and four defects respectively.
+-- APPLIED. Seen live on 2026-08-16 with scripts/check-migrations.py, and the shipped app calls
+-- rename_self() from client/src/lib/ours-api.ts.
 --
 -- ---------------------------------------------------------------------------
 -- WHY THIS IS A FUNCTION AND NOT A POLICY

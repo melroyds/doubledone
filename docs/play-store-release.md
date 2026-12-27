@@ -6,10 +6,9 @@
 > optional, it is a mandatory 12-tester / 14-day gate before production. Read the pack first; use this guide
 > for the step-by-step Play Console mechanics.
 >
-> **Release state (2026-07-12):** the current production AAB is **versionCode 11** (version name 1.0.0),
-> cut from commit `d983bbf`, code-frozen under the git tag `android-v11`, and submitted to Google Play's
-> **closed testing** the same day. It never reached public production: the first public Android release was
-> versionCode 20 on 2026-07-31, and 1.7.0 (versionCode 33) is live as of 2026-10-05. Web deploys from `main`.
+> **Release state (2026-12-27):** Google Play serves **1.10.9 (versionCode 42)**, at 100% since 2026-12-07.
+> The first public Android release was versionCode 20 on 2026-07-31. versionCode 11, frozen under the git tag
+> `android-v11`, was a closed-testing build that never reached Production. Web deploys from `main`.
 > Section 5a below has been updated in place: after Play blocked `USE_EXACT_ALARM` on 2026-06-29, the app
 > now declares `SCHEDULE_EXACT_ALARM` alone (since versionCode 11).
 >
@@ -77,10 +76,10 @@ eas build --platform android --profile production
 - **Use the `preview` profile for throwaway test builds, not `production`.** Every `production` build bumps
   the remote versionCode, so testing on it would inflate your first release's versionCode (harmless to
   users, just untidy).
-- The version name is `expo.version` in `app.json` (1.8.0 as of 2026-10-05). Bump it there for each
+- The version name is `expo.version` in `app.json` (1.10.9 as of 2026-12-07). Bump it there for each
   release, and the versionCode auto-increments on its own.
-- As of 2026-07-12 the production AAB is **versionCode 11**, cut from commit `d983bbf` and code-frozen
-  under the git tag `android-v11`. To reproduce or inspect exactly what shipped, check out that tag.
+- Every release has a git tag on the commit it was built from (`v1.10.9` and so on, on the
+  [releases page](https://github.com/melroyds/doubledone/releases)). To inspect exactly what shipped, check out its tag.
 
 ---
 
@@ -472,11 +471,9 @@ restricted**, and add one set of instructions.
 
 Before filling it, three things outside the Console, all by hand:
 
-1. **The code relay still works.** In Cloudflare: doubledone.app > Email > Email Routing > routing rules,
-   `appreview@doubledone.app` must still route to the Worker `doubledone-ai`. The July note said to delete
-   it after Apple's approval, so it may be gone. Recreate it if so. (How the relay works:
-   `server/src/review-otp.ts`.)
-2. **A permanent comp on the review account.** Add `appreview@doubledone.app` to the `COMP_EMAILS` Worker
+1. **The code relay still works.** Google can check the sign-in at any time, so it has to work between releases too.
+   The address, the mail route and the steps are in the private run sheet, because this repo is public.
+2. **A permanent comp on the review account.** Add its address to the `COMP_EMAILS` Worker
    secret (Cloudflare dashboard > Workers & Pages > doubledone-ai > Settings > Variables and Secrets, or
    `npx wrangler secret put COMP_EMAILS` from `server/`). The value **replaces** the whole list and cannot
    be read back, so type every existing address plus this one, comma-separated. It is a production
@@ -484,19 +481,9 @@ Before filling it, three things outside the Console, all by hand:
 3. **Walk it yourself once** on the new build: sign in as the review account, see Premium on, see no price.
 
 Play Console calls this **Sign in details** now (Monitor and improve > App content), not App access.
-Name `Review account (passwordless)`. Username `appreview@doubledone.app`. Password: the field will not
-stay blank, so `Not needed: one-time code, see instructions`. Paste this into **Any other information
-required to access your app**, which Play caps at **500 characters** (this is 435, so keep any edit short):
-
-```
-Passwordless sign-in (email + one-time code):
-1. On Today, tap "Sync and sharing".
-2. Enter appreview@doubledone.app and tap "Email me a code".
-3. In any browser, open https://api.doubledone.app/review-code for the latest 6-digit code.
-4. Type it into the app.
-Codes last an hour. If none shows, tap send again in the app and refresh the page.
-This account has Premium, so every feature is open. Premium is not sold in the Android app.
-```
+The name, the user name, the password field and the note to paste are in the private run sheet. The note goes into
+**Any other information required to access your app**, which Play caps at **500 characters**. It says that every feature
+is open on that account.
 
 > **The same account is Apple's review account.** While it is comped, an Apple reviewer signed in as it
 > finds Premium already on and no purchase screen. Before the next iOS submission that needs the in-app
@@ -577,35 +564,14 @@ release**, never before: until it is live, 1.6.0 still sells nothing and the old
 **Monitor and improve > App content > App access > Manage**. Play allows up to five sets. Each set's
 "Any other information" field caps at 500 characters.
 
-**Set 1** (`appreview@`, comped, every feature open), 427 characters:
-
-```
-Passwordless sign-in (email + one-time code):
-1. On Today, tap "Sync and sharing".
-2. Enter appreview@doubledone.app and tap "Email me a code".
-3. In any browser, open https://api.doubledone.app/review-code for the latest 6-digit code.
-4. Type it into the app.
-Codes last an hour. If none shows, tap send again and refresh the page.
-This account has Premium on, so every feature is open. To test buying, use the second account.
-```
-
-**Set 2** (`appreview-buy@`, NOT comped, on `SANDBOX_GRANT_UIDS`), 398 characters:
-
-```
-Passwordless sign-in (email + one-time code):
-1. On Today, tap "Sync and sharing".
-2. Enter appreview-buy@doubledone.app and tap "Email me a code".
-3. In any browser, open https://api.doubledone.app/review-code for the latest 6-digit code.
-4. Type it into the app.
-This account has no Premium. Open Menu, then Premium, and tap Go Premium (not the free month) to reach Google Play's purchase screen.
-```
+**Set 1** is comped, so every feature is open. **Set 2** is NOT comped and is on `SANDBOX_GRANT_UIDS`, so the
+reviewer can reach Google Play's purchase screen. The text to paste for each is in the private run sheet, because
+this repo is public.
 
 Before saving set 2: deploy the Worker carrying slice 3 (the relay learns the second address there), create
 the account in Supabase (sign in once with it), add its id to the `SANDBOX_GRANT_UIDS` Worker secret, make
-sure it is NOT on `COMP_EMAILS`, and add a Cloudflare Email Routing rule sending
-`appreview-buy@doubledone.app` to the `doubledone-ai` Worker. Each address keeps its own latest code, and
-the review-code page prints each fresh one on its own line, labelled with its address, so two reviews at
-once never hand anyone the other account's code. PREM-60 proves the whole path.
+sure it is NOT on `COMP_EMAILS`, and route its mail to the `doubledone-ai` Worker. Each address keeps its own
+latest code, so two reviews at once never hand anyone the other account's code. PREM-60 proves the whole path.
 
 ### 2. Content rating
 

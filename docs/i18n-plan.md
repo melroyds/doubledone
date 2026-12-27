@@ -1,5 +1,7 @@
 # DoubleDone internationalisation plan
 
+> **Status, 27 December 2026: built.** Every screen speaks five languages, English, Italian, Spanish and French since July 2026 and German since 1.2.0 (August 2026), from the typed catalogues in [`client/src/lib/catalogs/`](../client/src/lib/catalogs/), and the language follows the device. The rest is the June 2026 plan, kept as written.
+
 *Written 2026-06-26, after the design and copy reviews. The copy review's terminology glossary is the backbone of this plan; read it first ([`copy-review.md`](copy-review.md)). This is the plan, not the build: the actual string extraction waits until the copy decisions settle.*
 
 ---

@@ -22,11 +22,11 @@ Settings, Developer, Sandbox Apple Account, Manage, clear the purchase history. 
 
 ### Step 1. Sign into the sandbox account
 
-**Do:** Settings, Developer, Sandbox Apple Account, Sign In, `melroy+sbx@dsouza.tech`.
+**Do:** Settings, Developer, Sandbox Apple Account, Sign In, with the sandbox tester's address (App Store Connect, Users and Access, Sandbox).
 
 Do this rather than signing in when the purchase sheet prompts you. The account gets attached to StoreKit before the transaction starts, and it lets you clear purchase history between runs, which you will want.
 
-**Expect:** Settings, Developer, Sandbox Apple Account shows `melroy+sbx@dsouza.tech`.
+**Expect:** Settings, Developer, Sandbox Apple Account shows the sandbox tester's address.
 
 **If wrong:**
 - No Developer menu at all: this iPhone was never paired with Xcode. Fall back to signing in when the Apple sheet prompts you at step 5. That works fine, it is just less forgiving of a typo.
@@ -172,10 +172,10 @@ Only testable if you have an account with a live Stripe subscription. If not, sk
 | Restore tap produces no message | Rejection risk, flag it |
 
 Files if something needs tracing:
-`C:/Users/molte/OneDrive/Claude Output/Product Manager Portfolio/DoubleDone/client/src/app/premium.tsx`
-`C:/Users/molte/OneDrive/Claude Output/Product Manager Portfolio/DoubleDone/client/src/lib/iap.ts`
-`C:/Users/molte/OneDrive/Claude Output/Product Manager Portfolio/DoubleDone/client/src/lib/purchases.ios.ts`
-`C:/Users/molte/OneDrive/Claude Output/Product Manager Portfolio/DoubleDone/server/src/revenuecat.ts`
+`client/src/app/premium.tsx`
+`client/src/lib/iap.ts`
+`client/src/lib/purchases.ios.ts`
+`server/src/revenuecat.ts`
 
 ---
 
@@ -213,8 +213,8 @@ Both descriptions name only features that exist in `client/src/lib/catalogs/en.t
 
 > **Superseded from 1.6.0: paste the notes in `docs/release-notes/1.6.0.md` instead.** Two claims below are no
 > longer true: AI is ON by default (with an AI-free choice in the welcome and a Claude disclosure beside
-> every AI button), and buying on iOS needs no sign-in. The "fixed code" review account is gone too: the
-> code now comes from https://api.doubledone.app/review-code.
+> every AI button), and buying on iOS needs no sign-in. The "fixed code" review account is gone too.
+> The sign-in steps are in the private run sheet.
 
 Paste into both products. Swap the plan line for the annual one, and fill the two blanks. **Submitting with the credentials blank is the single most likely cause of a rejection here.**
 
@@ -400,7 +400,7 @@ I would take the build. The RevenueCat line is currently false on iOS and it sit
 1. **[you]** Section 1, steps 1 to 5, plus 4b for the two review screenshots.
 2. **[Claude]** Query D1 and confirm the `entitlements` row flipped with `source = 'apple'`. Needs step 1 done.
 3. **[Claude]** Regenerate App Store screenshots at 1320 x 2868. `scripts/screenshots.mjs:31` is currently `{ width: 390, height: 844 }` at `deviceScaleFactor: 2`, which yields 780 x 1688 and is unusable. Repointing to 440 x 956 at scale 3 gives exactly 1320 x 2868. I also need to strip alpha on export. The existing `docs/screenshots/*.png` are Play Store assets at the wrong size and cannot be reused. Five shots: Today, Break it down, Lookback, Scrapbook, Premium paywall.
-4. **[Claude]** Write the Supabase fixed-OTP migration for `appreview@doubledone.app`, forcing a constant code. **[you]** apply it and verify the code works. This is the fix for the reviewer login wall. The alternative, letting the reviewer self-provision with their own email, works in theory but assumes they bother, have inbox access on the test device, and read the note. Three assumptions gating the thing being reviewed. Do not bet a review cycle on it. Disable the trigger after approval.
+4. **[Claude]** Write the Supabase fixed-OTP migration for the review account, forcing a constant code. **[you]** apply it and verify the code works. This is the fix for the reviewer login wall. The alternative, letting the reviewer self-provision with their own email, works in theory but assumes they bother, have inbox access on the test device, and read the note. Three assumptions gating the thing being reviewed. Do not bet a review cycle on it. Disable the trigger after approval.
 5. **[Claude]** Write the privacy policy paragraphs (RevenueCat, AI-agent access, payment scope, the two missing stores) into both `privacy.tsx` and `privacy.html`. **[you]** read and approve before either ships.
 6. **[Claude]** Build a real `doubledone.app/support` page. There is currently no support route in `client/public` or `client/src/app`, only a `support@doubledone.app` address inside the terms and privacy screens. A bare mailto as the Support URL is a common 2.1 rejection. **[you]** approve the Pages deploy.
 7. **[Claude]** Draft the subtitle (30), description (4000, with the terms URL appended at the end), keywords (100, comma separated, no spaces), and promotional text (170, editable later without review). Design language, not clinical: "calm", "built for people who find a full to-do list overwhelming", never "treatment", "therapy" or "symptoms".

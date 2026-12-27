@@ -583,7 +583,7 @@ describe('what still belongs on the list today', () => {
   });
 
   // REVERSED 2026-08-10, by dogfooding. It used to drop at the day boundary, for parity with Today.
-  // Melroy's wife ticked a row and it vanished from his screen overnight: "They wouldn't have had a
+  // One person ticked a row and it vanished from the other's screen overnight: "They wouldn't have had a
   // clue that the item just disappeared." A row leaving a shared list with no trace is the exact
   // loop the rest-note exists to prevent, in the one place two people can unsettle each other.
   it('KEEPS a row ticked yesterday, because vanishing is what caused the bug', () => {

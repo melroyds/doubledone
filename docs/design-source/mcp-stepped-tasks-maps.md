@@ -2,7 +2,7 @@
 
 ## How DoubleDone represents and runs stepped tasks (read-only map, nothing changed)
 
-Repo root: `C:/Users/molte/Dropbox/Claude Output/Product Manager Portfolio/DoubleDone`. All paths below are relative to it. This is the design check that the `BUILD-PLAN.md:175` item ("MCP: stepped tasks") asks for first.
+All paths below are relative to the repo root. This is the design check that the `BUILD-PLAN.md:175` item ("MCP: stepped tasks") asks for first.
 
 **Two things to know before the detail:**
 - `acceptPlan` (`client/src/app/today.tsx:1967-1980`) is **Strategise**. It only re-dates tasks. Accepting a Break-it-down plan is **`bdAccept`** (`today.tsx:2580-2628`).
@@ -177,7 +177,7 @@ One more thing to settle in the design: whether the Calendar should keep showing
 
 ## Server-side map: DoubleDone MCP + REST v1 (read-only, branch `landing-v2` @ 986a8f0)
 
-I read every file named below and changed nothing. I did not run the tests, because vitest writes caches and the brief said change nothing. All paths are relative to `C:/Users/molte/Dropbox/Claude Output/Product Manager Portfolio/DoubleDone`.
+I read every file named below and changed nothing. I did not run the tests, because vitest writes caches and the brief said change nothing. All paths are relative to the repo root.
 
 ---
 

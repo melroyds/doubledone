@@ -956,8 +956,8 @@ export default function OursScreen() {
         <View style={styles.block}>
           {/* With the code gone (it renders exactly once; the server keeps only a hash), the old
               title still said "Read this to your person" over nothing, and the only way to a fresh
-              code was a quiet text link. The 2026-09-13 field report walked right past it: "no easy
-              way to... regenerate the code". Waiting now says it is waiting, and the re-mint is a
+              code was a quiet text link. The 2026-09-13 field report walked right past it. Waiting
+              now says it is waiting, and the re-mint is a
               real button when it is the screen's one useful act. */}
           <Text style={styles.title}>{codeInHand ? t('ours.codeTitle') : t('ours.waitingTitle')}</Text>
           {flow === 'code' && code ? (

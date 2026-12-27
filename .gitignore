@@ -50,18 +50,17 @@ CLAUDE.md
 # Local "what's left" working list, kept out of the public repo
 WHATS-LEFT.md
 
-# Bug screenshots + recordings from Android testing, dropped here from the phone via OneDrive.
-# Kept out of git: they can hold real task text and would bloat history. OneDrive backs them up.
+# Bug screenshots + recordings from device testing.
+# Kept out of git: they can hold real task text and would bloat history.
 bugs/
 
-# Pitch and portfolio exports: the HTML/PDF/PNG pieces made to show DoubleDone to a
-# particular audience (an interview, a narrative walk-through), not to run or document it.
-# They are regenerable from their design source, several are 500KB binaries that would sit
-# in history forever, and some name a specific company. Product docs are NOT covered here:
-# the Connect-Claude user guide and the design-source design prompts are repo material and
-# stay trackable. The `docs/doubledone-*` prefix is the export pipeline's own naming.
+# Local exports made from the docs, not to run or document the app. They are regenerable from
+# their design source, and several are 500KB binaries that would sit in history forever.
+# Product docs are NOT covered here: the Connect-Claude user guide and the design-source
+# design prompts are repo material and stay trackable. The `docs/doubledone-*` prefix is the
+# export pipeline's own naming.
 docs/doubledone-*
-docs/design-source/sinch-brief.html
+docs/design-source/*-brief.html
 docs/design-source/insight-map.html
 
 # Wrangler local dev secrets (never commit)

@@ -148,10 +148,11 @@
   /* trust footer */
   .trust { margin-top: 26px; }
   .trust h2 { margin-bottom: 14px; }
-  .tgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
   .titem { display: flex; gap: 11px; align-items: flex-start; font-size: 14px; line-height: 1.5; color: var(--ink-soft); }
   .titem .tick { flex: none; color: var(--ok); font-weight: 700; margin-top: 1px; }
   .titem b { color: var(--ink); font-weight: 700; }
+  .titem .path { white-space: normal; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 
   footer {
     margin-top: 34px; padding-top: 20px; border-top: 1px solid var(--hairline);
@@ -182,11 +183,12 @@
     <p class="h2-sub">The easy path. Paste a link, sign in with a code, done. No token to copy.</p>
     <ol class="steps">
       <li>
-        <p class="st">Open <b>Settings → Connectors → Add custom connector.</b></p>
+        <p class="st">Open <b>claude.ai/customize/connectors</b>, then <b>+ Add → Add custom connector.</b></p>
       </li>
       <li>
-        <p class="st">Name it <b>DoubleDone</b>, and paste this URL:</p>
+        <p class="st">Paste this URL and press <b>Continue</b>:</p>
         <code class="urlline">https://api.doubledone.app/mcp</code>
+        <p class="st">Check that the name says <b>DoubleDone</b> and the sign-in method is <b>OAuth</b>, then press <b>Add</b>.</p>
       </li>
       <li>
         <p class="st">Claude opens a small DoubleDone sign-in page. Enter your <b>account email</b>, then the <b>6-digit code</b> it emails you.</p>
@@ -200,7 +202,7 @@
     </ol>
     <div class="selfnote">
       <span class="t">◆</span>
-      <span>Nothing to re-paste later. The connection quietly refreshes itself, so it keeps working day to day.</span>
+      <span>Nothing to re-paste. The connection refreshes itself for 30 days, then Claude asks you to sign in with a code again.</span>
     </div>
   </div>
 
@@ -221,7 +223,7 @@
     <pre><span class="cmt"># paste your token where shown</span>
 claude mcp add --transport http doubledone https://api.doubledone.app/mcp \
   --header "Authorization: Bearer YOUR_TOKEN_HERE"</pre>
-    <p style="margin-top:12px;">The token refreshes about hourly; if the agent ever stops connecting, re-copy it. (Cursor and the MCP Inspector work the same way, Streamable HTTP transport, same URL, same bearer header.)</p>
+    <p style="margin-top:12px;">The token lasts about an hour. When the agent stops connecting, copy a fresh one. (Cursor and the MCP Inspector work the same way, Streamable HTTP transport, same URL, same bearer header.)</p>
   </div>
 
   <div class="trust">
@@ -229,7 +231,7 @@ claude mcp add --transport http doubledone https://api.doubledone.app/mcp \
     <div class="tgrid">
       <div class="titem"><span class="tick">✓</span><span><b>It only ever acts as you.</b> The server holds no master key; every action runs under your own account's security and can't touch anyone else's tasks.</span></div>
       <div class="titem"><span class="tick">✓</span><span><b>Break-it-down proposes, never adds.</b> It shows you the steps and adds nothing until you say yes.</span></div>
-      <div class="titem"><span class="tick">✓</span><span><b>Delete is recoverable.</b> A removed task is tucked away and syncs, never truly destroyed.</span></div>
+      <div class="titem"><span class="tick">✓</span><span><b>Removing is for good.</b> A task Claude removes leaves your list on every device you're signed in on, the next time it syncs, and no screen brings it back. A repeating task goes completely, not just for today. Changed your mind? Add it again.</span></div>
       <div class="titem"><span class="tick">✓</span><span><b>Disconnect anytime.</b> <span class="path">Settings → AI agent access (MCP) → Disconnect AI connectors</span> cuts access immediately.</span></div>
     </div>
   </div>

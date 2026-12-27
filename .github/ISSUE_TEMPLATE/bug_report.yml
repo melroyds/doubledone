@@ -1,0 +1,40 @@
+name: Something isn't working
+description: A bug in the app, the website, the task API or the MCP server
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for telling me. This page is public, so please leave out your email address, your tokens and anything private from your list.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: A rough note is fine. A screenshot helps, with anything private covered.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can I see it myself?
+      placeholder: |
+        1. Open Today
+        2. Tap the + and type two lines
+        3. ...
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where were you?
+      options:
+        - iPhone or iPad
+        - Android
+        - The web app (doubledone.app)
+        - The task API
+        - The MCP server, through an AI assistant
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Which version?
+      description: It's at the foot of Settings, for example v1.10.9.

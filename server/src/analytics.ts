@@ -326,7 +326,7 @@ export async function handleAnalytics(request: Request, env: AnalyticsEnv, nowMs
   ).results;
   // An offered decomposition IS a row that got a flywheel id, whatever its endpoint is
   // called this month: the flow renamed decompose -> plan and the endpoint-name filter
-  // made the page read 0 offered against 17 returned, an impossible flywheel (the second
+  // made the page show fewer offered than returned, an impossible flywheel (the second
   // launch-day miscount, 2026-08-01). Counting by the id can never break on a rename.
   const offered = await env.DB.prepare('SELECT COUNT(*) AS n FROM ai_calls WHERE corr_id IS NOT NULL').first<{
     n: number;
@@ -341,7 +341,7 @@ export async function handleAnalytics(request: Request, env: AnalyticsEnv, nowMs
   // Count keepsakes from ai_calls, the table that has ALWAYS recorded a generation
   // (endpoint 'scrapbook', one row per keepsake). scrapbook_log is only the per-IP abuse
   // backstop and postdates the first weeks of scrapbooks, so counting it read as zero
-  // for a user who had 14 (the 2026-08-01 launch-day bug).
+  // for a user who had plenty (the 2026-08-01 launch-day bug).
   const scrapbooks = await env.DB.prepare(
     "SELECT COUNT(*) AS n, SUM(CASE WHEN created_at >= ?1 THEN 1 ELSE 0 END) AS recent FROM ai_calls WHERE endpoint = 'scrapbook' AND ok = 1",
   )

@@ -4,7 +4,7 @@ A map of the written material in this repository. Each line says what a file is.
 
 The first five groups are the reference docs: the product, the API, the engineering, the design and the releases. The last group, [Working records](#working-records), holds dated reviews, plans and audits. They are kept for their reasoning, and they describe the app as it was on the day they were written. Wherever a doc and the code disagree, the code is right.
 
-DoubleDone is live on the web at [doubledone.app](https://doubledone.app), on the App Store and on Google Play. As of 5 October 2026, version 1.7.0 is live in both stores and 1.8.0 is with Apple and Google.
+DoubleDone is live on the web at [doubledone.app](https://doubledone.app), on the App Store and on Google Play. As of 27 December 2026, version 1.10.9 is live on the web and in both stores.
 
 ## Start here
 
@@ -15,17 +15,18 @@ DoubleDone is live on the web at [doubledone.app](https://doubledone.app), on th
 | [Product spec](product-spec.md) | What the app is, who it is for, the core loop, and the never-shame rule underneath all of it. |
 | [Case study](case-study.md) | The product thinking as a story: what was scoped, how it was sequenced, and what was deliberately held back. |
 | [Decision log](../decision-log.md) | The why-trail, written as each decision was made, including what was decided against. |
+| [Contributing](../CONTRIBUTING.md) | Reporting a bug, suggesting a feature and sending a change. |
 | [Licence](../LICENSE) | MIT. |
 
 ## Using the API and MCP
 
 | File | What it is |
 |---|---|
-| [REST API](api.md) | The public REST API at `/api/v1`: your own token, the endpoints, the read modes, repeat cadences and worked examples. |
+| [REST API](api.md) | The public REST API at `/api/v1`: signing your own app in or copying a token, the endpoints, the read modes, repeat cadences, parts, linked steps and worked examples. |
 | [OpenAPI source](../server/src/openapi.ts) | The OpenAPI 3.1 spec (version 1.5.0). The live copy is at [api.doubledone.app/api/v1/openapi.json](https://api.doubledone.app/api/v1/openapi.json), with a browsable page at [api.doubledone.app/api/v1/docs](https://api.doubledone.app/api/v1/docs). |
 | [MCP server](mcp.md) | The remote MCP server for AI agents: connecting with a URL (claude.ai, Cowork, ChatGPT) or a pasted token, the ten tools, and the security model. |
 | [Connect Claude to DoubleDone](connect-claude-to-doubledone.html) | A plain-language guide for users, laid out to print on A4. GitHub shows its source, so download it and open it in a browser. |
-| [Connect guide, PDF](connect-claude-to-doubledone.pdf) | The printed copy of that guide. It was last updated in July 2026, so the HTML is newer. |
+| [Connect guide, PDF](connect-claude-to-doubledone.pdf) | The printed copy of that guide. |
 
 ## Engineering
 
@@ -43,7 +44,7 @@ DoubleDone is live on the web at [doubledone.app](https://doubledone.app), on th
 | [Privacy policy](../client/public/privacy.html) | The plain-English privacy policy, as served at [doubledone.app/privacy](https://doubledone.app/privacy). |
 | [Terms](../client/public/terms.html) | The terms of use, as served at [doubledone.app/terms](https://doubledone.app/terms). |
 | [Supabase auth setup](../supabase/auth-setup.md) | The dashboard settings sign-in depends on: custom SMTP and the six-digit code email. |
-| [Supabase schema](../supabase/schema.sql) | The synced `tasks` and `scrapbooks` tables and their row-level security. |
+| [Supabase schema](../supabase/schema.sql) | The synced `tasks` and `scrapbooks` tables and their row-level security. Later changes sit beside it: [tasks-left-off.sql](../supabase/tasks-left-off.sql) added four columns in October 2026, and [drop-ai-calls.sql](../supabase/drop-ai-calls.sql) removed the old AI-call table in November 2026. |
 | [Shared-list schema](../supabase/ours.sql) | The tables, policies and functions behind Ours, the list two people keep. Later changes sit beside it in the other `ours-*.sql` files and `tasks-shared-ref.sql`. |
 | [Migration check](../scripts/check-migrations.py) | A read-only script that reports which Supabase migrations are live. |
 | [D1 schema](../server/d1/schema.sql) | The Worker's own tables: the AI-call log and outcomes, entitlements and trials, push subscriptions, daily feature counts, the encrypted MCP grants, the RevenueCat delivery log, and the small dedup and abuse-limit tables. |
@@ -89,7 +90,14 @@ Prompts written for Claude Design, and the handoffs that came back. Each one des
 | [Menu doors handoff](design-source/menu-doors-handoff.md) | 30 September 2026 | The recommendation: Settings as a sign, then a shelf for Settings and Premium. |
 | [Where you left off prompt](design-source/where-you-left-off-design-prompt.md) | 4 October 2026 | One line of your own words per task, on four surfaces that already exist. |
 | [Where you left off follow-up](design-source/where-you-left-off-followup.md) | 4 October 2026 | The founder's answers to what the prompt left open. |
-| [Where you left off handoff](design-source/where-you-left-off/handoff/README.md) | 4 October 2026 | The design contract for the line, which is live on the web and is in 1.8.0. |
+| [Where you left off handoff](design-source/where-you-left-off/handoff/README.md) | 4 October 2026 | The design contract for the line, live everywhere since 1.8.0. |
+| [Landing page prompt](design-source/landing-design-prompt.md) | 18 October 2026 | The brief for doubledone.app's front page: show what the app does, calmly. |
+| [Landing page review](design-source/landing/review.md) | 18 October 2026 | The design review behind that brief, followed by the corrections that overrule it. |
+| [Stepped tasks design](design-source/mcp-stepped-tasks-design.md) | 18 October 2026 | How a task in parts and linked steps work through MCP and the REST API. |
+| [Stepped tasks maps](design-source/mcp-stepped-tasks-maps.md) | 18 October 2026 | The read-only maps of the app and the server behind that design. |
+| [1.9.0 store batch plan](design-source/store-1.9/plan.md) | 19 October 2026 | The build plan for 1.9.0, with its reports on [accessibility](design-source/store-1.9/a11y.md), [the listings](design-source/store-1.9/listings.md), [the rating card](design-source/store-1.9/review.md) and [the screenshots](design-source/store-1.9/screens.md). |
+| [A month on us prompt](design-source/feedback-month-design-prompt.md) | 25 October 2026 | The brief for a free month of Premium as thanks for a note. |
+| [Premium without an account, privacy draft](design-source/premium-without-account/privacy-draft.md) | 3 November 2026 | The draft privacy wording for Premium bought on an iPhone without signing in. The [privacy policy](../client/public/privacy.html) has the final text. |
 | [Connect guide source](design-source/connect-claude.html) | July 2026 | The design source for the Connect Claude guide. |
 
 ## Release and store
@@ -97,17 +105,24 @@ Prompts written for Claude Design, and the handoffs that came back. Each one des
 | File | What it is |
 |---|---|
 | [Changelog](../CHANGELOG.md) | Notable changes by version. |
+| [Release notes 1.10.9](release-notes/1.10.9.md) | Store notes for iOS and Android: the Finished line on a shared list, and a reorder that no longer undoes a change made on another device. |
+| [Release notes 1.10.7](release-notes/1.10.7.md) | Store notes for iOS and Android: Today in your notifications on Android, and Premium on an iPhone without an account. |
+| [Release notes 1.10.1](release-notes/1.10.1.md) | iPhone store notes: the list behind the add panel stays still on iOS 27. |
+| [Release notes 1.10.0](release-notes/1.10.0.md) | Store notes for iOS and Android: drag a task by its grip, and a screen of its own for writing to us. |
+| [Release notes 1.9.1](release-notes/1.9.1.md) | Store notes for Later folding by month. Nothing records that version's release, and 1.10.0 carried the change to both stores. |
+| [Release notes 1.9.0](release-notes/1.9.0.md) | Store notes for iOS and Android: darker words in the light theme, and a task's options for screen readers. |
 | [Release notes 1.8.0](release-notes/1.8.0.md) | Store notes for iOS and Android: "Where you left off" and the finishing fixes. |
 | [Release notes 1.7.0](release-notes/1.7.0.md) | Android store notes: Premium through Google Play, and Settings easier to find. |
 | [Release notes 1.6.0](release-notes/1.6.0.md) | Store notes for Today v3, the rooms and the floating + button. |
 | [Release notes 1.5.1](release-notes/1.5.1.md) | Store notes for the Ours clarity pass and the reopen handshake. |
 | [App Store listing copy](appstore/listing-copy.md) | Paste-ready App Store Connect copy in English, with the second English keyword set, checked by [scripts/check-listings.mjs](../scripts/check-listings.mjs). |
 | [Localised App Store listings](appstore/listing-localised.md) | The German, Spanish (Mexico and Spain), French and Italian App Store listings, with the native read of 2026-10-19 applied. |
-| [App Store screenshots](appstore/) | Screens for the 6.9-inch and 6.5-inch iPhone sets and a 13-inch iPad set. |
+| [App Store screenshots](appstore/) | The captioned slides the App Store shows, in five languages and three iPhone sizes, are in [captioned/](appstore/captioned/). The header and search pictures are in [creative/](appstore/creative/). The plain screens beside them, from September 2026, include an iPad set that is not used, because the app is built for iPhone only. |
 | [iOS submission prep](ios-submission-prep.md) | The iOS pack: the in-app purchase sandbox test, App Store Connect copy and review notes, App Privacy labels and the run sheet. |
 | [Play Store release guide](play-store-release.md) | The Play Console mechanics, step by step: setup, the app bundle, the listing, policy declarations and submission. |
 | [Play submission pack](play-store-submission-pack.md) | The Data safety answers, the paste-ready listing and the standing checklist. |
 | [Localised Play listings](play-store-listings-localised.md) | The German, Spanish, French and Italian listings, checked by [scripts/check-listings.mjs](../scripts/check-listings.mjs). |
+| [Store search ranks](store-search-ranks.md) | Where DoubleDone appears in store search for the terms its listings target, rerun with [scripts/store-ranks.py](../scripts/store-ranks.py). |
 | [Path A runbook](path-a-runbook.md) | The runbook for selling Premium on Android through Google Play Billing, which shipped in 1.7.0. |
 | [Play resubmission walkthrough](play-resubmission-walkthrough.md) | The 1.6.0 resubmission, when the Android app sold nothing. Superseded by Path A in 1.7.0. |
 | [Ours store compliance](ours-store-compliance.md) | The answers to give Apple and Google now that two people can write into one list. |
@@ -137,6 +152,7 @@ These are point-in-time records: dated reviews, plans, audits and progress notes
 | [Translation review](i18n/translations-review.md) | June 2026 | The first Italian, French and Spanish strings, laid out for native-speaker review. |
 | [Translation review, spreadsheet](i18n/translations-review.xlsx) | July 2026 | The fillable version of that review, built by [scripts/gen-i18n-review.py](../scripts/gen-i18n-review.py). |
 | [Translation review data](i18n/review-data.json) | July 2026 | The source data for that spreadsheet. |
+| [Catalogue review](i18n/catalogue-review-2026-10-18.md) | 18 October 2026 | The native reviewers' notes on the German, Spanish, French and Italian strings. |
 | [German glossary](design-source/german-glossary.md) | 8 August 2026 | The key German terms, decided before the bulk translation. |
 | [Scrapbook images in R2](scrapbook-r2.md) | June and July 2026 | The executed plan for storing keepsake images in R2 and syncing them across devices. |
 | [iOS in-app purchase progress](ios-iap-progress.md) | 15 to 19 July 2026 | The progress note from building Apple in-app purchase, up to the first App Review submission. |

@@ -1,8 +1,7 @@
 // Who may delete a scrapbook keepsake image from R2 (2026-10-05).
 //
-// Until now POST /scrapbook/purge deleted any key it was given, with no sign-in. Keys are unguessable
-// UUIDs, but every image is also publicly READABLE at /scrapbook-img/<key> (the <Image> tag loads it
-// cross-origin), so anyone who ever saw an image's address could delete it. Now:
+// Keys are unguessable UUIDs, and every image is publicly READABLE at /scrapbook-img/<key> (the <Image>
+// tag loads it cross-origin), so removing one should carry its owner's sign-in:
 //
 //   - On upload, a signed-in person's image is tagged with their VERIFIED user id (R2 customMetadata
 //     `owner`). Anonymous keepsakes (free, no account) stay untagged, as every image before this did.

@@ -245,8 +245,8 @@ export function changedSinceLooked(tasks: SharedTask[], seenAt: number, mine: Re
  * Whether a row still belongs on the list at all.
  *
  * It used to drop finished one-offs at the day boundary, for parity with Today. That was Today's
- * logic applied where it does not belong, and dogfooding killed it inside an hour: Melroy's wife
- * ticked a row, it vanished from his screen at midnight, and his report was the whole argument.
+ * logic applied where it does not belong, and dogfooding killed it inside an hour: one person
+ * ticked a row, it vanished from the other's screen at midnight, and that report was the whole argument.
  * "They wouldn't have had a clue that the item just disappeared."
  *
  * A row leaving a shared list without a trace is the exact "did I delete that? did she?" loop the

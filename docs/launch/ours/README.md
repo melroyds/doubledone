@@ -31,7 +31,7 @@ day, and no scoreboard anywhere.
 
 ## LinkedIn
 
-*Personal, and a product-judgement piece. The audience is hiring product managers as much as friends,
+*Personal, and a product-judgement piece. The audience is product people as much as friends,
 so the interesting content is the decisions, especially the ones about what NOT to build.*
 
 ```

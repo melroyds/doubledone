@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A security problem
+    url: https://github.com/melroyds/doubledone/security/policy
+    about: Please report it privately, never in an issue. The policy says how.
+  - name: Your account, your data or a payment
+    url: https://doubledone.app/support
+    about: Issues are public. Use "Send feedback" in the app's Settings, or write to the address on this page.
+  - name: Building an app on the task API
+    url: https://github.com/melroyds/doubledone/blob/main/docs/api.md
+    about: The guide covers sign-in, every route, the limits and what each error means.

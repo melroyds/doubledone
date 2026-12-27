@@ -94,7 +94,7 @@ describe('renderAnalyticsHtml', () => {
     expect(html).toContain('40%'); // 4 of 10 decompositions
     expect(html).toContain('median 2 days to the first one');
     // Scrapbooks count from ai_calls (always recorded), never the late-created abuse log:
-    // the launch-day bug was a page reading 0 for a user with 14 keepsakes.
+    // the launch-day bug was a page reading 0 for a user with plenty of keepsakes.
     expect(html).toContain('keepsakes ever made');
     expect(html).toContain('3 in the last 28 days');
     // The room (the app-event beacon): counts only, and the page SAYS so.

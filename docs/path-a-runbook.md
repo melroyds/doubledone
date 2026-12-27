@@ -1,10 +1,12 @@
 # Path A runbook: selling Premium on Android through Google Play Billing
 
-> **Status, 2026-10-01.** Slices 1 and 2 are live (Worker `fe14028b`, main `eb40ff1`). M2 to M9, M12 and M14 are done by Melroy (M12 needed Pub/Sub ADMIN and a project-level override of Domain restricted sharing, both kept; see the CLAUDE.md gotcha). Slice 3 (A1 to A10) is built on `premium` with its tests, E2E cases and docs. What is left is the numbered release order in BUILD-PLAN "Now and next": the build (M10), the subscription (M11), RevenueCat wiring (M13), testers and the allowlist, the test plan, the store forms (M16) and the release (M17). Where slice 3 differs from the text below, the decision log (2026-10-01) has the why.
+> **Done.** Path A shipped in Android 1.7.0 on 3 October 2026. This page is kept as the record of how.
+>
+> **Status, 2026-10-01.** Slices 1 and 2 are live (Worker `fe14028b`, main `eb40ff1`). M2 to M9, M12 and M14 are done by Melroy (M12 needed Pub/Sub ADMIN and a project-level override of Domain restricted sharing, both kept). Slice 3 (A1 to A10) is built on `premium` with its tests, E2E cases and docs. What is left is the numbered release order in BUILD-PLAN "Now and next": the build (M10), the subscription (M11), RevenueCat wiring (M13), testers and the allowlist, the test plan, the store forms (M16) and the release (M17). Where slice 3 differs from the text below, the decision log (2026-10-01) has the why.
 
-**"I have to sign up to Google Billing I bet?"** Half right, and you've already done most of it. There's no separate product called Google Billing. Selling needs a **merchant account** (Google calls it a payments profile) inside the Play Console you already use. You created that profile on 27 Sep. What's left is the bank account, the tax forms and one decision about your address. Play Billing comes with the profile ([Play 7161426][p7161426], [Play 140504][p140504]).
+**"I have to sign up to Google Billing I bet?"** Half right, and you've already done most of it. There's no separate product called Google Billing. Selling needs a **merchant account** (Google calls it a payments profile) inside the Play Console you already use. You created that profile on 27 Sep. What's left is the bank account, the tax forms and one check of the profile. Play Billing comes with the profile ([Play 7161426][p7161426], [Play 140504][p140504]).
 
-*Written 2026-09-27 by a seven-agent planning pass (code audit, RevenueCat docs, Play docs, a synthesis, a Play-policy skeptic, a money-path skeptic, a revision). Two load-bearing claims were re-checked by hand the same day against Google's own pages: a monetising PERSONAL account shows its full address on Google Play (answer 13628312), and Australian subscriptions move to 10% plus a not-yet-announced billing fee on 30 Sep 2026 (answer 16954621). File:line references are as of main `de3c4fc`-era code, so re-read a line before trusting it.*
+*Written 2026-09-27 by a seven-agent planning pass (code audit, RevenueCat docs, Play docs, a synthesis, a Play-policy skeptic, a money-path skeptic, a revision). Two load-bearing claims were re-checked by hand the same day against Google's own pages: what a selling personal account shows publicly (answer 13628312), and Australian subscriptions move to 10% plus a not-yet-announced billing fee on 30 Sep 2026 (answer 16954621). File:line references are as of main `de3c4fc`-era code, so re-read a line before trusting it.*
 
 ---
 
@@ -14,21 +16,18 @@ Path A is still the right call, and it's the elegant one. Each store sells throu
 
 **What it costs:**
 - **Google's cut** is 15% on subscriptions until 29 Sep 2026 ([Play 112622][p112622]). From 30 Sep, Australian buyers move to 10% plus a billing fee Google hasn't announced yet. It's 5% in the US, UK and EEA ([Play 16954621][p16954621]). Plan on about 15% (roughly 75c of each A$5 month) until Google says otherwise.
-- **GST on Google's fee.** While you're not GST-registered, Google may add 10% GST on top of its fee ([Play 138000][p138000]).
+- **GST on Google's fee.** Google may add 10% GST on top of its fee, depending on your tax registration ([Play 138000][p138000]).
 - **My code time** is about a week and a half. The reviews added real money-path work: the double-charge guard, writes that cross stores, and payment-failure states. None of it is polish.
 - **Your console time** is maybe half a day, spread across waiting periods.
 - **Calendar time** is my estimate of about three weeks. It's set by the 1.6.0 review, a 36-hour credential wait, a bank deposit that takes up to 3 business days, one or two EAS builds and one Play review.
 
-**The deciding question isn't about code. It's this: which address does your existing payments profile hold, and are you OK with it being public?**
-- On a personal account, Google shows your full legal address once you monetise ([Play 13628312][p13628312]). It also appears on buyers' receipts ([Play 7161426][p7161426]).
-- That address comes from the payments profile you already have. Changing it needs a form and a proof-of-address document. If Google can't verify it, "your developer presence and apps may be removed" ([Play 13634888][p13634888]).
-- So a virtual office only works if you hold an accepted document in your legal name at that address. Details in M1.
+**The deciding question isn't about code. It's this: are you happy with what Google shows publicly about a personal developer account that sells ([Play 13628312][p13628312])?** Settled before the release (M1).
 
 **The Backlog trigger isn't a gate any more.** On 27 Sep you overrode it: "I don't care about the future. I need to be elegant." With Android installs still early, Path A is about being correct and elegant, not about revenue this quarter. That's a legitimate reason and I'm not reopening it. I'll still pull the two D1 numbers (entitlements by source, Android's share of signups) for the decision log.
 
 | Path | What it is | Verdict |
 |---|---|---|
-| A | Play Billing now, parity-priced | **Pick**, once the address question is answered |
+| A | Play Billing now, parity-priced | **Pick** |
 | B | Wait for user choice billing (Australia, non-gaming apps, 4% off the fee) | It still needs Play Billing as one of the options, so it's Path A plus paperwork |
 | C | Stay on Path C | Android earns nothing, and you've already ruled this out |
 
@@ -38,22 +37,14 @@ Path A is still the right call, and it's the elegant one. Each store sells throu
 
 Never paste a secret, key file, bank detail or tax number into chat. The only key the app needs is RevenueCat's public `goog_` key, and you enter that into EAS yourself.
 
-### M1. Check the address, then decide
-- **Where:** Play Console > Settings > Payments profile. Also open your own DoubleDone Play listing and look at the developer contact section. If an address already shows there, the question is answered.
-- **The three outcomes:**
-  1. It's your home and you're OK with it being public. Go on.
-  2. It's your home and you're not OK with that. Change it only if you hold one of Google's accepted documents in your legal name at the new address: a government document, a utility or phone bill, a bank statement, or a lease or mortgage ([Play 13634888][p13634888]). Most virtual offices can't give you one of those, so ask before you pay for one. No PO boxes ([Play 7161426][p7161426]).
-  3. Neither works. Path A stops here.
+### M1. Check what the profile shows, then decide
+- **Where:** Play Console > Settings > Payments profile. Also open your own DoubleDone Play listing and look at the developer contact section.
+- Settled before the release. The answer is private.
 - **Never change it while 1.6.0 is in review.**
-- **Time:** one coffee, plus a call to a virtual office if you're considering one.
 - **Unblocks:** everything below.
 
-### M2. Ask your accountant three questions
-1. **Should you register for GST?** For an Australian developer, Google doesn't collect or remit Australian GST. That becomes your job once you're registered ([Play 138000][p138000]). All DoubleDone revenue counts toward the threshold, Stripe included (ask about Apple too). The A$75k figure is from memory, because the ATO page wouldn't load during research.
-2. **Do you need an ABN?** Google's Australia tax form asks individuals for a date of birth and businesses for an ABN, so it isn't strictly required for you ([Play 138000][p138000]).
-3. **What changes if you register?** Play shows Australian buyers tax-inclusive prices, and it adds the tax rate you set in Play Console ([Play 138000][p138000]). Until you're registered, leave the Australian rate unset. Once you're registered, set it, and the GST comes out of the A$5.
-
-- **Time:** one call.
+### M2. Ask your accountant
+- Done before the release. The questions and the answers are private.
 - **Unblocks:** your answers in M5 and M11.
 
 ### M3. Check the payments profile you already made
@@ -74,11 +65,10 @@ Never paste a secret, key file, bank detail or tax number into chat. The only ke
 - **This is a hard gate before the production release, not just about getting paid.** Google says monetising developers must verify their payment method "to receive payments and keep their developer account compliant" ([Play 13628312][p13628312]). Testing can go ahead without it.
 
 ### M5. Tax forms
-- **W-8BEN:** the US form for a non-US merchant, submitted inside the payments profile ([Play 7163598][p7163598]). You couldn't find US tax info last time. Look again under the profile's settings. It affects US sales, but as far as I know it doesn't stop you selling, so don't let it hold up the rest.
+- **W-8BEN:** the US form for a non-US merchant, submitted inside the payments profile ([Play 7163598][p7163598]). It's under the profile's settings. It affects US sales, but as far as I know it doesn't stop you selling, so don't let it hold up the rest.
 - **Australian tax details:** Payments profile > Manage settings > Australia tax info.
   - Tick the declaration.
-  - Enter your date of birth and the contact numbers the ATO's sharing-economy reporting asks for.
-  - Add an ABN only if M2 says to get one ([Play 138000][p138000]).
+  - Fill in what the form asks for, with the answers from M2 ([Play 138000][p138000]).
 - **Time:** 15 minutes.
 
 ### M6. Google Cloud project for RevenueCat (day 1, because it has the longest wait)
@@ -127,7 +117,7 @@ Never paste a secret, key file, bank detail or tax number into chat. The only ke
 - **Name and benefits:** name it "DoubleDone Premium". Never use "Free", "Trial" or "Save" in the name. List benefits that match the paywall's feature list, and add translations for de, es, fr and it. Partly localised terms are a listed violation ([Play 9900533][p9900533]).
 - **Prices:**
   - On the Australia row, click the pencil and type the amount ([Play 140504][p140504], [Play 138412][p138412]).
-  - Leave the Australian tax rate unset unless M2 said register (see M2). Then A$5.00 typed should be A$5.00 shown. Before you activate, check the price shown to Australian buyers reads exactly **A$5.00** and **A$50.00**.
+  - Set the Australian tax rate as M2 says. Then A$5.00 typed should be A$5.00 shown. Before you activate, check the price shown to Australian buyers reads exactly **A$5.00** and **A$50.00**.
   - Look over the prices Play generates for other countries.
 - **No free trial and no intro offer.** The card-free month already covers "try it", and a Play trial brings its own disclosure rules ([Play 9900533][p9900533]).
 - **Per base plan, turn off:**
@@ -170,9 +160,9 @@ Never paste a secret, key file, bank detail or tax number into chat. The only ke
 
 ### M16. Store declarations before submitting
 - **App content > Sign-in details: two sets** ([Play 9859455][p9859455], which allows up to five):
-  - **Set 1:** `appreview@`, comped, so every feature is open. Today's note says "Premium is not sold in the Android app" (`docs/play-store-release.md:478`), and that line has to go.
-  - **Set 2:** a second passwordless account, for example `appreview-buy@doubledone.app`. Not comped. It exists so the reviewer can reach Play's purchase screen. A comped account never sees it (`client/src/lib/premium-ui.ts:27`), and signed out, Android now shows only a sign-in button (A4).
-  - In Cloudflare Email Routing, route the new address to the `doubledone-ai` Worker. I'll make the relay accept it.
+  - **Set 1:** the first review account, comped, so every feature is open. Today's note says "Premium is not sold in the Android app", and that line has to go.
+  - **Set 2:** a second passwordless account. Not comped. It exists so the reviewer can reach Play's purchase screen. A comped account never sees it (`client/src/lib/premium-ui.ts:27`), and signed out, Android now shows only a sign-in button (A4).
+  - Route the new address's mail to the `doubledone-ai` Worker. I'll make the relay accept it.
   - I'll draft the 500-character note: set 1 for features, set 2 for the purchase, and "use Go Premium, not the free month".
 - **Data safety, the full set:**
 
@@ -515,10 +505,10 @@ Written with slice 1, because a new source value is a data-model change. Extende
 - **No Path A build goes to Play until the Path C 1.6.0 review (versionCode 31) is approved.**
 - **EAS builds only when you ask, in that exchange.** The plan is **one** build: build it, test it on internal, then promote the same AAB to production. A second build only if testing finds a fix.
 - **A Worker deploy, a Worker secret and a push to main each need your OK.** Weekend cadence is fine.
-- **No change to the payments profile's address while 1.6.0 is in review.**
+- **No change to the payments profile while 1.6.0 is in review.**
 
 **Phase 0, now, while 1.6.0 is in review. Nothing here touches Play review.**
-1. You: M1 (check the address). If the answer is no and you can't document a new one, stop.
+1. You: M1. If the answer is no, stop.
 2. You: M6 → M7 → M8 on day 1. The 36-hour clock is the longest wait you control.
 3. You: M2, then M3 → M4 → M5. The bank deposit takes up to 3 business days.
 4. Me: step 0 (fast-forward `premium`), then slices 1, 2 and 3 in code on `premium`, with tests green. Plus the read-only D1 checks: `PROMOTIONAL` rows in `rc_events`, and entitlements by source (for the log, not as a gate).
@@ -526,7 +516,7 @@ Written with slice 1, because a new source value is a data-model change. Extende
 **Phase 1, server and web reading go live (needs your OK, doesn't wait on Play).**
 5. Me: cherry-pick slices 1 and 2 onto main.
 6. You: M15 (push OK, `SANDBOX_GRANT_UIDS`, deploy).
-7. Me: after the deploy, `/account/close-billing` without a token must answer 401. The Worker's catch-all answers 200 to anything, so a 200 proves nothing (see the CLAUDE.md gotcha).
+7. Me: after the deploy, `/account/close-billing` without a token must answer 401. The Worker's catch-all answers 200 to anything, so a 200 proves nothing (the Worker answers any unknown path).
 
 **Gate G1: 1.6.0 approved and live on Play.**
 
@@ -575,9 +565,9 @@ The real-money run costs one A$5 month, which you refund in PREM-54. PREM-52 may
 
 | # | Unknown | Why it matters | How we close it |
 |---|---|---|---|
-| 1 | Which address the existing profile holds, and whether a virtual office agreement counts as proof | Privacy, and the account itself | M1. Ask the virtual office for a document on Google's list before paying ([Play 13634888][p13634888]) |
+| 1 | What the existing profile shows | Privacy, and the account itself | M1 |
 | 2 | Google's Australian billing fee from 30 Sep | Margin | Watch the announcement ([Google blog][g-blog]) |
-| 3 | Whether A$5.00 typed is exactly what the buyer sees with the tax rate unset | Parity, the 1.5.1 theme | Leave the rate unset ([Play 138000][p138000]), then check the buyer price in M11 |
+| 3 | Whether A$5.00 typed is exactly what the buyer sees | Parity, the 1.5.1 theme | M2, then check the buyer price in M11 ([Play 138000][p138000]) |
 | 4 | Whether license-tester purchases really arrive as SANDBOX | The test plan | PREM-49. If they arrive as PRODUCTION, a tester gets a real row, which is harmless but noisy |
 | 5 | Whether Play reviewers buy with test instruments | Reviewer access | The allowlist and set 2 cover both answers |
 | 6 | Whether Play requires buying without an account, like Apple | A4 | Neither review found a rule. If a reviewer objects, fall back to Apple's model plus reconcile |
@@ -587,13 +577,13 @@ The real-money run costs one A$5 month, which you refund in PREM-54. PREM-52 may
 | 10 | How long merchant verification takes | Calendar | Google doesn't publish it |
 | 11 | Whether a linked-but-unused Billing Library is enough to unlock Products | M11 | If Products stays locked after the upload, look here first |
 | 12 | Where the W-8BEN lives in the profile | US sales | Look again in M5. It doesn't block selling |
-| 13 | The A$75k GST threshold (from memory) | Tax | Accountant (M2) |
+| 13 | Tax registration | Tax | Accountant (M2) |
 | 14 | Trial members can't subscribe mid-trial (`premium.tsx:158-161`, `premium-ui.ts:29`) | Product call | My pick: leave it, same as iOS |
 | 15 | "Premium bought elsewhere works on Android" while Play also sells | Policy | Allowed per [Play 10281818][p10281818]. Our line stays cancel-only (A9) |
-| 16 | An organisation account, which shows a business address, as a way round M1 | Privacy | Not researched. It needs a D-U-N-S number and is a bigger move |
+| 16 | An organisation account, as another way through M1 | Privacy | Not researched. It needs a D-U-N-S number and is a bigger move |
 | 17 | EU trader-status rules | Compliance | Not researched |
 | 18 | Billing Library 8 is supported until 31 Aug 2027 | A future deadline | Add it to the Backlog with that date as the trigger |
-| 19 | The legal drafts (sole trader, no ABN, 7-day refund, Victoria) | Legal | Still waiting on a lawyer, same as today |
+| 19 | The legal drafts | Legal | Still waiting on a lawyer, same as today |
 
 ---
 
@@ -609,7 +599,7 @@ The real-money run costs one A$5 month, which you refund in PREM-54. PREM-52 may
 | Dollar amounts, "save 17%" and spoken prices moved off Android. I confirmed `en.ts:519-541` and the de/es/fr/it copies | Policy 1 |
 | Two review accounts, a second relay address and a rewritten note | Policy 2, Money 10 |
 | Sandbox allowlist, and the "Testers lose nothing" correction. I confirmed `premium.ts:35-58` against `premium-provider.tsx:69` | Policy 3 |
-| M1 rewritten: the profile already exists (your 27 Sep notes), the address needs proof to change, and no changes mid-review. I confirmed [Play 13634888][p13634888] | Policy 4, plus my own find |
+| M1 rewritten, checked against [Play 13634888][p13634888] | Policy 4, plus my own find |
 | `*Plain` trial copy on Android through a new `PLAY_COPY` flag. I confirmed `premium.tsx:642-653` | Policy 5 |
 | The full Data safety set, plus a privacy retention line | Policy 6 |
 | Bank verification is a hard release gate | Policy 7 |
@@ -643,7 +633,7 @@ The real-money run costs one A$5 month, which you refund in PREM-54. PREM-52 may
 - **Money 9, "ship an iOS build before Android goes to production": rejected as a gate.** It puts an Apple review on the critical path for what, this early on Android, is probably very few people in the first weeks. Logged, macro written, fixed on the next iOS build.
 - **Money 6, "license testers always see Resubscribe": not verified.** I couldn't confirm it in Google's docs, so it's open question 8, not a step.
 
-**Next move:** open your payments profile and your Play listing, and tell me which address is there. If it's one you're OK with, do M6 to M8 the same day so the 36-hour clock starts, and book the accountant. I start step 0 and slice 1 on `premium` when you say go.
+**Next move:** do M1. If it's fine, do M6 to M8 the same day so the 36-hour clock starts, and book the accountant. I start step 0 and slice 1 on `premium` when you say go.
 
 [p7161426]: https://support.google.com/googleplay/android-developer/answer/7161426?hl=en
 [p140504]: https://support.google.com/googleplay/android-developer/answer/140504?hl=en

@@ -97,7 +97,7 @@ the `skipped_dates` / `big` precedent, because `taskToRow` emits every field unc
       they had no list; and a stale read could overwrite a newer one and re-arm the arrival beat.
       Plus the kill switch being read and ignored, a live pair nobody joined having no exit, and
       the poll never stopping
-- [ ] **Dogfood gate:** Melroy and his wife pair on web before Phase 3 starts
+- [ ] **Dogfood gate:** two people pair on web before Phase 3 starts
 
 ## Phase 3 · The list and its clock
 

@@ -17,6 +17,9 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+_Live on the server and the web since 2026-12-27 (Worker `121474a7`, merged as `301c71c`), except where a line says
+otherwise. The privacy page inside the phone apps keeps its older words until the next store build._
+
 ### Added
 
 - **Your own app can sign in to the task API.** The [REST API](docs/api.md#sign-your-app-in) now takes the browser
@@ -30,6 +33,13 @@ versioning: [SemVer](https://semver.org/).
 ### Changed
 
 - The sign-in page's error lines, the API's `401` and both privacy copies now speak about apps as well as AI assistants.
+- **The task API's page and the connector's tools describe themselves more exactly** (with the next Worker deploy):
+  removing a task can't be undone, a monthly repeat takes its day from `start` or today, `?today=true` includes earlier
+  days still open, and the `500` and `502` answers are listed.
+- **The docs were read against the code and the live product**, and corrected. There is now a guide for contributors, a
+  bug form, and a GitHub release for every version the stores have carried.
+- **Build tools:** 43 packages patched, each inside the range Expo accepts, and the tests run on Vitest 4. Nothing in the
+  app changes.
 
 ### Fixed
 
@@ -39,6 +49,13 @@ versioning: [SemVer](https://semver.org/).
 - **A connection you have signed out of asks our sign-in provider once, not on every call.**
 - **A connection that ends by itself no longer keeps its email and keys for good.** They are deleted about a month after
   the sign-in.
+
+### Security
+
+- **The sign-in page answers the email step at once.** It used to wait for our sign-in provider, and how long that took
+  could hint whether an email has an account.
+- **Only a session the sign-in page itself sealed can be allowed.** Nobody can hand the Allow step keys of their own
+  making.
 
 ## [1.10.9] - 2026-12-07
 
@@ -66,9 +83,10 @@ after its Worker `aff1cc6a` went live), carrying the shared list's Finished fold
   very rarely one arrives twice. The Worker answers these four only once they are stored, and says so, so an older
   Worker's plain answer leaves them owed. On the web the landing page
   at "/" is never counted, nor is automation or a crawler. The Analytics Centre gains an Active devices section
-  (yesterday, today so far, this and last week, fourteen days, eight weeks, and a week-six estimate that waits for
-  `ACTIVE_COUNT_FROM`, the day the phones began counting, and then ten weeks), and the Worker's flood alarm leaves the
-  daily and weekly open counts out. Both privacy copies say so, with the small note the device keeps, dated 27
+  (yesterday, today so far, this and last week, fourteen days, eight weeks, and a week-six estimate that starts about
+  ten weeks after `ACTIVE_COUNT_FROM`, the day the phones began counting. That was set to 2026-12-08 on 2026-12-13, in
+  Worker `81e7970f`, so it first shows on 2027-02-15), and the Worker's flood alarm leaves the daily and weekly open
+  counts out. Both privacy copies say so, with the small note the device keeps, dated 27
   November 2026 ([`client/src/lib/active.ts`](client/src/lib/active.ts), [`server/src/analytics.ts`](server/src/analytics.ts)).
 
 ### Fixed
@@ -147,6 +165,9 @@ Its signed-out purchase could not be tested on a phone before release, so one re
   note and a gift record), a new section says what the website's daily reminder stores, the two new counts are
   named, and so is the time zone kept for a connected assistant (below). The public page says "the Calendar", not
   "the Lookback".
+- **The Android app ships with code shrinking (R8) on**, which answers a Google Play warning. Nothing looks or works
+  differently. Four libraries that find their own code by name are kept whole, and image shrinking stays off because the
+  widget looks its pictures up by name ([`client/app.json`](client/app.json)).
 
 ### Fixed
 - **Today in your notifications shows up when Android loses its morning arrival** (Android, PR #16,
@@ -166,7 +187,7 @@ Its signed-out purchase could not be tested on a phone before release, so one re
   **and updates at once on Goodnight, Reopen and a sync**, where only Today's own edits used to reach it, so a closed
   day could show as open for up to half an hour (PR #15).
 - **Chart a course, Reflect on this week and Scan answer in the app's language.** They sent none, so a German,
-  French, Spanish or Italian app got English answers (web now, the phones with the store build).
+  French, Spanish or Italian app got English answers (the web since 2026-11-03, the phones with 1.10.7).
 - **A Premium feature that cannot run says why.** Scan, Chart a course, Plan my day and Reflect on
   this week showed one line for every failure, and Chart told a paying iPhone with no account to rephrase a goal
   that never left the phone. Now a refusal says no active Premium was found, a Premium that could not be confirmed
@@ -252,7 +273,7 @@ code since 2026-11-01 (`ff4e2d9`), but the fix is native behaviour. Store notes:
   ([`client/src/app/today.tsx`](client/src/app/today.tsx),
   [`client/src/components/CaptureSheet.tsx`](client/src/components/CaptureSheet.tsx)).
 - German: the add panel's AI note names its three actions the way the panel does (on the web since 2026-10-26, and on
-  Android with the next store build).
+  Android with 1.10.7).
 
 ## [1.10.0] - 2026-10-26
 
@@ -752,7 +773,7 @@ _Cut for Android as versionCode 11 (git tag `android-v11`, code-frozen from `d98
 - **The Quiet interface** (premium): a borderless appearance where nothing looks like a button and the app reads as calm text on paper. Same layout, same features; covers the whole Today surface (rows, capture line, header, the day's load, held-state, coachmark, close-the-day) plus the Settings toggle; derives from the active palette so it is correct on all seven colour themes; the held-state reaches every Standard capability, including a "Select more" door into the bulk actions.
 - **Energy matching** (freemium): "What fits right now?" inside Focus mode's picker. One calm question (running low / somewhere in between / feeling good), Haiku picks one task from today's open list with a short warm line, and "Start with this" opens Focus on it. Propose-only, never a reorder. Free gets 15 picks a calendar month, metered locally with gentle reminders at 10 and 5 left; a use is spent only on a successful pick; premium is unlimited.
 - **Share-to-capture**: share text into DoubleDone from any app, via the Android share sheet (expo-share-intent) or the installed web app (a PWA `share_target`). Both paths land on the same inbound rule, and the shared text is cleaned to one calm line (the words kept, links and highlight fragments dropped) before seeding the capture box. Nothing is ever auto-added; the user confirms.
-- **The keepsake shares as a page**: the scrapbook share is exactly one jpeg with its caption and a small "DoubleDone · Week of {date}" line baked into the pixels (a cream band under the picture), so a receiving app can never strip the context. Native snapshots a hidden page card (react-native-view-shot); web composites the identical page on a canvas. Raw task titles still never leave the device, and it is still never a link.
+- **The keepsake shares as a page**: the scrapbook share is exactly one jpeg with its caption and a small "DoubleDone · Week of {date}" line baked into the pixels (a cream band under the picture), so a receiving app can never strip the context. Native snapshots a hidden page card (react-native-view-shot); web composites the identical page on a canvas. The shared page never shows raw task titles, and it is still never a link.
 - **Scrapbooks follow the account**: a `scrapbooks` Supabase table (RLS, per-week last-write-wins by creation time) syncs R2-backed keepsakes across devices, riding behind the task sync and internally caught so it can never fail it. Legacy device-local keepsakes from before R2 persistence stay where they were made.
 - **The "big" mark follows the account**: a new nullable Supabase column with plain last-write-wins, plus a one-time tie-seed on first sync so no existing mark is lost.
 
@@ -816,3 +837,22 @@ _Live and commercial: DoubleDone shipped on the web with real paying Stripe subs
 - **AI endpoints locked down**: CORS allowlist + Origin gate + per-IP rate limit.
 - **No public telemetry write path**: telemetry is a Worker-bound Cloudflare D1 database (previously a Supabase table written with the public anon key).
 - The Anthropic key is isolated to the Worker; the MCP server holds no elevated key (it acts only with the user's own token, under RLS).
+
+[Unreleased]: https://github.com/melroyds/doubledone/compare/v1.10.9...main
+[1.10.9]: https://github.com/melroyds/doubledone/releases/tag/v1.10.9
+[1.10.7]: https://github.com/melroyds/doubledone/releases/tag/v1.10.7
+[1.10.1]: https://github.com/melroyds/doubledone/releases/tag/v1.10.1
+[1.10.0]: https://github.com/melroyds/doubledone/releases/tag/v1.10.0
+[1.9.1]: docs/release-notes/1.9.1.md
+[1.9.0]: https://github.com/melroyds/doubledone/releases/tag/v1.9.0
+[1.8.0]: https://github.com/melroyds/doubledone/releases/tag/v1.8.0
+[1.7.0]: https://github.com/melroyds/doubledone/releases/tag/v1.7.0
+[1.6.0]: https://github.com/melroyds/doubledone/releases/tag/v1.6.0
+[1.5.1]: https://github.com/melroyds/doubledone/releases/tag/v1.5.1
+[1.5.0]: https://github.com/melroyds/doubledone/releases/tag/v1.5.0
+[1.4.0]: https://github.com/melroyds/doubledone/releases/tag/v1.4.0
+[1.3.1]: https://github.com/melroyds/doubledone/releases/tag/v1.3.1
+[1.3.0]: https://github.com/melroyds/doubledone/releases/tag/v1.3.0
+[1.2.0]: https://github.com/melroyds/doubledone/releases/tag/v1.2.0
+[1.1.0]: https://github.com/melroyds/doubledone/releases/tag/v1.1.0
+[1.0.0]: https://github.com/melroyds/doubledone/releases/tag/v1.0.0

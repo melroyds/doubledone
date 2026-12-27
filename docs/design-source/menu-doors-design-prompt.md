@@ -10,9 +10,7 @@ DoubleDone is a calm to-do app that never shames. It is for adults with ADHD, au
 
 ## Why now
 
-A real user, a friend of the founder, on the current page:
-
-> "I still don't like how hard it is to navigate to settings. If you see the pictures, your gaze goes top down, and unless you're told that the settings are at the very top right, most people would assume that the things with pictures are the entirety of the menu content."
+A real user, on the current page: the cards with pictures read as the whole menu, so Settings at the very top right is easy to miss.
 
 The founder agrees, and he flagged "the premium button at the bottom" too. In the attached shots (390x844, no safe-area insets) the screen ends exactly under the Ours and Chart row. The page looks finished there, and Premium sits unseen below. On a real 390x844 iPhone the page starts 47 lower, so the fold cuts through those cards' hints instead.
 
@@ -119,7 +117,7 @@ For each direction, cover:
 
 - where Settings and Premium sit
 - what shows above the fold on web, on iOS (47 top, 34 bottom) and on Android (status bar plus navigation bar)
-- **whether it fixes the friend's exact scan path**: reading top-down, where the pictures ending means the page ended
+- **whether it fixes that exact scan path**: reading top-down, where the pictures ending means the page ended
 - Quiet, the stress case, an Android member, the focus order and the Menu pill's label
 
 ## Screens to produce (390x844 unless noted)

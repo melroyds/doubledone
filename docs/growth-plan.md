@@ -1,7 +1,9 @@
 # DoubleDone growth plan
 
+> **Status, 27 December 2026: this is the August plan, kept as written, not the current one.** Only the review ask below is marked as built. The channel that ran instead was Instagram and Facebook, Reels included, from 10 November 2026. What is current is "Now and next" in [`BUILD-PLAN.md`](../BUILD-PLAN.md).
+
 *Written 2026-08-03, the week after full launch (web + Play + App Store, v1.1.0). The operating
-constraint: Melroy is employed, so the scarce resource is hours. The operating principle: ONE
+constraint: the scarce resource is hours. The operating principle: ONE
 channel at a time, measured by timing, pulled until it stops giving. The brand constraint: nothing
 that shames, nags, or manufactures urgency, ever. A growth mechanic that betrays the calm spine
 costs more users than it acquires in this community.*
@@ -53,7 +55,7 @@ badge, invite-nag, or FOMO mechanic (forever, not just for now).
   the per-person 30-day grant (a one-time redeemable code). Small backend piece; unblocks Week 2.
 - [ ] **Baseline snapshot** (so every later channel effect is visible by timing): Play installs,
   App Store units, Cloudflare web analytics uniques, premium count, Settle opens, AI calls/day.
-  Recorded at the bottom of this file, updated Sundays.
+  Recorded in the private log, never in this repo, and updated Sundays.
 
 ## Week 1: the Reddit story — Melroy posts, Claude drafts
 
@@ -106,12 +108,7 @@ plan, find the leak, fix it, then resume.** Don't fight that signal.
 
 ## Measurement ritual
 
-Sunday, five minutes, same six numbers appended to the log below: Play installs · App Store
-units · web uniques · premium count · Settle opens (7d) · AI calls/day (7d avg). One channel
-live at a time means timing IS attribution; no UTM archaeology needed at this scale.
-
-## Baseline + weekly log
-
-| Date | Play installs (total) | ASC units (total) | Web uniques (7d) | Premium | Settle opens (7d) | AI calls/day (7d) | Channel live |
-|---|---|---|---|---|---|---|---|
-| 2026-08-0x | _baseline TBD_ | | | | | | none |
+Sunday, five minutes, the same six numbers appended to the private log, never to this file, because this
+repo is public: Play installs, App Store units, web uniques, premium count, Settle opens (7d) and AI
+calls/day (7d avg). One channel live at a time means timing IS attribution, so there is no UTM
+archaeology to do at this scale.

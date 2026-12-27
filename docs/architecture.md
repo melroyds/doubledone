@@ -4,7 +4,7 @@ DoubleDone is a calm daily to-do app for people who find a full list overwhelmin
 
 Every claim here is meant to be true of the code on `main`, and each section links to the files that prove it. Where a detail matters, follow the link rather than trusting the prose.
 
-**Where things stand (5 October 2026).** DoubleDone is live on the web at [doubledone.app](https://doubledone.app), on the App Store and on Google Play, with paying subscribers. Release 1.7.0 is live in both stores. Release 1.8.0 is with the stores (iOS build 41 at App Review, Android versionCode 35 in closed testing ahead of Production). The web always runs whatever is on `main`.
+**Where things stand (27 December 2026).** DoubleDone is live on the web at [doubledone.app](https://doubledone.app), on the App Store and on Google Play, with paying subscribers. Release 1.10.9 has been live in both stores since 7 December 2026. The web always runs whatever is on `main`.
 
 ## Contents
 
@@ -36,7 +36,7 @@ Every claim here is meant to be true of the code on `main`, and each section lin
 
 ## 1. System context
 
-Three kinds of people use DoubleDone: someone on an iPhone, someone on Android, and someone in a browser. A fourth kind of caller is an AI agent (Claude, ChatGPT, Cursor and others) that a person has connected to their own tasks.
+Three kinds of people use DoubleDone: someone on an iPhone, someone on Android, and someone in a browser. A fourth kind of caller is an AI agent (Claude, ChatGPT, Cursor and others), or an app of the person's own, that they have connected to their own tasks.
 
 ```mermaid
 flowchart LR
@@ -44,7 +44,7 @@ flowchart LR
     IOS["iPhone user"]
     ANDR["Android user"]
     WEB["Web user"]
-    AGENT["AI agent over MCP or REST"]
+    AGENT["AI agent over MCP, or a person's own app over REST"]
   end
 
   APP["DoubleDone app, one Expo codebase"]
@@ -103,19 +103,20 @@ flowchart LR
 | Supabase Postgres | Synced tasks, keepsake records and the shared lists (Ours), every table under RLS | The app directly with the user's token. The Worker only ever as the user, never with an elevated key | [`supabase/schema.sql`](../supabase/schema.sql), [`supabase/ours.sql`](../supabase/ours.sql) |
 | Sign-in email sender | Delivers the sign-in code. Configured in the Supabase dashboard as custom SMTP | Supabase Auth | [`supabase/auth-setup.md`](../supabase/auth-setup.md), [`supabase/email-templates/otp-code.html`](../supabase/email-templates/otp-code.html) |
 | Cloudflare Pages | The web app, the static privacy and terms pages, the service worker and `version.json` | Browsers, and every build reading `version.json` | [`client/public/`](../client/public) |
-| Cloudflare Worker | Every AI call, billing, both webhooks, the REST API, the MCP server, web push and the hourly monitor | The app, AI agents, Stripe, RevenueCat and its own cron | [`server/src/index.ts`](../server/src/index.ts) |
+| Cloudflare Worker | Every AI call, billing, both webhooks, the REST API, the MCP server, web push and the hourly monitor | The app, AI agents and people's own apps, Stripe, RevenueCat and its own cron | [`server/src/index.ts`](../server/src/index.ts) |
 | Cloudflare D1 | Telemetry, entitlements, trials, MCP token custody, webhook logs, web push subscriptions | The Worker only. There is no public write path | [`server/d1/schema.sql`](../server/d1/schema.sql) |
 | Cloudflare R2 | Keepsake (scrapbook) images | The Worker writes. Anyone holding an image URL can read it | [`server/src/index.ts`](../server/src/index.ts) |
-| Cloudflare KV | The OAuth provider's clients, grants and token hashes, plus the MCP Break-it-down hourly counter | The Worker only | [`server/src/oauth.ts`](../server/src/oauth.ts), [`server/src/mcp.ts`](../server/src/mcp.ts) |
+| Cloudflare KV | The OAuth provider's clients, grants and token hashes | The Worker only | [`server/src/oauth.ts`](../server/src/oauth.ts) |
 | Cloudflare Workers AI | The keepsake image (`flux-1-schnell`) and the fallback scene writer (`llama-3.2-3b-instruct`) | The Worker | [`server/src/scrapbook.ts`](../server/src/scrapbook.ts) |
-| Cloudflare Email Routing | Outbound mail to the support inbox (in-app feedback, monitor alerts, money alerts), and inbound mail for the App Review sign-in code relay | The Worker | [`server/src/feedback.ts`](../server/src/feedback.ts), [`server/src/monitor.ts`](../server/src/monitor.ts), [`server/src/review-otp.ts`](../server/src/review-otp.ts) |
+| Cloudflare Email Routing | Outbound mail to the support inbox (in-app feedback, monitor alerts, money alerts), and inbound mail for the store-review sign-in | The Worker | [`server/src/feedback.ts`](../server/src/feedback.ts), [`server/src/monitor.ts`](../server/src/monitor.ts) |
+| Cloudflare Web Analytics | Counts visits to the website and the web app: page, referring site, country, browser, device and load time. No cookies, totals only | The browser, through a script Cloudflare adds to pages on doubledone.app. Not in the phone apps | Switched on in the Cloudflare dashboard, named in [`client/public/privacy.html`](../client/public/privacy.html) |
 | Anthropic Claude API | Haiku 4.5 for quick shaping, Sonnet 4.6 for planning. No Opus model is called anywhere | The Worker only | `server/src/*.ts` (each route's `*_MODEL` constant) |
 | Stripe | Web subscriptions: Checkout, the Billing Portal, cancellation on account deletion | The web app opens Stripe's hosted pages. The Worker calls the API and receives the webhook | [`server/src/stripe.ts`](../server/src/stripe.ts) |
 | RevenueCat | StoreKit and Play Billing plumbing for the native apps, a webhook into the Worker, and a read-and-cancel API the Worker calls | The native SDK, and the Worker | [`client/src/lib/purchases.ios.ts`](../client/src/lib/purchases.ios.ts), [`client/src/lib/purchases.android.ts`](../client/src/lib/purchases.android.ts), [`server/src/revenuecat.ts`](../server/src/revenuecat.ts) |
 | App Store and Google Play | Distribution, and billing for the native apps | People installing, and EAS builds | [`client/eas.json`](../client/eas.json) |
 | Browser push service | Carries the payloadless daily nudge to a browser that opted in | The Worker sends, the service worker shows a fixed message | [`server/src/webpush.ts`](../server/src/webpush.ts), [`client/public/sw.js`](../client/public/sw.js) |
 | Heartbeat monitor (optional) | A dead-man's switch, pinged every hour when the `HEARTBEAT_URL` secret is set | The Worker's cron | [`server/src/monitor.ts`](../server/src/monitor.ts) |
-| AI agents | MCP clients (claude.ai, Claude Desktop, Claude Code, Cursor, ChatGPT) and REST callers | The Worker, with the person's own token | [`docs/mcp.md`](mcp.md), [`docs/api.md`](api.md) |
+| AI agents and people's own apps | MCP clients (claude.ai, Claude Desktop, Claude Code, Cursor, ChatGPT), and any app that signs in to the REST API | The Worker, with a token the person granted | [`docs/mcp.md`](mcp.md), [`docs/api.md`](api.md) |
 
 ---
 
@@ -173,8 +174,9 @@ flowchart TB
 | `/ours`, `/ours-list` | [`ours.tsx`](../client/src/app/ours.tsx), [`ours-list.tsx`](../client/src/app/ours-list.tsx) | Pairing for the shared list, and the shared list itself |
 | `/chart`, `/settle` | [`chart.tsx`](../client/src/app/chart.tsx), [`settle.tsx`](../client/src/app/settle.tsx) | Chart a course, and the breathing room |
 | `/settings`, `/premium`, `/sign-in` | [`settings.tsx`](../client/src/app/settings.tsx), [`premium.tsx`](../client/src/app/premium.tsx), [`sign-in.tsx`](../client/src/app/sign-in.tsx) | Settings, the paywall and subscription status, and the email-code sign-in |
+| `/note` | [`note.tsx`](../client/src/app/note.tsx) | Write to us, from Settings or Today's offer card. When a month of Premium is on offer for a note, this is where it is given |
 | `/privacy`, `/terms` | [`privacy.tsx`](../client/src/app/privacy.tsx), [`terms.tsx`](../client/src/app/terms.tsx) | The policies in English, twinned by static pages in `client/public/` |
-| `/share-target` | [`share-target.tsx`](../client/src/app/share-target.tsx) | Where the installed web app receives shared text. Nothing is added without a yes |
+| `/share-target` | [`share-target.tsx`](../client/src/app/share-target.tsx) | Kept for an installed web app that still holds the old manifest. The web stopped offering itself as a share target on 1 November 2026, because the shared text travelled in the address. Nothing is added without a yes |
 
 **Languages.** The interface ships in English, German, Spanish, French and Italian ([`i18n.ts`](../client/src/lib/i18n.ts), with one catalogue per language in [`catalogs/`](../client/src/lib/catalogs)). Every catalogue is typed against English, so a missing key fails the typecheck, and at runtime a missing key falls back to English. The language is read once from the device at startup ([`locale.ts`](../client/src/lib/locale.ts)), and there is no in-app picker. AI features are asked to answer in the same language. The `Intl` features Android's Hermes engine lacks (plural rules, relative time) have pure fallbacks. The privacy policy and terms stay in English.
 
@@ -202,7 +204,7 @@ TypeScript only reads the base file of a split, so a name missing from a platfor
 
 ### 2.3 The Worker
 
-One Worker, [`server/src/index.ts`](../server/src/index.ts), serves the custom domain `api.doubledone.app` (the workers.dev address is switched off). It has three handlers: `fetch` for HTTP, `email` for the inbound App Review code relay, and `scheduled` for an hourly cron.
+One Worker, [`server/src/index.ts`](../server/src/index.ts), serves the custom domain `api.doubledone.app` (the workers.dev address is switched off). It has three handlers: `fetch` for HTTP, `email` for the store-review sign-in, and `scheduled` for a cron that ticks every 15 minutes.
 
 ```mermaid
 flowchart LR
@@ -211,15 +213,15 @@ flowchart LR
 
   TRIAGE -->|"AI routes"| AIG["Origin check, AI_LIMITER, 100 KB cap"]
   AIG --> AIR["Shaping, planning, Premium and keepsake routes"]
-  TRIAGE -->|"money routes"| MONEY["checkout, portal, entitlement, trial, close-billing, reconcile"]
+  TRIAGE -->|"money routes"| MONEY["checkout, portal, entitlement, trial, gift eligibility, close-billing, reconcile"]
   TRIAGE -->|"webhooks"| HOOKS["stripe-webhook, rc-webhook"]
   TRIAGE -->|"api v1"| REST["REST API and OpenAPI"]
   TRIAGE -->|"mcp and OAuth"| MCPR["MCP server and OAuth provider"]
   TRIAGE -->|"outcome, event, feedback"| TELR["Telemetry and feedback"]
   TRIAGE -->|"push"| PUSHR["push subscribe and unsubscribe"]
-  TRIAGE -->|"owner"| OWN["admin analytics, review code, health"]
+  TRIAGE -->|"owner"| OWN["admin analytics, health"]
 
-  CRON["Hourly cron"] --> JOBS["Web push nudge, monitor, IP log purge"]
+  CRON["Cron, every 15 minutes"] --> JOBS["Web push nudge every tick, monitor and purges on the hour"]
 
   AIR --> CLAUDE["Anthropic"]
   AIR --> WAI["Workers AI"]
@@ -252,18 +254,18 @@ flowchart LR
 |---|---|---|
 | Shaping AI, Haiku 4.5 | `/clarify`, `/triage` (Sort for me), `/split` (Tidy this into tasks with AI), `/tiny` (Make it tiny), `/combine`, `/energy` (What fits right now?) | No account needed. Guarded by origin, the per-IP `AI_LIMITER` (30 a minute) and a 100 KB body cap |
 | Planning AI, Sonnet 4.6 | `/plan` (Break it down), `/strategise` (Lighten today), `/decompose` | `/decompose` is the older single-call breakdown. No app screen calls the route now, and MCP `break_down` reuses its request builder |
-| Premium AI | `/ocr` (Scan, Haiku vision), `/chart` (Chart a course), `/sequence` (Plan my day), `/lookback-summary` (Reflect on this week), all Sonnet except `/ocr` | Behind `requirePremium` ([`premium.ts`](../server/src/premium.ts)), which fails closed |
+| Premium AI | `/ocr` (Scan, Haiku vision), `/chart` (Chart a course), `/sequence` (Plan my day), `/lookback-summary` (Reflect on this week), all Sonnet except `/ocr` | Behind `requirePremium` ([`premium.ts`](../server/src/premium.ts)), which fails closed. Any `Authorization` header takes the account path. With none, an iPhone that bought Premium without an account proves it with its RevenueCat anonymous id in `X-Purchaser-Token` ([`store-premium.ts`](../server/src/store-premium.ts)) |
 | Keepsakes | `/scrapbook`, `GET /scrapbook-img/:key`, `/scrapbook/purge` | Scene by Haiku with a Workers AI fallback, image by Workers AI, bytes in R2. 20 a day per IP through D1 |
-| Money | `/checkout`, `/portal`, `GET /entitlement`, `/trial/start`, `/account/close-billing`, `/apple/reconcile` | Verified bearer on every one ([`stripe.ts`](../server/src/stripe.ts), [`premium.ts`](../server/src/premium.ts), [`revenuecat-api.ts`](../server/src/revenuecat-api.ts)) |
+| Money | `/checkout`, `/portal`, `GET /entitlement`, `/trial/start`, `GET /gift/eligibility`, `/account/close-billing`, `/apple/reconcile` | Verified bearer on every one ([`stripe.ts`](../server/src/stripe.ts), [`premium.ts`](../server/src/premium.ts), [`feedback-month.ts`](../server/src/feedback-month.ts), [`revenuecat-api.ts`](../server/src/revenuecat-api.ts)) |
 | Webhooks | `/stripe-webhook`, `/rc-webhook` | The signature or shared secret is the authentication |
 | Developer surfaces | `/api/v1/*` (with `/api/v1/docs` and `/api/v1/openapi.json`), `/mcp`, `/mcp/disconnect`, the OAuth endpoints | [`api.ts`](../server/src/api.ts), [`openapi.ts`](../server/src/openapi.ts) (OpenAPI 3.1, version 1.5.0), [`mcp.ts`](../server/src/mcp.ts) (ten tools), [`oauth.ts`](../server/src/oauth.ts) |
 | Telemetry and feedback | `/outcome`, `/event`, `/feedback` | Origin-gated and rate-limited like the AI routes |
 | Web push | `/push/subscribe`, `/push/unsubscribe` | Browser only (origin-gated) |
-| Owner | `GET /admin/analytics` (token-gated), `GET /review-code`, `GET /health` | `/health` reports only whether the Anthropic key is wired |
+| Owner | `GET /admin/analytics` (token-gated), `GET /health` | `/health` reports only whether the Anthropic key is wired |
 
 **Every Claude call** goes to the Messages API as a plain `fetch` (there is no Anthropic SDK in the Worker) and sets `max_tokens`. Every route except Reflect on this week forces one named tool, so the reply is structured JSON of bounded size. Reflect asks for one short paragraph of plain text instead ([`lookbackSummary.ts`](../server/src/lookbackSummary.ts)). The `language` field is accepted only from an allowlist (Italian, Spanish, French, German), so it cannot carry instructions into a prompt ([`lang.ts`](../server/src/lang.ts)).
 
-**The hourly cron** (`scheduled`) runs three isolated jobs: the web push nudge for every subscription whose local hour matches ([`push.ts`](../server/src/push.ts)), the health monitor that emails the owner on spend, error, volume and abuse thresholds plus a daily pulse ([`monitor.ts`](../server/src/monitor.ts)), and a purge of scrapbook IP log rows older than 24 hours.
+**The cron** (`scheduled`) ticks every 15 minutes. Every tick sends the web push nudge to each subscription whose local time is in the first quarter hour of its chosen hour ([`push.ts`](../server/src/push.ts)), so half-hour and 45-minute time zones get it on the hour. The :00 tick alone runs the hourly jobs: the health monitor that emails the owner on spend, error, volume and abuse thresholds plus a daily pulse ([`monitor.ts`](../server/src/monitor.ts)), and the purges. Those delete scrapbook IP rows older than 24 hours, the `break_down` counts of hours already over, the store check's expired answers and counters, the text and replies of AI calls older than 90 days (the row's counts stay), and MCP and app sign-ins older than 31 days.
 
 ### 2.4 Supabase
 
@@ -282,23 +284,26 @@ D1 (`doubledone-telemetry`, binding `DB`) is bound only to the Worker. Its schem
 
 | Table | Holds | Identity |
 |---|---|---|
-| `ai_calls` | One row per AI call: endpoint, model, input, output, tokens, latency, ok, `corr_id` | None. No user id, no IP. Keeps the text the person sent and the reply for 90 days, cleared on the :00 tick (disclosed in the privacy policy), except Scan, Reflect, Plan my day and energy matching, which log counts and settings only, never text |
+| `ai_calls` | One row per AI call: endpoint, model, input, output, tokens, latency, ok, `corr_id` | None. No user id, no IP. Keeps the text the person sent and the reply for 90 days, cleared on the :00 tick (disclosed in the privacy policy), except Scan, Reflect, Plan my day, energy matching and the check on a note to us, which log counts and settings only, never text |
 | `outcomes` | A finished Break-it-down step: `corr_id`, step total, days from offer to finish | None |
-| `app_event_counts` | One counter per day per allowlisted feature name | None |
+| `app_event_counts` | One counter per day per allowlisted feature name, and the Worker's own counters (the store check, the note check, months given) | None |
 | `push_subs` | Web push endpoint and keys, preferred hour, timezone offset | None |
-| `entitlements` | One row per account: premium, status, period end, Stripe customer, `source` (stripe, apple or google), and the RevenueCat ordering guards | Supabase user id |
+| `entitlements` | One row per account: premium, status, period end, Stripe customer, `source` (stripe, apple or google), and the guards that keep a late event or another subscription from overwriting it (`rc_event_ms`, `rc_txn`, `stripe_sub`) | Supabase user id |
 | `trials` | The one card-free 30-day trial per account | Supabase user id |
+| `gifts` | A month of Premium given for a note: when, until when and why. At most one per account in 180 days | Supabase user id |
+| `breakdown_counts` | The hourly count behind the MCP `break_down` cap, deleted once its hour is over | Supabase user id |
+| `store_premium_cache` | The store check's latest answer for an iPhone that bought without an account: a yes for an hour at most, a no for a minute | A scrambled purchase id (HMAC), never the id |
+| `store_premium_counts` | The store check's rate counters, each deleted once its minute, hour or day is over | The same scrambled id, or none for the shared totals |
+| `store_premium_refused` | Purchase ids the store check refuses, because they belong to an account now or were blocked by hand | The same scrambled id |
 | `rc_events` | Every RevenueCat delivery and what was done with it, from a named allowlist of fields | RevenueCat's app user id as sent, and the resolved Supabase user id |
 | `processed_events` | Webhook event ids already applied, for idempotency | None |
 | `mcp_grants` | MCP OAuth custody: the user's Supabase refresh token, AES-GCM encrypted, plus a cached access token. Deleted on Disconnect, on account deletion, and on the :00 tick once the sign-in is 31 days old | User id and email |
 | `scrapbook_log` | One row per keepsake for the per-IP daily cap | IP, deleted after 24 hours |
 | `alerts_sent` | When each alarm kind last fired, for a 6-hour dedup | None |
 
-`review_otp` (the App Review relay) is created by its own code on first use rather than in the schema file.
-
 R2 (`doubledone-scrapbooks`, binding `SCRAPBOOKS`) holds keepsake JPEGs under random UUID keys, served read-only at `/scrapbook-img/:key` with a long immutable cache. There is no listing route.
 
-KV (`OAUTH_KV`) belongs to `@cloudflare/workers-oauth-provider` (registered clients, grants, token hashes and the library's encrypted props), and also holds the per-user hourly counter for MCP `break_down`.
+KV (`OAUTH_KV`) belongs to `@cloudflare/workers-oauth-provider`: registered clients, grants, token hashes and the library's encrypted props. The per-user hourly counter for MCP `break_down` moved from here to D1 on 1 November 2026, because parallel calls could get past a KV read and write.
 
 ---
 
@@ -349,21 +354,23 @@ flowchart LR
 | Routines, rhythms, settings, Hold me to it, reminders, energy picks, day state | Yes | No, never synced | No | None |
 | Keepsakes | The image URL and caption | The same record, when signed in | Image bytes in R2 | The week's finished titles go to Claude Haiku (or Workers AI as a fallback) to write a scene, then the scene to Workers AI for the image |
 | Shared list (Ours) | A cached copy | `shared_tasks`, both members | No | None |
-| Purchases | The store's own entitlement on iOS and Android | No | `entitlements`, `trials`, `rc_events` | Stripe sees the Supabase user id in its metadata, and whatever the buyer enters at Checkout. RevenueCat sees the Supabase user id as its App User ID |
+| Purchases | The store's own entitlement on iOS and Android | No | `entitlements`, `trials`, `gifts`, `rc_events` and the `store_premium_*` tables | Stripe sees the Supabase user id in its metadata, and whatever the buyer enters at Checkout. RevenueCat sees the Supabase user id as its App User ID |
 | Web reminders | The subscription | No | `push_subs`, with no user id | The browser's push service delivers a push with no payload |
-| Feedback | No | No | Emailed to the support inbox with the platform name | Email delivery |
+| Feedback | An unsent draft, until it is sent | No | Emailed to the support inbox with the platform name, not stored. A month given for a note is a `gifts` row | Email delivery. While a month of Premium is on offer and the sender's AI is on, Claude Haiku reads the note once to check it is a real note, with no identity |
 
 ### What reaches the AI, and what never does
 
 - **Every AI call is something the person tapped.** Nothing runs in the background. AI can be switched off entirely in Settings ([`settings.ts`](../client/src/lib/settings.ts), `aiEnabled`), and then every generative feature disappears and the app runs AI-free.
-- **Only the text the feature needs is sent** ([`ai.ts`](../client/src/lib/ai.ts)): a task title and the answers for Break it down, the lines for Sort for me, the day's titles for Lighten today, a goal for Chart a course, a photo for Scan, a finished week's titles for a keepsake or Reflect on this week.
-- **No identity reaches Anthropic.** The Worker builds each request from the body alone. The Premium routes verify the account first, but the user id stays in the Worker.
+- **Only the text the feature needs is sent** ([`ai.ts`](../client/src/lib/ai.ts)): a task title and the answers for Break it down, the lines for Sort for me, the day's titles for Lighten today, a goal for Chart a course, a photo for Scan, a finished week's titles for a keepsake or Reflect on this week. A note to us is read once, by Haiku, while a month of Premium is on offer for it and the sender's AI is on.
+- **No identity reaches Anthropic.** The Worker builds each request from the body alone. The Premium routes check the account, or the iPhone's anonymous purchase id, first, and neither id is sent to Anthropic.
 - **Never sent:** the Where you left off line, email addresses, user ids, and the photo for Scan beyond the single call (the image is never stored, and `ai_calls` logs only its size and the number of titles found).
 - **Speak** (web only) uses the browser's own speech recognition. Chrome routes that through Google's speech service and Safari runs it on the device ([`speech.web.ts`](../client/src/lib/speech.web.ts)). Only recognised text reaches the capture box.
 
 ### Telemetry
 
-- **Feature counts.** [`telemetry.ts`](../client/src/lib/telemetry.ts) writes every `track()` call to the console. Twenty-six allowlisted names also post to `/event`, with props stripped on the device to a handful of safe values, no auth header, and nothing sent from development builds. The Worker folds each into a daily counter in `app_event_counts` and drops any name it does not recognise ([`events.ts`](../server/src/events.ts)).
+- **Feature counts.** [`telemetry.ts`](../client/src/lib/telemetry.ts) writes every `track()` call to the console. Thirty allowlisted names also post to `/event`, with props stripped on the device to a handful of safe values, no auth header, and nothing sent from development builds. The Worker folds each into a daily counter in `app_event_counts` and drops any name it does not recognise ([`events.ts`](../server/src/events.ts)).
+- **Active devices.** Four of those names count opens rather than features: `day.opened`, `week.opened`, `device.new` and `week.six.opened`. Each is counted once per device for its day, its week or ever, with no device id (a lost reply can send one twice) ([`active.ts`](../client/src/lib/active.ts)).
+- **Visits to the website.** Cloudflare Web Analytics is on for doubledone.app: the page, the referring site, the country, the browser and device, and load time, with no cookies and totals only. Cloudflare adds its script at the edge, so it is not in the repo, and the phone apps do not include it.
 - **The completion flywheel.** `/plan` logs the offered breakdown to `ai_calls` with a pseudonymous `corr_id`. When a step from that breakdown is finished, the app posts only the id, the step total and the days elapsed to `/outcome` ([`outcome.ts`](../client/src/lib/outcome.ts)). Joining the two on `corr_id` shows which breakdowns actually get done, without knowing who did them.
 - **Not collected:** session lengths, who ticked a shared item (`shared_tasks` has no "done by" column), task text in alerts or event counts, RevenueCat subscriber attributes or IPs.
 
@@ -373,9 +380,9 @@ flowchart LR
 
 1. `POST /account/close-billing` cancels every chargeable Stripe subscription and turns off a Google Play renewal through RevenueCat. Success is only a 200 whose JSON carries a numeric `cancelled`. Anything else stops the deletion before it starts.
 2. The `delete_account` RPC removes the Supabase user. Tasks, scrapbooks and pair memberships cascade. Words on a shared list stay with the other person, with the author cleared.
-3. Sign out, purge the keepsake images from R2, and wipe the device's local data (display preferences stay).
+3. Sign out, purge the keepsake images from R2 (the ones this device knows and the ones the account's rows name), delete the custody of any AI connector or signed-in app through `POST /mcp/disconnect`, and wipe the device's local data (display preferences stay).
 
-The Worker cannot cancel an Apple subscription, so the app tells the person to cancel it in their Apple account. D1 keeps the billing records (`entitlements`, `rc_events`, `processed_events`), which the privacy policy discloses. Two other account-keyed D1 rows are not removed by deletion today: the `trials` row, and the `mcp_grants` custody row (email address and encrypted refresh token) of any AI connector that was never disconnected. Custody rows are deleted only by `POST /mcp/disconnect`, or when a newer sign-in supersedes a connection ([`mcp-grants.ts`](../server/src/mcp-grants.ts)).
+The Worker cannot cancel an Apple subscription, so the app tells the person to cancel it in their Apple account. D1 keeps the billing records (`entitlements`, `rc_events`, `processed_events`), which the privacy policy discloses, and the account's `trials` and `gifts` rows. The `mcp_grants` custody (email address and encrypted refresh token) goes in step 3. That call is best effort, so the :00 tick is the backstop: it deletes any custody row 31 days after its sign-in ([`mcp-grants.ts`](../server/src/mcp-grants.ts)).
 
 ---
 
@@ -490,7 +497,7 @@ sequenceDiagram
   W->>D1: outcomes row, no identity and no text
 ```
 
-The planning features share the same propose-then-accept shape: Lighten today, Plan my day, Chart a course and What fits right now all suggest, and the person decides what lands. Sort for me is the one exception: tapping it is the opt-in, so it places the sorted lines directly (later ones to tomorrow, anything it drops onto Today) and says what it did. With AI switched off, Break it down offers manual steps instead. Over MCP, the `break_down` tool is propose-only too: it returns steps and adds nothing until the person agrees to `add_task` them.
+The planning features share the same propose-then-accept shape: Lighten today, Plan my day, Chart a course and What fits right now all suggest, and the person decides what lands. Sort for me is the one exception: tapping it is the opt-in, so it places the sorted lines directly (later ones to tomorrow, anything it drops onto Today) and says what it did. With AI switched off, Break it down offers manual steps instead. Over MCP, the `break_down` tool is propose-only too: it returns steps and adds nothing. Once the person says yes, the agent calls `add_steps`, which writes them as linked steps, as the app does.
 
 ### 4.4 A purchase and its entitlement, on each storefront
 
@@ -522,6 +529,8 @@ sequenceDiagram
   S->>W: POST /stripe-webhook, signed
   W->>W: Check the signature, 300 second tolerance
   W->>D1: Skip if already in processed_events
+  W->>S: Read the subscription as it stands now
+  S-->>W: Its live status
   W->>D1: writeEntitlement, source stripe
   S-->>App: Back to /premium?status=success
   App->>W: GET /entitlement
@@ -567,6 +576,7 @@ sequenceDiagram
 The details that keep money correct:
 
 - **Double-charge guards on both sides.** The paywall re-reads the entitlement immediately before any charge, and a failed read refuses rather than reads as free (`buyCheck` in [`iap.ts`](../client/src/lib/iap.ts)). The Worker's `/checkout` refuses a second subscription while one is live or in dunning, on any store, and answers 503 rather than guess when D1 cannot be read.
+- **The Stripe webhook writes what Stripe says now, not what the event said.** A subscription change, and the subscription behind a finished checkout, is read live from Stripe before it is written, so a late or retried event cannot undo a newer one. An ending is written from the event itself. If Stripe cannot be read, the webhook answers 500 so Stripe retries, and emails the owner at most every 6 hours ([`stripe.ts`](../server/src/stripe.ts), [`operations.md`](operations.md)).
 - **The webhook mapping** ([`revenuecat.ts`](../server/src/revenuecat.ts)). A cancellation turns auto-renew off and keeps premium to the end of the period. A billing issue keeps premium on as `past_due`. Only an expiry that has actually passed revokes. `writeEntitlement` ([`entitlements.ts`](../server/src/entitlements.ts)) refuses an event older than the last one applied, a non-sale about a different subscription than the live one, and, while premium is on, any other store's write that is not an active renewing sale.
 - **Sandbox, TestFlight and Play test purchases** are logged and never applied, except for a short named allowlist of review and tester accounts.
 - **What the person sees** comes from the server entitlement merged with the device's own store entitlement ([`premium-provider.tsx`](../client/src/lib/premium-provider.tsx)). The device side can only add premium, which covers the moments before a webhook lands and the anonymous iOS buyer.
@@ -575,16 +585,24 @@ The details that keep money correct:
 
 ```mermaid
 flowchart LR
-  REQ["Premium AI request with a bearer"] --> VER{"JWT verified?"}
-  VER -->|"no"| R401["401"]
+  REQ["Premium AI request"] --> AUTH{"Authorization header?"}
+  AUTH -->|"yes"| VER{"JWT verified?"}
+  AUTH -->|"no"| ID{"Anonymous iPhone purchase id?"}
+  ID -->|"no"| R401["401"]
+  ID -->|"yes"| STORE{"Store check"}
+  STORE -->|"Premium"| PASS["Call Claude"]
+  STORE -->|"not Premium, or refused"| R403["403"]
+  STORE -->|"over 60 requests an hour"| R429["429"]
+  STORE -->|"cannot decide"| R503["503, fails closed"]
+  VER -->|"no"| R401
   VER -->|"yes"| COMP{"Comp account?"}
-  COMP -->|"yes"| PASS["Call Claude"]
+  COMP -->|"yes"| PASS
   COMP -->|"no"| ENT{"Entitlement premium?"}
-  ENT -->|"D1 unreadable"| R503["503, fails closed"]
+  ENT -->|"D1 unreadable"| R503
   ENT -->|"yes"| PASS
-  ENT -->|"no"| TRIAL{"Active trial?"}
+  ENT -->|"no"| TRIAL{"Active trial, or a month given for a note?"}
   TRIAL -->|"yes"| PASS
-  TRIAL -->|"no"| R403["403"]
+  TRIAL -->|"no"| R403
 ```
 
 ### 4.5 An AI agent connecting over MCP OAuth
@@ -642,7 +660,7 @@ The design choices in that flow. The first three were each learned from a real f
 
 Developer clients (Claude Code, Claude Desktop, Cursor) can instead paste a token copied from Settings. That path sends the person's own Supabase access token as the bearer, which lasts about an hour, and is verified the same way before any tool runs.
 
-The ten tools are `add_task`, `list_today`, `list_upcoming`, `complete_task`, `update_task`, `delete_task`, `break_down`, `add_steps` (writes the steps the user agreed, linked, as the app's Break it down does), and `search` and `fetch` (the OpenAI Deep Research connector contract). The REST API ([`api.ts`](../server/src/api.ts)) offers the same task operations without AI, linked steps included. Ticking the last step on either surface finishes the big task only when that is certain, and leaves every other case to the app's own repair ([`steps.ts`](../server/src/steps.ts), tested against the same cases as the app's rules). Both surfaces build repeating tasks through one shared cadence engine (`buildRecurrence` in [`cadence.ts`](../server/src/cadence.ts)), which ports the app's own recurrence rules, so a repeat made by an agent or by the API has the same shape as one made in the app. The shared list itself (`shared_tasks`) is not exposed to either surface.
+The ten tools are `add_task`, `list_today`, `list_upcoming`, `complete_task`, `update_task`, `delete_task`, `break_down`, `add_steps` (writes the steps the user agreed, linked, as the app's Break it down does), and `search` and `fetch` (the OpenAI Deep Research connector contract). The REST API ([`api.ts`](../server/src/api.ts)) offers the same task operations without AI, linked steps included. Since 27 December 2026 it takes the same OAuth sign-in as the MCP server, so anybody's own app can stay signed in for 30 days ([`docs/api.md`](api.md#sign-your-app-in)). A token copied from Settings still works for about an hour. Ticking the last step on either surface finishes the big task only when that is certain, and leaves every other case to the app's own repair ([`steps.ts`](../server/src/steps.ts), tested against the same cases as the app's rules). Both surfaces build repeating tasks through one shared cadence engine (`buildRecurrence` in [`cadence.ts`](../server/src/cadence.ts)), which ports the app's own recurrence rules, so a repeat made by an agent or by the API has the same shape as one made in the app. The shared list itself (`shared_tasks`) is not exposed to either surface.
 
 ---
 
@@ -663,19 +681,19 @@ flowchart LR
   SUBMIT --> REVIEW["TestFlight, then App Review"]
   REVIEW --> ASTORE["App Store"]
   EAS --> AAB["App bundle uploaded in Play Console"]
-  AAB --> TRACK["Closed testing, then Production"]
+  AAB --> TRACK["Internal testing, then Production"]
   TRACK --> GPLAY["Google Play"]
   SQL["Supabase SQL files, applied by hand"] --> CHECK["check-migrations.py"]
   D1SQL["D1 schema file"] --> D1RUN["wrangler d1 execute"]
 ```
 
 - **Local gate.** The repo is an npm-workspaces monorepo (`client` and `server`). `npm run setup` points git at [`.githooks/`](../.githooks). The pre-commit Inspector runs lint (when JavaScript or TypeScript is staged), the typecheck for both workspaces, the test suites, a regex secret scan of the added lines, and `gitleaks protect --staged` when gitleaks is installed. A `commit-msg` hook reminds (without blocking) that a `feat` or breaking commit should update [`decision-log.md`](../decision-log.md).
-- **CI** ([`ci.yml`](../.github/workflows/ci.yml)) runs on pushes and pull requests to `main`: lint, typecheck and `test:coverage` with coverage floors (client logic 90 percent lines, functions and statements, 85 percent branches), a full-history gitleaks scan, and a web export that checks the injected meta and the stamped version file.
+- **CI** ([`ci.yml`](../.github/workflows/ci.yml)) runs on pushes and pull requests to `main`: lint, typecheck and `test:coverage` with coverage floors (client logic 90 percent lines, functions and statements, 85 percent branches), a full-history gitleaks scan, a check of both stores' listing copy ([`check-listings.mjs`](../scripts/check-listings.mjs)), and a web export that checks the injected meta, runs the landing page's boot script and checks the stamped version file.
 - **Web.** Every push to `main` deploys ([`deploy-web.yml`](../.github/workflows/deploy-web.yml)): `expo export -p web`, then `inject-web-meta.mjs`, then `stamp-version.mjs`, then `wrangler pages deploy` to the `doubledone` Pages project. The public `EXPO_PUBLIC_*` values come from repository variables, and the only secret is a Pages-scoped Cloudflare API token. The deploy does not wait for CI, so the local Inspector is the real gate before a push. In-progress paid work lives on a `premium` branch that deploys nothing.
 - **Worker.** Deployed by hand with `npx wrangler deploy` from `server/`. Worker secrets are set with `npx wrangler secret put` and never live in the repo. A new route ships to the Worker before any client that calls it, and is checked by expecting a 401 without a token (see the catch-all in section 2.3).
-- **Native.** [`client/eas.json`](../client/eas.json) keeps the build numbers on EAS (`appVersionSource: remote`, `autoIncrement` on production), while [`client/app.json`](../client/app.json) holds the marketing version (1.8.0). iOS builds go through `eas submit` to App Store Connect, then TestFlight and App Review. Android app bundles are uploaded in the Play Console, released to closed testing first and then Production. Builds run only when the owner asks, because each one spends the EAS build quota. Store release notes live in [`docs/release-notes/`](release-notes).
+- **Native.** [`client/eas.json`](../client/eas.json) keeps the build numbers on EAS (`appVersionSource: remote`, `autoIncrement` on production), while [`client/app.json`](../client/app.json) holds the marketing version. iOS builds go through `eas submit` to App Store Connect, then TestFlight and App Review. Android app bundles are uploaded in the Play Console, released to Internal testing first and then Production. The Android build compiles `expo-notifications` from source (`buildFromSource` in [`client/package.json`](../client/package.json)), because the prebuilt module would ignore the patch in [`patches/`](../patches). Builds run only when the owner asks, because each one spends the EAS build quota. Store release notes live in [`docs/release-notes/`](release-notes).
 - **Data stores.** Supabase migrations are pasted into the SQL editor and verified with [`check-migrations.py`](../scripts/check-migrations.py). The D1 schema is idempotent and applied with `wrangler d1 execute`.
-- **Tests.** About 1,900 automated tests across 102 files (vitest, pure logic, the AI request shape asserted on the pure request builders, with no live model calls), plus a 477-case manual end-to-end suite generated from [`scripts/gen-test-suite.py`](../scripts/gen-test-suite.py) into [`docs/qa/`](qa). See [`docs/testing.md`](testing.md).
+- **Tests.** About 3,650 automated tests across 151 files (vitest, pure logic, the AI request shape asserted on the pure request builders, with no live model calls), plus a 670-case manual end-to-end suite generated from [`scripts/gen-test-suite.py`](../scripts/gen-test-suite.py) into [`docs/qa/`](qa). See [`docs/testing.md`](testing.md).
 
 ### The update nudge, through `version.json`
 
@@ -693,7 +711,7 @@ The Worker plays no part in the update check. A static file deployed by the same
 
 | Concern | Control | Code |
 |---|---|---|
-| Who is asking | Every money route, every Premium AI route, the REST API, every MCP tool call, the OAuth consent step and the disconnect switch verify the Supabase JWT cryptographically: signature against the project's JWKS, algorithms pinned to ES256 and RS256, issuer checked, `sub` required, expiry enforced. Any failure returns null and the caller refuses. Decode-only helpers exist only to read a claim after verification or to time a cache | [`verify.ts`](../server/src/verify.ts) |
+| Who is asking | Every money route, every Premium AI route that carries a token, the REST API, every MCP tool call, the OAuth consent step and the disconnect switch verify the Supabase JWT cryptographically: signature against the project's JWKS, algorithms pinned to ES256 and RS256, issuer checked, `sub` required, expiry enforced. Any failure returns null and the caller refuses. Decode-only helpers exist only to read a claim after verification or to time a cache. A Premium AI route called with no `Authorization` header checks an anonymous iPhone purchase instead ([`store-premium.ts`](../server/src/store-premium.ts)) | [`verify.ts`](../server/src/verify.ts) |
 | What they may touch | RLS on every Supabase table. Personal rows are `auth.uid() = user_id`. Shared rows are visible to pair members only, and pairing runs through security-definer RPCs with an empty `search_path`, granted to signed-in users only. The REST API and MCP server reach Supabase with the person's own token, so RLS applies to agents exactly as it does to the app | [`supabase/schema.sql`](../supabase/schema.sql), [`supabase/ours.sql`](../supabase/ours.sql), [`api.ts`](../server/src/api.ts), [`mcp.ts`](../server/src/mcp.ts) |
 | No elevated key | No Supabase service-role key is used anywhere, in the client or the Worker | [`supabase.ts`](../client/src/lib/supabase.ts) |
 | Secrets | Held only as Worker secrets, by name: `ANTHROPIC_API_KEY`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `RC_WEBHOOK_AUTH`, `RC_WEBHOOK_HMAC`, `RC_SECRET_KEY`, `MCP_GRANT_KEY`, `VAPID_PRIVATE_KEY`, `ANALYTICS_TOKEN`, `COMP_EMAILS` and others. The client carries only public values: the Supabase URL and publishable key, RevenueCat's public SDK keys and the VAPID public key | [`server/src/index.ts`](../server/src/index.ts), [`server/src/revenuecat.ts`](../server/src/revenuecat.ts) |
@@ -701,7 +719,7 @@ The Worker plays no part in the update check. A static file deployed by the same
 | Money | Fail closed throughout: an unreadable entitlement refuses a charge and refuses paid compute. Deletion cancels billing before anything is deleted. Nothing in the Worker ever calls RevenueCat's refunding revoke | [`stripe.ts`](../server/src/stripe.ts), [`premium.ts`](../server/src/premium.ts), [`rc-v1.ts`](../server/src/rc-v1.ts) |
 | Webhooks | Stripe: HMAC-SHA256 signature with a 300 second tolerance. RevenueCat: a constant-time shared-secret header, plus an HMAC signature when `RC_WEBHOOK_HMAC` is set. Both are idempotent through `processed_events`. Sandbox deliveries are logged and not applied, apart from a short named allowlist of review and tester accounts | [`stripe.ts`](../server/src/stripe.ts), [`revenuecat.ts`](../server/src/revenuecat.ts) |
 | Agents | OAuth 2.1 with S256 PKCE required and no implicit flow. The Supabase refresh token is held AES-GCM encrypted in D1, never in KV or plaintext. A refresh Supabase clearly rejects (401, 403 or 404, or a 400 that names the session as over) revokes the grant, while a network blip never does. The person can cut every connector and signed-in app off at once from Settings | [`oauth.ts`](../server/src/oauth.ts), [`mcp-grants.ts`](../server/src/mcp-grants.ts) |
-| Owner surfaces | `/admin/analytics` needs the `ANALYTICS_TOKEN` and shows aggregates only. `/review-code` shows the latest sign-in code for two App Review accounts, fed by inbound mail, and is live only while its Email Routing rule exists | [`analytics.ts`](../server/src/analytics.ts), [`review-otp.ts`](../server/src/review-otp.ts) |
+| Owner surfaces | `/admin/analytics` needs the `ANALYTICS_TOKEN` and shows aggregates only | [`analytics.ts`](../server/src/analytics.ts) |
 | Transport | HTTPS everywhere, HSTS on the web origin for a year including subdomains | [`client/public/_headers`](../client/public/_headers) |
 | The repository | Public from the first push. Secret scanning on every commit and over full history in CI. `.env` files are ignored, and [`.env.example`](../.env.example) documents the client keys | [`SECURITY.md`](../SECURITY.md) |
 
@@ -710,7 +728,7 @@ The Worker plays no part in the update check. A static file deployed by the same
 - **The pasted MCP token is a real Supabase access token.** For about an hour, whoever holds it can call Supabase directly as that person, under RLS. OAuth connectors never see a Supabase token, which is why OAuth is the recommended path.
 - **A JWKS outage looks like a bad token.** The verifier returns null for every failure, including a timeout fetching the keys, so a blip shows as a wave of 401s. The OAuth MCP path answers a calm "try again" instead of dropping a live grant. A verifier that tells "rejected" from "unavailable" is parked in the [build plan](../BUILD-PLAN.md) backlog.
 - **Free allowances are counted on the device.** The monthly free keepsake and the 15 free energy picks are metered locally. The server's guards on those routes are the per-IP limits, not the allowance.
-- **Keepsake images are public by URL.** The keys are random UUIDs and nothing lists them, but anyone given a URL can open it. `POST /scrapbook/purge`, which account deletion uses, takes no token either, so anyone holding a key could also delete that image.
+- **Keepsake images are public by URL.** The keys are random UUIDs and nothing lists them, but anyone given a URL can open it.
 - **The web origin sends no Content Security Policy** today, only HSTS.
 
 ---
@@ -724,7 +742,7 @@ Each row names the decision-log entry that records what was decided, what was de
 | Local-first and anonymous-first, with Supabase sync as an opt-in | The app must work the moment it opens, with no account wall, and privacy by architecture beats privacy by promise | Two sources of truth to reconcile, and a merge that has to be right | 2026-06-17, Project founded ("Stack decision"), and 2026-06-18, Cloud sync, part 1 |
 | Last write wins by `updatedAt`, with tombstones, unioned completions and client-owned stamps | Simple, testable and offline-friendly for one person's list | Clock skew between writers. Answered with monotonic stamps and a server clock correction | 2026-06-18, Cloud sync, part 2. 2026-07-07, Sync: monotonic updatedAt. 2026-08-09, One clock, and why it corrects rather than replaces |
 | One Cloudflare Worker as the only caller of Claude, instead of a Render service | The domain and web host were already on Cloudflare, the key stays a Worker secret, and edge latency suits short calls | Long-running work would need a different home | 2026-06-18, AI backend: Cloudflare Worker, not Render |
-| Telemetry in D1, bound to the Worker, pseudonymous by design | The earlier Supabase table could be written by anyone holding the public key. D1 has no public write path | A second database to run. The old Supabase table is still described in `supabase/schema.sql` and no longer written | 2026-06-20, The moat's telemetry store moved to Cloudflare D1 |
+| Telemetry in D1, bound to the Worker, pseudonymous by design | The earlier Supabase table could be written by anyone holding the public key. D1 has no public write path | A second database to run. The old Supabase table was dropped on 3 November 2026, with the text it held | 2026-06-20, The moat's telemetry store moved to Cloudflare D1 |
 | AI proposes and the person accepts, including over MCP | Never adding work someone did not agree to is the product's spine, and guilt mechanics are fatal for this audience | An extra review step on every planning feature | 2026-06-18, F (Strategise) part 2. 2026-07-07, MCP tools expansion |
 | Stripe stays the source of truth on the web, RevenueCat is store plumbing only, and every storefront writes one D1 entitlement row | One answer to "is this person premium", whichever store they paid | Cross-store guards and an anonymous-purchase reconcile to maintain | 2026-07-18, Apple IAP shipped. 2026-09-30, Path A slice 1 |
 | Android sells only through Google Play, with the Path C "sell nothing" build kept one line away | Play's payments and subscriptions policies. Prices come only from the store's own string | Three compile-time storefront switches, and copy that differs by platform | 2026-09-27, Path C. 2026-10-01, Path A slice 3 |
@@ -733,6 +751,12 @@ Each row names the decision-log entry that records what was decided, what was de
 | The update check reads a static `version.json`, not a Worker route | Deployed by the same push as the web, so it cannot go stale | Store versions are still bumped by hand | 2026-08-09, Who calls the sweep, and why the update check does not need a Worker |
 | Feature telemetry as daily counters, from a closed allowlist | Enough to see whether a feature is used, without storing a row per event or anything that identifies a person | No per-session or per-person analysis, by design | 2026-10-04, the telemetry review, built |
 | Deleting an account stops billing first | A deleted account that keeps charging is the worst outcome | Deletion can be refused when billing cannot be reached | 2026-09-27, deleting an account stops Stripe billing first |
+| A Stripe change is read live before it is written | A late or retried event could switch a payer to free, or to a failed card | One Stripe read per event, and a 500 while Stripe cannot be read, so the delivery comes back | 2026-11-01, a late or retried Stripe event can no longer switch a payer to free
+| An agent works on the person's own day | The server worked on the UTC day, which is still yesterday through a Melbourne morning | One account field, the device's time zone, kept only for people who connect an assistant or an app | 2026-11-02, an agent's "today" is the user's own day
+| An iPhone that bought without an account proves it with its purchase id | Apple does not let an app require an account before a purchase, and the four features the server checks refused those buyers | A store check with its own proof rules, cache and rate caps, and an id that must never reach a log | 2026-11-03, Premium without an account
+| `expo-notifications` is built from source on Android | The prebuilt module silently ignored the repo's patch, so two features had never shipped | The patch has to be carried across every upgrade | 2026-11-12, Today in your notifications counts only what it saw
+| Active devices are counted with no device id | Nothing said whether people came back, and an id per device would break the privacy promise | Totals only, so no one can be followed and some questions stay unanswered | 2026-11-27, active devices, counted with no device id
+| The task API takes the connectors' own sign-in | A copied token lasts about an hour, which no app of your own can live with | A consent page that must show where the code goes, a cap per account, and stored sign-ins deleted after 31 days | 2026-12-27, anybody's own app can sign in to the task API |
 | The web deploys on every push to `main` | `doubledone.app` always matches `main`, with no manual step | The deploy does not wait for CI, so the local Inspector carries the gate | 2026-06-18, Web auto-deploys on every push |
 
 ---

@@ -22,10 +22,7 @@
 ## Phase 1: no build needed
 
 ### 1. Check the reviewer sign-in
-- [ ] In the app (doubledone.app is fine), open **Sync and sharing**, enter `appreview@doubledone.app` and tap **Email me a code**. If you're already on the code screen, tap **Resend code**. The earlier `010601` was never a real code.
-- [ ] After about 30 seconds, refresh **https://api.doubledone.app/review-code**. It should show a code "sent 0 minutes ago".
-- [ ] Type it in. You should be signed in with Premium already on.
-- If no code ever arrives: in Cloudflare, go to **doubledone.app > Email > Email Routing > Routing rules** and make sure `appreview@doubledone.app` goes to **Send to a Worker: doubledone-ai**.
+- [ ] Follow the steps in the private run sheet. You should be signed in with Premium already on.
 
 ### 2. Store listings
 **Grow users > Store presence > Store listings.** Paste each language below over what's there. Afterwards, read it once: no price, no Premium section, no "Stripe", no "not Google Play".
@@ -322,18 +319,8 @@ La privacy, in parole semplici, su doubledone.app/privacy.
 **Monitor and improve > App content > Sign in details > Manage.** Google renamed App access in 2026.
 - [ ] Choose **All or some functionality in my app is restricted**.
 - [ ] Name: `Review account (passwordless)`
-- [ ] Username: `appreview@doubledone.app`. Password: `Not needed: one-time code, see instructions` (the field will not stay blank).
-- [ ] Paste into **Any other information required to access your app** (Play caps it at 500 characters, this is 435):
-
-```
-Passwordless sign-in (email + one-time code):
-1. On Today, tap "Sync and sharing".
-2. Enter appreview@doubledone.app and tap "Email me a code".
-3. In any browser, open https://api.doubledone.app/review-code for the latest 6-digit code.
-4. Type it into the app.
-Codes last an hour. If none shows, tap send again in the app and refresh the page.
-This account has Premium, so every feature is open. Premium is not sold in the Android app.
-```
+- [ ] The user name, the password field and the note are in the private run sheet.
+- [ ] Paste the note into **Any other information required to access your app** (Play caps it at 500 characters).
 
 ### 5. Data safety
 **Monitor and improve > App content > Data safety**
@@ -358,7 +345,7 @@ This account has Premium, so every feature is open. Premium is not sold in the A
 - [ ] **Test and release > App bundle explorer:** note every track holding the old 1.5.0 or the rejected 1.5.1 bundle (production, plus any internal, closed or open testing).
 
 ### 9. On each of those tracks
-- [ ] **Download the build:** https://expo.dev/artifacts/eas/oLyEXvZf2NXOXj0hRH-2hH9BBWGqn2i-EDhkh3hyDfs.aab
+- [ ] **Download the build:** the versionCode 31 `.aab`, from its page on expo.dev.
 - [ ] Open the track (**Test and release > Production**, or **Testing >** Internal / Closed / Open), then **Create new release**. Discard any draft sitting there first.
 - [ ] **Upload** the downloaded `.aab` (versionCode 31).
 - [ ] Check that **both old bundles are under "Not included"**. If an old one stays active, the whole resubmission fails.
@@ -435,4 +422,4 @@ Prova Silenziosa, l'aspetto senza bordi, nelle Impostazioni.
 - [ ] Quick native check: tap + then the box (When and Add sit above the keyboard); add a few tasks; turn on VoiceOver and open the panel (focus lands on "Add to Today").
 - [ ] In App Store Connect, **1.6.0 > Previews and Screenshots**: replace every old shot, in this order, for **iPhone 6.9"** (`docs/appstore/`), **iPhone 6.5"** (`docs/appstore/6.5-inch/`) and **iPad 13"** (`docs/appstore/ipad-13/`): `today-light`, `capture`, `lookback-light`, `held-card`, `settle-light`, `ours-room`, `ours-when`, `today-dark`, `settings-light`, `welcome`. (Settings may show Premium here, because the iPhone app does sell it.)
 - [ ] In App Store Connect: **1.6.0 > add build 33 > What's New** (from `docs/release-notes/1.6.0.md`) > **Submit for Review**.
-- [ ] In the review notes, tell Apple to **test the purchase signed out**. The `appreview@` account is comped, so signed in it never sees the paywall.
+- [ ] In the review notes, tell Apple to **test the purchase signed out**. The review account is comped, so signed in it never sees the paywall.

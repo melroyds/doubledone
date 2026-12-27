@@ -133,7 +133,7 @@ const REPEAT_SCHEMA = {
       minimum: 1,
       maximum: 31,
       description:
-        'For monthly: the day of the month, 1-31. Optional; defaults to the day the task is created on. A month with no such day uses its last day (the 31st is the 28th in February), so a monthly task is never skipped.',
+        'For monthly: the day of the month, 1-31. Optional; defaults to the day of the month of `start`, or of today when there is no start. A month with no such day uses its last day (the 31st is the 28th in February), so a monthly task is never skipped.',
     },
     start: { type: 'string', description: "Optional 'YYYY-MM-DD' the repeat begins; defaults to today." },
   },
@@ -233,7 +233,7 @@ export const TOOLS = [
   {
     name: 'delete_task',
     description:
-      "Remove one of the user's tasks. It is tombstoned (recoverable), never hard-deleted. A task waiting on its steps (one broken down with add_steps) is not removed on its own: remove ALL its steps first, done ones too (the refusal names them when some are done, since lists show open tasks only), and the app brings it back to the list.",
+      "Remove one of the user's tasks. No tool or screen brings it back, and a repeating task goes completely, not just for today, so remove only what the user asked you to. A task waiting on its steps (one broken down with add_steps) is not removed on its own: remove ALL its steps first, done ones too (the refusal names them when some are done, since lists show open tasks only), and the app brings it back to the list.",
     inputSchema: {
       type: 'object',
       properties: { id: { type: 'string', description: 'The task id to remove.' } },

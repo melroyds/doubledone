@@ -1,6 +1,6 @@
 # Tier 2 store batch: the build plan (version 1.9.0)
 
-Repo root: `C:\Users\molte\Dropbox\Claude Output\Product Manager Portfolio\DoubleDone`. All paths below are relative to it. I changed nothing. I spot-checked the load-bearing claims in the four scout reports against the repo: `accessibilityActions` appears nowhere in `client/src`, the pill's `hidden={selectMode || isClosed}` is at `today.tsx:3558`, `handoffFineNoAi` at `en.ts:1288` says "nothing leaves your device", `featureThemes` says "Seven", app.json is 1.8.0 with `supportsTablet: false`, and `check-listings.mjs` reads Play docs only and is not in CI.
+All paths below are relative to the repo root. I changed nothing. I spot-checked the load-bearing claims in the four scout reports against the repo: `accessibilityActions` appears nowhere in `client/src`, the pill's `hidden={selectMode || isClosed}` is at `today.tsx:3558`, `handoffFineNoAi` at `en.ts:1288` says "nothing leaves your device", `featureThemes` says "Seven", app.json is 1.8.0 with `supportsTablet: false`, and `check-listings.mjs` reads Play docs only and is not in CI.
 
 ## Verdict
 - **One version, 1.9.0.** It means one iOS build and one Android AAB, and the web updates on push. It also carries the R11 sync fix from `mcp-steps`, which has not reached the phones yet.
@@ -222,7 +222,7 @@ Repo root: `C:\Users\molte\Dropbox\Claude Output\Product Manager Portfolio\Doubl
     - Run `npx --yes eas-cli whoami` first.
     - Android: `npx --yes eas-cli build -p android --profile production --non-interactive` from `client/`.
     - iOS: `npx --yes eas-cli build -p ios --profile production` from `client/`.
-    - Check whether App Store Connect API key `2J9KWDVNJ7` was replaced. If not, the iOS build needs his interactive Apple sign-in.
+    - Check whether the App Store Connect API key was replaced. If not, the iOS build needs his interactive Apple sign-in.
 13. **Device QA:**
     - Android: the AAB goes to **Internal testing** first. It is the only track that lifts the review quota. Install from Play, never sideload.
     - iOS: TestFlight. Apple never shows the review card there.

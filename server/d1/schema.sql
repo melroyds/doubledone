@@ -33,7 +33,7 @@ create table if not exists ai_calls (
 create table if not exists outcomes (
   id integer primary key autoincrement,
   corr_id text not null,           -- the decomposition's pseudonymous id (joins ai_calls.corr_id)
-  steps_total integer,             -- how many steps the decomposition had (the denominator)
+  steps_total integer,             -- how many steps the person kept when they added them (the denominator)
   days_elapsed integer,            -- whole days from the decomposition being offered to this step finishing
   created_at text not null default (datetime('now'))
 );
@@ -254,8 +254,8 @@ create index if not exists mcp_grants_user on mcp_grants (user_id);
 --
 -- A NAMED ALLOWLIST of columns, never a payload dump. No country, no `subscriber_attributes` (which
 -- can carry $email / $displayName), no IP, no raw body. Same pseudonymous posture as the rest of
--- this database. Also self-creating at the call site (the scrapbook_log lesson: 14 generations once
--- vanished because the table postdated the code), so deploy order never matters. Apply once
+-- this database. Also self-creating at the call site (the scrapbook_log lesson: a run of generations
+-- once vanished because the table postdated the code), so deploy order never matters. Apply once
 -- (idempotent):
 --   npm exec -w server -- wrangler d1 execute doubledone-telemetry --remote --file d1/schema.sql
 create table if not exists rc_events (

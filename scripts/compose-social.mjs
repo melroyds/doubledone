@@ -14,14 +14,14 @@
 // sitting straight fills its own box. 0.58 means tilted, skewed, or both, and it was the signal
 // that got misread as "the illustration has a warm sheen" on the first pass.
 //
-//   node scripts/compose-social.mjs
-//   TABLE=... SHOT=... OUT=... node scripts/compose-social.mjs
+//   TABLE=<picture> [SHOT=...] [OUT=...] node scripts/compose-social.mjs
 //
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
 
-const TABLE = process.env.TABLE ?? 'C:/Users/molte/Downloads/DoubleDone kitchen table 1200x1500 final.png';
+const TABLE = process.env.TABLE;
+if (!TABLE) throw new Error('Set TABLE to the kitchen table picture (1200x1500).');
 // The App Store JPEG, not docs/screenshots/: 1320x2868 rather than 780x1688, so there is resolution
 // to spare once it is scaled into a phone a quarter of the frame wide and then warped.
 const SHOT = process.env.SHOT ?? path.join(process.cwd(), 'docs', 'appstore', 'ours-room.jpeg');

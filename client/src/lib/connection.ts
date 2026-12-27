@@ -25,7 +25,7 @@ export function aiErrorLine(fallback: string, offline: boolean = isOffline()): s
 /**
  * Why a Premium AI call (Scan, Chart a course, Plan my day, Reflect on this week) came back without an answer. Each
  * screen used to show one line for every miss, and Chart's said "Try rephrasing the goal?" when the server had
- * refused the request before any AI saw it (2026-11-03, a paying friend's iPhone without an account). Now:
+ * refused the request before any AI saw it (2026-11-03, an iPhone that had bought Premium without an account). Now:
  *  - 'not_confirmed': no proof the server accepts reached it, or it could not verify the one it got (a 401), or the
  *    app had no credential to send at all. Nothing went to the AI.
  *  - 'not_active': the server checked, and Premium is not active for this account or purchase (a 403). Nothing went

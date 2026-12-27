@@ -5,15 +5,19 @@ panel (81 findings, 62 confirmed, 88 agents); the argument is kept verbatim in
 [`shared-lists-review.md`](shared-lists-review.md), this is the decision. Melroy's naming
 decision from the same evening is folded in.*
 
-> **Status, 5 October 2026: built and live.** Ours shipped in 1.3.0 (August 2026) and is open to
+> **Status, 27 December 2026: built and live.** Ours shipped in 1.3.0 (August 2026) and is open to
 > every signed-in user. This page is kept as the design record. The schema as built is
 > [`supabase/ours.sql`](../supabase/ours.sql) and the files beside it, and it differs from the
-> text below in three places. Your copy of a shared row links back through one column,
+> text below in these places. Your copy of a shared row links back through one column,
 > `tasks.shared_ref` (`pairId/sharedTaskId`, [`supabase/tasks-shared-ref.sql`](../supabase/tasks-shared-ref.sql)).
 > `ours.sql` still adds `shared_id` and `shared_pair_id`, but nothing writes them. A repeat's ticks
 > live in `shared_tasks.completions`, a per-date record of ticks and un-ticks, not a
-> `completed_dates` set. And a shared row can now carry a day (`due`,
-> [`supabase/ours-due.sql`](../supabase/ours-due.sql)).
+> `completed_dates` set. A shared row can now carry a day (`due`,
+> [`supabase/ours-due.sql`](../supabase/ours-due.sql)), and a row with a day or a rhythm comes onto both
+> Todays by itself, so "Nothing crosses into your Today unless you pull it" (section 4) now holds only
+> for rows with neither. The list's chosen name is kept in `pairs.name`, which section 1 ruled out. The
+> quiet line under Today became two words at the top of the screen, Today and Ours, in 1.6.0, and the
+> change mark section 12 put off has shipped there as a small "!", never a number on screen.
 
 **The panel's own headline, worth keeping at the top:** the bones survived, and the one
 load-bearing decision (separate tables, never a `space_id` on `tasks`) survived everything.
@@ -33,7 +37,7 @@ is mandatory in v1. If almost none do, it collapses to two unused columns and no
   list of things to do."* Tickable tasks, not a log, not timestamped events. The shape is
   Today's grammar applied to two people, which is the cheapest version and the one that
   distorts nothing. **Repeat ratio still outstanding.**
-- **Couple 2 (the newborn parents): asked 2026-08-10.**
+- **Couple 2: asked 2026-08-10.**
 
 **What couple 1 being the founder's own household changes:** Ours ships to web first (Pages
 auto-deploys, no store review) and is dogfooded by a real household for a fortnight before any

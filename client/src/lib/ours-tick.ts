@@ -53,7 +53,7 @@ export async function mirrorTickToShared(
     const { merged, pushError } = await syncPairOnce(client, link.pairId, next);
     // The tick is on this device and not on theirs. Nothing on the working surface should shout about
     // it, but it must not vanish either: this is the trail that makes it findable when somebody reports
-    // "it didn't reach my wife's phone".
+    // "it didn't reach the other phone".
     if (pushError) console.warn('[ours] tick did not reach the shared list', pushError);
     await saveOursTasks(link.pairId, merged);
     // My own write, so it must not come back tinted as my person's change (see ours-list's wash). The

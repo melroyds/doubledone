@@ -30,9 +30,9 @@
 -- exists, including its inline CHECK constraints. So every column and every CHECK below must be
 -- right on the FIRST apply. Function bodies are `create or replace` and cost nothing to revise.
 --
--- NOTHING IN THE CLIENT READS ANY OF THIS YET. Phase 1 ships ahead of the code that uses it, per
--- the `skipped_dates` / `big` precedent, because sync's row mapping emits every field
--- unconditionally and a client that sends an unknown column fails the whole push.
+-- LIVE SINCE AUGUST 2026: client/src/lib/ours-api.ts and ours-sync.ts read and write these tables. A
+-- new column still goes on here before the client that sends it ships, because sync's row mapping
+-- emits every field unconditionally and a client that sends an unknown column fails the whole push.
 --
 -- INHERITED RULE, restated because it is easy to lose: there is deliberately NO trigger that
 -- sets updated_at = now(). Sync resolves conflicts by comparing updated_at and the client sends
@@ -180,12 +180,12 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
--- The build-time gate (temporary).
+-- The build-time gate, GONE since 2026-08-13 (supabase/ours-open.sql).
 --
--- While Ours is being built, only the addresses in here may create a shared list. Populated BY
--- HAND in the Supabase dashboard, never in this repo, which is public: nobody's email belongs in
--- source control. RLS on with zero policies, so no client can read the list of testers. Removing
--- the gate at launch is: drop the check in create_pair_invite, drop this table.
+-- Anyone signed in may start a shared list, and nothing reads this table. This file still creates
+-- it, so a re-run brings back an empty copy and check-migrations.py then reports ours-open.sql as
+-- not applied. If that happens, run:
+--   drop table if exists public.ours_allowlist cascade;
 -- ---------------------------------------------------------------------------
 
 create table if not exists public.ours_allowlist (
@@ -435,8 +435,8 @@ alter table public.pair_join_attempts enable row level security;  -- zero polici
 --
 -- Scoped to the CALLER and nothing else: it answers about you, never about an address you type, so
 -- it is not a membership oracle for the allowlist. It exists because a door that offers a feature
--- the server will then refuse is a small lie, and this app does not tell them. When the gate comes
--- off at launch this function returns true for everyone and the door simply stops being gated.
+-- the server will then refuse is a small lie, and this app does not tell them. The gate came off on
+-- 2026-08-13, so it now returns true for anyone signed in.
 -- ---------------------------------------------------------------------------
 
 create or replace function public.ours_is_open()

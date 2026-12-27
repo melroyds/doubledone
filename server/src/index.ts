@@ -1220,7 +1220,7 @@ const router = {
           ctx.waitUntil(
             (async () => {
               try {
-                // Create-if-missing first (the monitor's alerts_sent pattern): 14 generations
+                // Create-if-missing first (the monitor's alerts_sent pattern): a run of generations
                 // once vanished into this catch because the table postdated them, which left
                 // the abuse backstop permanently open (found 2026-08-01 via the Analytics
                 // Centre reading 0). Self-healing beats a manual schema apply nobody re-runs.

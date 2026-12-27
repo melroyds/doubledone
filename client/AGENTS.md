@@ -6,7 +6,7 @@ changes that look like they were always here: the same idioms, the same calm, th
 ## What this is
 
 DoubleDone is a calm, ADHD-friendly daily to-do app. One Expo / React Native codebase targets
-**native Android and web** from the same source. The home screen is **Today**, sized to be
+**iPhone, Android and the web** from the same source. The home screen is **Today**, sized to be
 doable. The product's whole job is to protect the user from the overwhelm of the full list, and
 to never shame the backlog. Read [`../docs/product-spec.md`](../docs/product-spec.md) for the
 what and why, and [`../decision-log.md`](../decision-log.md) for the reasoning behind every
@@ -26,10 +26,12 @@ major change.
 ## Layout
 
 ```
-src/app/          expo-router routes (Today is index.tsx). Screens only.
+src/app/           expo-router routes (Today is today.tsx, and index.tsx is a fallback for the web front page). Screens only.
 src/components/    presentational components (TaskRow, MarqueeText, ...)
 src/lib/           pure logic + co-located *.test.ts. The tested core.
-src/constants/     theme.ts, the Dusk design tokens (colour, spacing, type, radius)
+src/lib/catalogs/  every word the app shows, in five languages (en, de, es, fr, it)
+src/constants/     theme.ts, with palette.ts and motion.ts behind it: the Dusk design tokens (colour, spacing, type, radius, motion)
+src/widget/        the Android home-screen widget
 assets/            fonts, images, icons
 ```
 
@@ -40,14 +42,15 @@ tested without a renderer. If you write branching logic, it probably belongs the
 
 ```
 npm run dev          # Expo on web, the demoable surface
-npm run android      # Expo on Android
+npm run android      # builds and runs the Android app (needs Android Studio, Expo Go cannot run it)
 npm test             # vitest, the logic tests, non-interactive
 npm run lint         # expo lint
 npm run typecheck    # tsc --noEmit, the hard gate
 ```
 
-A pre-commit hook runs lint, typecheck, tests, and a secret scan, and CI re-runs them on every
-push. Do not bypass it. If it blocks you, it is doing its job.
+A pre-commit hook runs lint, typecheck, tests, and a secret scan. Turn it on once per clone with
+`npm run setup`. CI re-runs them on every push to `main` and every pull request, with a web build and
+a check of the store listings. Do not bypass it. If it blocks you, it is doing its job.
 
 ## Conventions
 
@@ -55,6 +58,13 @@ push. Do not bypass it. If it blocks you, it is doing its job.
   from the file you are editing.
 - **Style only through the Dusk tokens** in `src/constants/theme.ts` (`t.colors.*`, `spacing.*`,
   `radius.*`, `fonts.*`, and `t.scale` for dynamic type). Never hardcode a colour, size, or font.
+- **Words on screen come from the catalogues** in `src/lib/catalogs/`, in five languages (`en`, `de`, `es`,
+  `fr`, `it`), through `t('section.key')`. A new key goes in all five files: the type-check fails if one
+  is missing it, and a test fails on a key that does not exist. The privacy policy and the terms are in
+  English only.
+- **A file split by platform** (`.ios.ts`, `.android.ts`, `.web.ts`) goes in
+  `src/lib/platform-split.contract.ts` the day you make it. The type-check reads only the base file, so
+  without it a missing export is `undefined` on a phone and nothing warns you.
 - **Tests are co-located and risk-targeted.** Pure logic in `src/lib` gets a `*.test.ts` beside
   it. The AI request contract is a test surface: mock the SDK and assert the request shape,
   rather than testing the model's reasoning.
@@ -86,5 +96,5 @@ may describe an older or newer SDK.
 - Adding a route under `src/app` does not update the typed-route union until the dev server has
   run once (the route types generate to a gitignored `.expo/types`). CI is unaffected.
 
-More surprising bugs and their fixes are logged as Gotchas in the project's engineering notes,
-and the reasoning behind the architecture lives in [`../decision-log.md`](../decision-log.md).
+More surprising bugs, their fixes and the reasoning behind the architecture are in
+[`../decision-log.md`](../decision-log.md).

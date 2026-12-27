@@ -1778,10 +1778,11 @@ describe("an app's sign-in, and the per-account ceiling", () => {
     expect(limit).toHaveBeenCalledTimes(1);
   });
 
-  it('OpenAPI says so: both ways to get a token, repeats, and the 429 and 503 on every task route', () => {
+  it('OpenAPI says so: both ways to get a token, repeats, and the 429, 500, 502 and 503 on every task route', () => {
     const spec = OPENAPI_SPEC as unknown as {
       info: { description: string };
-      paths: Record<string, Record<string, { parameters?: { name: string }[]; responses: Record<string, unknown> }>>;
+      paths: Record<string, Record<string, { parameters?: { name: string }[]; responses: Record<string, { $ref?: string }> }>>;
+      components: { responses: Record<string, unknown> };
     };
     expect(spec.info.description).toContain('https://api.doubledone.app/.well-known/oauth-authorization-server');
     expect(spec.info.description).toContain('Copy my token');
@@ -1789,7 +1790,11 @@ describe("an app's sign-in, and the per-account ceiling", () => {
     for (const [path, ops] of Object.entries(spec.paths)) {
       for (const [verb, op] of Object.entries(ops)) {
         if (!op.responses) continue; // a path-level key such as `parameters`
-        expect(Object.keys(op.responses), `${verb} ${path}`).toEqual(expect.arrayContaining(['401', '429', '503']));
+        expect(Object.keys(op.responses), `${verb} ${path}`).toEqual(expect.arrayContaining(['401', '429', '500', '502', '503']));
+        // Every answer that points at a shared one points at one that exists.
+        for (const { $ref } of Object.values(op.responses)) {
+          if ($ref) expect(spec.components.responses, `${verb} ${path} ${$ref}`).toHaveProperty([$ref.replace('#/components/responses/', '')]);
+        }
       }
     }
   });

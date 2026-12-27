@@ -405,7 +405,7 @@ Note which half is load-bearing, because it is the reverse of the title case: th
 
 Line 281 tests `lower(p_invited_email) = v_email` while line 299 stores `lower(btrim(p_invited_email))`. Mobile keyboards and email autocomplete routinely append a trailing space, so the guard passes and the invite is written bound to the creator's own address. They then redeem their own code, `join_pair`'s idempotent branch finds them already a member, `where m.user_id <> v_uid` returns no row, and the function returns `(pair_id, null)`. The client renders a shared list with a null partner label, no error raised anywhere, indistinguishable from a real pairing.
 
-The same class of bug sits on the allowlist: `ours_allowlist.email` is hand-pasted in the dashboard and compared raw, so `Melroy@Gmail.com ` means a tester gets "ours is not open yet" forever and the debugging starts on the function rather than the row.
+The same class of bug sits on the allowlist: `ours_allowlist.email` is hand-pasted in the dashboard and compared raw, so `Someone@Example.com ` means a tester gets "ours is not open yet" forever and the debugging starts on the function rather than the row.
 
 Both fixed in S2's `create_pair_invite` rewrite below. Listed here because the self-invite one produces a broken, unrenderable state on a live database.
 

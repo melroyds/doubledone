@@ -1,8 +1,8 @@
 // The OpenAPI 3.1 description of the public DoubleDone task API (served at
-// /api/v1/openapi.json), plus a self-contained Swagger UI page (served at
-// /api/v1/docs) that renders it. The spec is the portfolio + integration artifact:
-// a clean, browsable contract for the CRUD surface in api.ts. Kept as a plain object
-// so it serializes directly and api.test.ts can assert its shape.
+// /api/v1/openapi.json), plus a Swagger UI page (served at /api/v1/docs) that
+// renders it. The spec is what an integrator reads: a clean, browsable contract
+// for the task API in api.ts. Kept as a plain object so it serializes directly
+// and api.test.ts can assert its shape.
 
 const API_BASE = 'https://api.doubledone.app/api/v1';
 
@@ -72,7 +72,7 @@ export const OPENAPI_SPEC = {
             name: 'today',
             in: 'query',
             required: false,
-            description: 'When true, only open, non-recurring tasks due today or undated (a decomposed-task umbrella the app hides is excluded). Today is your own day in the time zone your account keeps for a connected app or assistant, else the UTC calendar day. Repeating tasks are left out unless you add `repeats=true`.',
+            description: 'When true, only open, non-recurring tasks that are undated or due today or earlier (a big task waiting hidden behind its steps is left out). Today is your own day in the time zone your account keeps for a connected app or assistant, else the UTC calendar day. Repeating tasks are left out unless you add `repeats=true`.',
             schema: { type: 'boolean' },
           },
           {
@@ -94,6 +94,8 @@ export const OPENAPI_SPEC = {
           },
           '401': { $ref: '#/components/responses/Unauthorized' },
           '429': { $ref: '#/components/responses/TooManyRequests' },
+          '500': { $ref: '#/components/responses/InternalError' },
+          '502': { $ref: '#/components/responses/UpstreamError' },
           '503': { $ref: '#/components/responses/SignInUnchecked' },
         },
       },
@@ -125,6 +127,8 @@ export const OPENAPI_SPEC = {
           '400': { $ref: '#/components/responses/BadRequest' },
           '401': { $ref: '#/components/responses/Unauthorized' },
           '429': { $ref: '#/components/responses/TooManyRequests' },
+          '500': { $ref: '#/components/responses/InternalError' },
+          '502': { $ref: '#/components/responses/UpstreamError' },
           '503': { $ref: '#/components/responses/SignInUnchecked' },
         },
       },
@@ -156,6 +160,8 @@ export const OPENAPI_SPEC = {
           '400': { $ref: '#/components/responses/BadRequest' },
           '401': { $ref: '#/components/responses/Unauthorized' },
           '429': { $ref: '#/components/responses/TooManyRequests' },
+          '500': { $ref: '#/components/responses/InternalError' },
+          '502': { $ref: '#/components/responses/UpstreamError' },
           '503': { $ref: '#/components/responses/SignInUnchecked' },
           '404': { $ref: '#/components/responses/NotFound' },
           '409': { $ref: '#/components/responses/Conflict' },
@@ -173,6 +179,8 @@ export const OPENAPI_SPEC = {
           '400': { $ref: '#/components/responses/BadRequest' },
           '401': { $ref: '#/components/responses/Unauthorized' },
           '429': { $ref: '#/components/responses/TooManyRequests' },
+          '500': { $ref: '#/components/responses/InternalError' },
+          '502': { $ref: '#/components/responses/UpstreamError' },
           '503': { $ref: '#/components/responses/SignInUnchecked' },
           '404': { $ref: '#/components/responses/NotFound' },
         },
@@ -203,6 +211,8 @@ export const OPENAPI_SPEC = {
           '400': { $ref: '#/components/responses/BadRequest' },
           '401': { $ref: '#/components/responses/Unauthorized' },
           '429': { $ref: '#/components/responses/TooManyRequests' },
+          '500': { $ref: '#/components/responses/InternalError' },
+          '502': { $ref: '#/components/responses/UpstreamError' },
           '503': { $ref: '#/components/responses/SignInUnchecked' },
           '404': { $ref: '#/components/responses/NotFound' },
           '409': { $ref: '#/components/responses/Conflict' },
@@ -220,6 +230,8 @@ export const OPENAPI_SPEC = {
           '400': { $ref: '#/components/responses/BadRequest' },
           '401': { $ref: '#/components/responses/Unauthorized' },
           '429': { $ref: '#/components/responses/TooManyRequests' },
+          '500': { $ref: '#/components/responses/InternalError' },
+          '502': { $ref: '#/components/responses/UpstreamError' },
           '503': { $ref: '#/components/responses/SignInUnchecked' },
           '409': {
             description: 'The task is waiting on its steps (then `stepIds` is there), or it changed between our read and our write, so read it again before retrying.',
@@ -387,7 +399,7 @@ export const OPENAPI_SPEC = {
             minimum: 1,
             maximum: 31,
             description:
-              'For monthly: the day of the month, 1-31. Optional; defaults to the day the task is created on. A month with no such day uses its last day (the 31st is the 28th in February), so a monthly task is never skipped.',
+              'For monthly: the day of the month, 1-31. Optional; defaults to the day of the month of `start`, or of today when there is no start. A month with no such day uses its last day (the 31st is the 28th in February), so a monthly task is never skipped.',
           },
           start: { type: 'string', format: 'date', description: "Optional 'YYYY-MM-DD' the repeat begins; defaults to today." },
         },
@@ -432,12 +444,16 @@ export const OPENAPI_SPEC = {
         content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
       },
       InternalError: { description: 'Something went wrong on our side (always JSON, always with CORS). Retry in a moment.', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } },
+      UpstreamError: {
+        description: 'The database behind the API failed. After a breakdown the message can say that some steps may have landed, so list your tasks before you try again.',
+        content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } },
+      },
     },
   },
 };
 
-// A self-contained Swagger UI page that loads the spec above. Renders an interactive,
-// browsable API console (the artifact a hiring PM or integrator opens).
+// The Swagger UI page: an interactive, browsable API console that loads the spec above.
+// Its script and styles come from unpkg.com.
 export const SWAGGER_HTML = `<!DOCTYPE html>
 <html lang="en">
 <head>

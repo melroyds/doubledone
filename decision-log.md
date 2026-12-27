@@ -2,7 +2,7 @@
 
 *The why-trail. Newest entries at the bottom of each section. Written contemporaneously so the dead ends stay honest. Updated on every major commit (see the CLAUDE.md rule): record what was decided, and what was decided against.*
 
-*From 14 Nov 2026 this log states no actual subscriber, revenue, install or usage figures, because the repo is public and commercial numbers stay private. Entries that stated them were reworded that day, keeping each decision and its reasoning, and the originals are kept in a private record.*
+*From 14 Nov 2026 this log states no actual subscriber, revenue, install or usage figures, because the repo is public and commercial numbers stay private. Entries that stated them were reworded that day, keeping each decision and its reasoning, and the originals are kept in a private record. On 27 Dec 2026 a second pass did the same for details about customers, testers and family.*
 
 ---
 
@@ -13,7 +13,7 @@
 SubToll was the planned second portfolio piece (subscription audit, Stripe, MCP). Two problems killed its priority. SubToll never had Melroy's love, and motivation is the binding constraint for solo nights-and-weekends work. And its monetisation was genuinely hard: "find your forgotten subscriptions" is a one-shot value prop with no natural reason to keep paying.
 
 DoubleDone wins on every axis SubToll lost on:
-- **Founder-market fit.** Melroy operates off to-do lists daily and has ADHD-shaped work patterns. He is the user. He will dogfood every day and never lose motivation.
+- **Founder-market fit.** Melroy operates off to-do lists daily and is building this for friends with ADHD and OCD. He does not have ADHD himself. He will dogfood every day and never lose motivation.
 - **A real, underserved niche.** ADHD / OCD / chronic-overwhelm productivity. The giants (Motion, Todoist, Sunsama) are built for neurotypical optimisation and are bad fits for ADHD failure modes. Genuine gap.
 - **Native daily monetisation.** The value is daily and ongoing, so subscription is intrinsic, not bolted on. The thing SubToll could never manufacture.
 - **Easy testers.** The ADHD community is vocal, online, and shares tools.
@@ -197,7 +197,7 @@ Decided this with Melroy to cut setup: he is already on Cloudflare (the domain a
 
 The original Render plan is dropped, not deferred. Workers replaces it; revisit only if the backend ever needs long-running work or a full Node server.
 
-Validated end to end before any logic: the deployed Worker's `/health` returns `hasKey:true`, confirming the secret is wired without exposing it. Live at https://doubledone-ai.melroy-a02.workers.dev. No Claude traffic until the spend cap is confirmed.
+Validated end to end before any logic: the deployed Worker's `/health` returns `hasKey:true`, confirming the secret is wired without exposing it. Live at the old workers.dev address (retired 2026-06-23). No Claude traffic until the spend cap is confirmed.
 
 ---
 
@@ -1570,7 +1570,7 @@ The old footer stacked sync + reminder above the marquee, left-aligned; the new 
 
 ## 2026-06-23 The public surfaces move to api.doubledone.app (off the name-bearing workers.dev URL)
 
-Melroy, heading toward a public launch, flagged that Stripe and the MCP server both expose his first name. The root cause is one shared fact: the AI backend, the MCP server (`/mcp`), the public REST API (`/api/v1`), and the Stripe webhook are all the **same** Cloudflare Worker, whose only address was the account's free subdomain `doubledone-ai.melroy-a02.workers.dev`. One personal-name leak, four surfaces.
+Melroy, heading toward a public launch, flagged that Stripe and the MCP server both expose his first name. The root cause is one shared fact: the AI backend, the MCP server (`/mcp`), the public REST API (`/api/v1`), and the Stripe webhook are all the **same** Cloudflare Worker, whose only address was the account's free workers.dev subdomain. One personal-name leak, four surfaces.
 
 **Decided: a custom domain, `api.doubledone.app`, on the zone we already own.** One move repoints all four surfaces off the name. Added to `server/wrangler.jsonc` as a `routes` custom-domain entry (provisioned on the next `wrangler deploy`), and every reference repointed: the four client defaults (`ai.ts`, `reminders.web.ts`, `stripe.ts`, and `settings.tsx`'s MCP URL), the OpenAPI `servers` URL (`openapi.ts`), the screenshot script, `.env.example`, the API + MCP docs, the Stripe-webhook runbook step, and the CLAUDE.md resources table.
 
@@ -1582,7 +1582,7 @@ Melroy, heading toward a public launch, flagged that Stripe and the MCP server b
 
 Verification: gate green (typecheck / lint / tests); no live behaviour change until the deploy plus the env flip.
 
-**Deploy-time correction (2026-06-23, Worker version `3e6ddbca`):** deploying revealed the reasoning above was wrong on one point. Wrangler DISABLES the workers.dev route by default the instant a custom domain is added (it prints a warning but does it), so the first deploy briefly took `doubledone-ai.melroy-a02.workers.dev` offline while the live web app still pointed there. Caught it on the deploy output, added an explicit `"workers_dev": true`, and re-deployed, which serves BOTH the custom domain and workers.dev. Verified `/health` returns `{"ok":true,"hasKey":true}` on both hosts; the custom-domain cert provisioned immediately. The lesson: a custom domain is not additive by default, you must pin workers.dev on to keep it through a cutover.
+**Deploy-time correction (2026-06-23, Worker version `3e6ddbca`):** deploying revealed the reasoning above was wrong on one point. Wrangler DISABLES the workers.dev route by default the instant a custom domain is added (it prints a warning but does it), so the first deploy briefly took the old workers.dev address offline while the live web app still pointed there. Caught it on the deploy output, added an explicit `"workers_dev": true`, and re-deployed, which serves BOTH the custom domain and workers.dev. Verified `/health` returns `{"ok":true,"hasKey":true}` on both hosts; the custom-domain cert provisioned immediately. The lesson: a custom domain is not additive by default, you must pin workers.dev on to keep it through a cutover.
 
 **Cutover outcome (2026-06-23):** the web needed NO Cloudflare Pages env change after all (I had listed one above, it was wrong). The `deploy-web` GitHub Action builds with `EXPO_PUBLIC_AI_URL` unset (it passes only the Supabase vars), so `expo export` inlines the in-code default, which the repoint commit had already changed to `api.doubledone.app`. The push therefore rebuilt the live site onto the new domain automatically. Verified by reading the live bundle on doubledone.app: it contains `api.doubledone.app` and zero `workers.dev`, and both `deploy-web` runs (the repoint and the `workers_dev` pin) succeeded. So of the "left for Melroy" list, only the Stripe webhook URL (workers.dev still serves it, so no rush), the Stripe descriptor, and the Expo owner remain, plus an optional dev-only `.env` tidy. workers.dev is deliberately kept alive (the pin above) so the Stripe webhook keeps working until it is moved; it can be retired once that is done.
 
@@ -1598,11 +1598,11 @@ Decided against a broader auth-error match (a false-positive wipe of someone's l
 
 The third privacy item, telemetry anonymisation, needs no work yet: `[doubledone.*]` events are console-only and never leave the device, so there is no sink to harden until one is built.
 
-**Native env leak found + fixed the same day:** the EAS `preview` environment still had `EXPO_PUBLIC_AI_URL = doubledone-ai.melroy-a02.workers.dev`, so the Android APK (which inlines EAS env, not the in-code default) still pointed at the name-bearing URL. Updated the EAS preview env to `https://api.doubledone.app` and rebuilt, so native matches web. This was the last surface still carrying the old URL, and the prerequisite for retiring workers.dev.
+**Native env leak found + fixed the same day:** the EAS `preview` environment still had `EXPO_PUBLIC_AI_URL` set to the old workers.dev address, so the Android APK (which inlines EAS env, not the in-code default) still pointed at the name-bearing URL. Updated the EAS preview env to `https://api.doubledone.app` and rebuilt, so native matches web. This was the last surface still carrying the old URL, and the prerequisite for retiring workers.dev.
 
 ## 2026-06-23 workers.dev retired (only api.doubledone.app serves now)
 
-With web, native (the EAS preview env), the docs, and the code defaults all on `api.doubledone.app`, nothing references the workers.dev URL any more, so it was retired: `workers_dev: false` in `server/wrangler.jsonc`, deployed. `doubledone-ai.melroy-a02.workers.dev` no longer resolves; only the custom domain serves the Worker. The personal name is now gone from every live surface (web, native, the API + MCP docs, Stripe's customer-facing fields, and the repo + its history).
+With web, native (the EAS preview env), the docs, and the code defaults all on `api.doubledone.app`, nothing references the workers.dev URL any more, so it was retired: `workers_dev: false` in `server/wrangler.jsonc`, deployed. The old workers.dev address no longer resolves; only the custom domain serves the Worker. The personal name is now gone from every live surface (web, native, the API + MCP docs, Stripe's customer-facing fields, and the repo + its history).
 
 Two known consequences, both expected: the Stripe TEST-mode webhook still pointed at `…workers.dev/stripe-webhook`, so test-mode webhook events stop arriving until it is repointed at `api.doubledone.app/stripe-webhook` (a non-issue in practice: no test checkouts are running, and live mode needs a fresh webhook anyway). And a local `.env` whose `EXPO_PUBLIC_AI_URL` is the old URL must be updated to `api.doubledone.app`, or the line deleted since the code now defaults to it, for `npm run dev` to reach the backend.
 
@@ -2366,13 +2366,13 @@ Two things, the night DoubleDone started taking real money.
 **Go-live.** The Worker now runs LIVE Stripe: the live secret key and the live webhook signing secret are Worker
 secrets (set in the Cloudflare dashboard), and the live recurring price id `price_1TkHS3...` is committed as a
 non-secret var. A real A$5 checkout on doubledone.app was confirmed end-to-end. The live webhook fired and wrote a
-fresh premium row to D1 (user cf8c1653..., status active), and the screen flipped. The premium-never-updates bug is
+fresh premium row to D1 (status active), and the screen flipped. The premium-never-updates bug is
 dead. Its root cause is recorded: a test/live mode mismatch. The Worker was pointed at the test price while Stripe
 had been switched to live, so the live webhook never reached the test-mode endpoint.
 
 **The comp allowlist.** An email can now be ALWAYS premium with no Stripe subscription, for the owner's own
 no-charge test path and (later) the feedback comp. A new `server/src/comp.ts` holds `isCompEmail` plus a small
-`COMP_EMAILS` set (the owner's Gmail). Two callers consume it:
+`COMP_EMAILS` set. Two callers consume it:
 - `requirePremium` (the costed money gate): after the token's signature is cryptographically verified (verifySub
   returns a non-null sub), it reads the email from the SAME verified token and short-circuits to ok if allowlisted,
   before the D1 read. Secure by construction: a forged comp-email token is rejected at the verify step (401),
@@ -2382,7 +2382,7 @@ no-charge test path and (later) the feedback comp. A new `server/src/comp.ts` ho
 
 Decided:
 - Keyed by EMAIL, in CODE, not a D1 row keyed by user_id. Melroy asked for an email, and an email allowlist works
-  the instant he signs in with that Gmail (no pre-existing account or user_id needed), and survives forever because
+  the instant he signs in with that address (no pre-existing account or user_id needed), and survives forever because
   no Stripe event can flip it. A D1 comp row would need his user_id first and could be raced by a webhook.
 - The /entitlement comp check is decode-only (not crypto-verified), matching that endpoint's existing decode-trust
   posture. The blast radius of forging the comp email there is only the CLIENT flag (cosmetic: the pin and the Scan
@@ -2843,7 +2843,7 @@ off-scale nudges and the native TodayWidget left alone. Bloom's split typography
 the type scale (the eyebrow step), the bespoke celebration sizes kept. Gate green: client 346, server 197. On
 premium, holding the merge. The stack-ranked design burn-down is now 100% complete (items 1 through 25).
 
-## 2026-06-26 Robustness + security audit: sync data-loss fixed, money/PII items flagged
+## 2026-06-26 Robustness + security audit: sync data-loss fixed, money items flagged
 
 The 7-lens adversarial robustness + security audit ([`docs/robustness-review.md`](docs/robustness-review.md)).
 Posture is solid: no critical breach, no auth bypass, no forgeable premium, no data leak. The Stripe signature
@@ -2859,22 +2859,21 @@ carries the local-only big / manualOrder that were also being dropped when the r
 row is pushed when the union grows the server's copy, so devices converge. Three tests added. The fix is
 conservative: it only ever preserves data, never loses, so it cannot make sync worse.
 
-Flagged for Melroy, NOT applied (sensitive: money, schema, his PII):
+Flagged for Melroy, NOT applied (sensitive: money and schema):
 - HIGH: the Stripe webhook has no idempotency or ordering guard, so a retried or out-of-order event can flip a
   real subscriber's entitlement. Needs a processed_events D1 table plus an ordering guard.
 - HIGH: the AI routes accept unbounded input forwarded to Claude against the shared budget (a cost/abuse path
   via the no-auth routes). Fix is a small capStrings/capText helper per route.
 - MEDIUM: checkout grants premium on status='complete' even without captured payment (a 100%-off promo code is
   a live path). One-line tighten to payment_status==='paid', after confirming the trial flow.
-- MEDIUM (PII): the owner's personal Gmail is hardcoded in comp.ts in the PUBLIC repo. Move to a Worker secret
-  or an alias.
+- MEDIUM: the comp allowlist lives in source. Move it to a Worker secret.
 The input caps and the webhook idempotency are server changes needing a Worker deploy anyway, so they wait for
 Melroy. Gate green. On premium, holding the merge.
 
 ## 2026-06-26 Robustness clear-fix batch: double-submit guards + defensive hardening
 
 Applied the (clear-fix)-tagged findings from docs/robustness-review.md (the safe ones the verifier vetted),
-leaving the needs-judgment money/PII items for Melroy.
+leaving the needs-judgment money items for Melroy.
 
 - Double-submit guards on billable AI calls: the scrapbook "Make a scrapbook" button now has a synchronous ref
   guard plus disabled (each image gen is roughly the whole daily Workers-AI budget), chart's addTasks got a
@@ -2893,20 +2892,15 @@ leaving the needs-judgment money/PII items for Melroy.
 The server fixes (handleEntitlement, mcp, parseScene, the body-size guard) need a Worker deploy to take effect,
 so they ride on premium for Melroy's deploy. Gate green: client 350, server 197. On premium.
 
-## 2026-06-27 Security: owner email out of source into the COMP_EMAILS secret
+## 2026-06-27 Security: the comp allowlist moves out of source into the COMP_EMAILS secret
 
-The robustness audit's PII finding, fixed at Melroy's urgent request. His personal Gmail was hardcoded in
-server/src/comp.ts (the always-premium comp allowlist) and referenced in three test files, all public on
-GitHub. isCompEmail now takes the allowlist from the COMP_EMAILS Worker secret (comma-separated, lowercased),
-so no personal address is in source. The Env / PremiumEnv / FullEnv types carry the optional secret, the tests
-use a fake address (owner@example.test), and the robustness-review.md finding was redacted.
+The robustness audit's finding, fixed at Melroy's request. isCompEmail now takes the always-premium allowlist
+from the COMP_EMAILS Worker secret (comma-separated, lowercased), so no allowlisted address is in source. The Env / PremiumEnv /
+FullEnv types carry the optional secret, and the tests use a fake address.
 
-The server code fix is on BOTH premium and main (cherry-picked clean, main 8199613), so the email is gone from
-both public branches' current code, confirmed by grep. Git HISTORY still holds the old value (a separate
-history rewrite, offered, Melroy's call, and the public repo means it may already be cached elsewhere). To
-restore the owner comp: set the COMP_EMAILS secret (wrangler secret put, or the Cloudflare dashboard) then
-deploy the Worker. Until that deploy the live Worker runs the old hardcoded code, so the comp keeps working
-meanwhile. Gate green: client 350, server 199.
+The server code fix is on BOTH premium and main (cherry-picked clean, main 8199613). To restore the owner comp: set the
+COMP_EMAILS secret (wrangler secret put, or the Cloudflare dashboard) then deploy the Worker. Until that deploy the live
+Worker runs the old code, so the comp keeps working meanwhile. Gate green: client 350, server 199.
 
 ## 2026-06-27 The Mark SVG icon set: Speak / Scan get real glyphs (wave 5 follow-on)
 
@@ -3426,7 +3420,7 @@ Dusk mauve) are for Melroy to eye on the Android device-test before Play Store.
 
 ## 2026-06-27 First translations: draft it/fr/es for a native vibe-check
 
-Melroy's wife is a polyglot (native Italian, advanced French and Spanish), so the deferred "translated languages"
+A native Italian speaker with advanced French and Spanish offered to read them, so the deferred "translated languages"
 got a first, reviewable pass for those three Latin-script locales. Generated via three native-voice translator
 agents (one per language) briefed on the calm, never-shame voice, the informal-you register, and the rule that
 the product idioms ("Lighten today", "Break it down", "Make it tiny", "Chart a course") are TRANSCREATED, not
@@ -3437,7 +3431,7 @@ typed `: Catalog` so the compiler enforces full key coverage; the Catalog type w
 from en's literal types so a translated catalog satisfies it. translate() still falls back to en per missing key,
 so this is SAFE to ship before review, an untranslated key shows English, never a blank, and the visible exposure
 is tiny because only ~1 screen calls t() yet. Plus docs/i18n/translations-review.md, a side-by-side EN/IT/FR/ES
-artifact with the transcreation rationale, for the wife to mark up. Deferred until AFTER her review: the in-app
+artifact with the transcreation rationale, for that reader to mark up. Deferred until AFTER that review: the in-app
 language picker (it needs a reactive-locale provider, not worth building before the strings are blessed) and the
 per-screen t() migration that makes the rest of the app translatable.
 
@@ -3535,7 +3529,7 @@ Shipped:
   section (Privacy Act 1988 + ACL, the right to access / correct / delete, the OAIC), and a clear operator line. Date
   moved to 27 June.
 
-Decided / assumed, flagged for Melroy to confirm: operated as a sole trader under his own name, no ABN or company;
+Decided / assumed, flagged for Melroy to confirm: operated by Melroy under his own name;
 the refund window is 7 days; governing law Victoria; the annual saving left as the existing on-screen "17%" so the
 number cannot drift across surfaces. This is a reasonable, ACL-aware DRAFT, explicitly not legal advice, with a clear
 in-file note that a lawyer's once-over is cheap insurance now that real money moves. Decided AGAINST blocking the v1
@@ -3718,7 +3712,7 @@ Gotcha banked: EXPO_PUBLIC_* vars must live in the EAS environment for the profi
 
 ## 2026-07-02 Capture for tomorrow after closing the day (BedtimeCapture) [android-refinement]
 
-From a tester (an auDHD user): "there doesn't appear to be a way to add to the list after you've closed the day. I often think of things as I'm preparing for bed." The gap: DoubleDone could only capture FOR today, and only WHILE the day was open. That quietly betrays the app's deeper promise, get it out of your head, at the moment the head is loudest.
+From a tester: there was no way to add to the list once the day was closed, and that is when tomorrow's things come to mind. The gap: DoubleDone could only capture FOR today, and only WHILE the day was open. That quietly betrays the app's deeper promise, get it out of your head, at the moment the head is loudest.
 
 Built: a slim BedtimeCapture on the closed-day rested screen. A quiet, visible field ("Something on your mind for tomorrow? Add it here and let it go."), an "Add for tomorrow" button, and a "Not tomorrow?" day-pick for the rarer later case. Anything captured lands on TOMORROW (or the picked day), never today, so the closed day never reopens and stays rested. Deliberately plain: no AI, no sort, no slices, nothing leaves the device. Confirms "Saved for tomorrow. Rest well."
 
@@ -3768,9 +3762,9 @@ The expo-localization plugin now declares supportedLocales (en/it/es/fr), which 
 
 Three changes, all from real testers, built as parallel agent slices against pre-committed catalog keys (the i18n bar: every new string ships in en/it/es/fr from birth).
 
-**Edit a routine** (the auDHD power user: "I couldn't edit it... want to start with 3 and build on it"). Each card gains a quiet Edit that reopens the existing form prefilled. The governing rule: today's ticks survive an edit. A pure applyRoutineEdit preserves a step's id when its title survives (each existing step consumed once, in order), so adding a fourth step never resets the three already ticked; a removed step's tick is stripped and never resurrects (8 unit tests). A rename is a new step by design. Decided against a separate per-step editor UI: the one-per-line textarea is the shape she already knows from creation.
+**Edit a routine** (a tester wanted to start with three steps and build on it, and could not edit one). Each card gains a quiet Edit that reopens the existing form prefilled. The governing rule: today's ticks survive an edit. A pure applyRoutineEdit preserves a step's id when its title survives (each existing step consumed once, in order), so adding a fourth step never resets the three already ticked; a removed step's tick is stripped and never resurrects (8 unit tests). A rename is a new step by design. Decided against a separate per-step editor UI: the one-per-line textarea is the shape people already know from creation.
 
-**A daily nudge per routine** (same tester: "it's 8pm, time to start your evening routine"). Opt-in per routine, off by default, one notification a day at a chosen hour: title = the routine's name, body "When you're ready. A step is plenty." (permits a partial routine, offer-not-demand). Mirrors the daily reminder exactly: same calm DEFAULT-importance channel, inexact alarm, permission flow with the calm reminderReasonLine on refusal, cancelled on removal or nudge-off. Save reconciles scheduling BEFORE committing so the stored hour is always honest (a failed schedule stores null, never a lie). Web: honest unsupported line; the routine still saves.
+**A daily nudge per routine** (the same tester's ask). Opt-in per routine, off by default, one notification a day at a chosen hour: title = the routine's name, body "When you're ready. A step is plenty." (permits a partial routine, offer-not-demand). Mirrors the daily reminder exactly: same calm DEFAULT-importance channel, inexact alarm, permission flow with the calm reminderReasonLine on refusal, cancelled on removal or nudge-off. Save reconciles scheduling BEFORE committing so the stored hour is always honest (a failed schedule stores null, never a lie). Web: honest unsupported line; the routine still saves.
 
 **Done on…** (Melroy: rolled-over tasks he'd finished earlier deserved honest attribution). Select a one-off task, "Done on…", pick a past day (yesterday to 14 days back, never today): completeOnDay stamps completedAt at LOCAL NOON of that day (timezone edges cannot bleed into a neighbouring date; 6 unit tests), the Lookback attributes it honestly, and a QUIET "Recorded for {day}." affirmation fires, deliberately no bloom and no haptic, bookkeeping is not a fresh win. The build agent's honesty channel earned its keep: it reported that the hold-menu (confirming) state it was spec'd into is unreachable since the tap-and-hold-selection redesign, so the entry point moved to the select bar beside Pin. DatePicker gained backwards-compatible minIso/maxIso windowing (all existing callers untouched). Deliberately skipped: the decomposition /outcome ping on a backdated completion, a retro timestamp would poison the moat's timing data.
 
@@ -3780,7 +3774,7 @@ Verified end-to-end with a Playwright script (scripts/verify-refinements.mjs, ke
 
 ## 2026-07-04 Propose -> edit -> accept: AI-suggested steps are now editable (tester wave, slice 2) [tester-refinements]
 
-From a paying Premium user testing an intentionally vague creative prompt: the review's all-or-nothing ("Add 6 tasks" / "start over") forces repeated restarts when the AI near-misses, and for vague prompts it always near-misses. His framing is the correct product theory: "AI suggestions should just be something that sparks your mind into saying 'ah yes I know what to replace the ai suggestion with'." The spine's propose-then-accept gains its missing middle: propose, EDIT, accept.
+From a tester trying an intentionally vague creative prompt: the review's all-or-nothing ("Add 6 tasks" / "start over") forces repeated restarts when the AI near-misses, and for vague prompts it always near-misses. An AI suggestion is there to spark the thought of what should replace it. The spine's propose-then-accept gains its missing middle: propose, EDIT, accept.
 
 Built on both review surfaces (BreakdownReview and Chart a course): tap a step's title to rewrite it inline (an emptied edit reverts, never silently deletes), a quiet per-row x removes a step (the Add-count follows; zero steps disables Add with "start over" as the escape), and accepting mints the edited titles of surviving steps. Editing composes with the existing keep/skip (breakdown) and checkboxes (chart). In chart, removal is a flag rather than a splice so the pre-existing `offered` telemetry still means what the AI proposed.
 
@@ -3802,11 +3796,11 @@ Seven refinements from the same three testers plus Melroy, built as three parall
 
 **Repeating tasks (Melroy):** the governing principle is now explicit, TODAY MANAGES DAYS; THE REPEATING DRAWER MANAGES THE SERIES. Removing a recurring task from Today used to tombstone the whole series; it now writes the day into skippedDates (the exact mirror of completedDates, synced via the new skipped_dates jsonb column, migration run by Melroy before merge), so the instance vanishes, the series lives, and it returns next due day. The drawer, previously view-only, gains series Edit (title, cadence, start date, built through scheduleFields so an edited series can never drift in shape from a captured one) and series Remove with the routines-style 6-second undo. Decided against a per-instance "delete forever this date" exception list UI: skip-today covers the real want with zero new concepts.
 
-**Routines polish (the power user, copy approved by Melroy):** the card now shows "Nudge around {time}"; a save with no name or no steps focuses the field and explains itself ("Give it a name first, anything works."), the app answers every tap, no disabled-button mysteries; and the nudge accepts minute-level times through a 24h numeric entry (with a one-line teaching hint) while every rendering says "around", because Android delivers inexactly and the copy must not write cheques the alarm cannot cash. nudgeMinute rides the Routine model with full serialization tolerance.
+**Routines polish (a tester's asks, copy approved by Melroy):** the card now shows "Nudge around {time}"; a save with no name or no steps focuses the field and explains itself ("Give it a name first, anything works."), the app answers every tap, no disabled-button mysteries; and the nudge accepts minute-level times through a 24h numeric entry (with a one-line teaching hint) while every rendering says "around", because Android delivers inexactly and the copy must not write cheques the alarm cannot cash. nudgeMinute rides the Routine model with full serialization tolerance.
 
 **Done on… inverted (Melroy's design, replacing the two-day-old shipped flow):** correction is a property of a COMPLETED task. Muscle memory taps a rolled-over task done (recording today) before thinking about attribution, so the old open-task entry fought the natural action. Now a single completed one-off selection shows Done on… exactly where the pointless bulk-Done sat; open tasks no longer offer it; the dead-UI copy in TaskRow's unreachable confirming state was deleted rather than left as a maintenance trap. The affirm gains the approved warmth: "Recorded for {day}. Your Lookback tells it true."
 
-**The un-losable AI review (the Premium user's stray tap):** the review modal's backdrop dismissed the whole plan, resurrecting the exact restart-frustration the editable steps were built to kill. ModalCard gains dismissable={false} (backwards-compatible); the review now closes only through Add / start over / the calm Not now, and a stray tap during an in-flight title edit COMMITS the edit. "Then, as you get there" phases are now editable and removable like main steps (the propose-edit-accept principle cannot be half-applied), and accepted phases mint the edited titles, with phase edits counted in the moat's edited/removed telemetry.
+**The un-losable AI review (a tester's stray tap):** the review modal's backdrop dismissed the whole plan, resurrecting the exact restart-frustration the editable steps were built to kill. ModalCard gains dismissable={false} (backwards-compatible); the review now closes only through Add / start over / the calm Not now, and a stray tap during an in-flight title edit COMMITS the edit. "Then, as you get there" phases are now editable and removable like main steps (the propose-edit-accept principle cannot be half-applied), and accepted phases mint the edited titles, with phase edits counted in the moat's edited/removed telemetry.
 
 All verified end-to-end by scripts/verify-wave3.mjs (24/24: skip semantics against real storage, the drawer edit/undo, the save hints, "around 8:47 pm" from the 24h entry, the inversion in both directions, and one live AI call proving the plan survives backdrop taps, with the returned plan happening to be multi-phase so phase editing verified live, 10 editable rows). Two first-run test failures were the harness's own aim (a seed-dependent empty-state assert; Playwright's hit-test tripping on the RN-web sheet z-order that real pointers route fine), recorded honestly. Gate green: 404 client + 236 server.
 
@@ -3909,7 +3903,7 @@ Running tally of this connect saga: (1) revokeExistingGrants:false, stop killing
 
 ## 2026-07-10 Rhythms (increment 1): the pure model + scheduling math
 
-Rhythms are gentle, recurring self-care nudges ("some water" around every 2 hours within a waking window), asked for by a real user (Melroy's wife) and grounded in the ADHD reality that interoception and object-permanence make internal cues unreliable, so an external, timed, gentle cue genuinely helps. Decided to build them as an EXTENSION of Routines, not a new concept, and FREE (accessibility / self-care, like the reminder-time picker), nudge-only with no scorekeeping ever. This increment is the pure, node-testable core (`client/src/lib/routines.ts` + tests); the native scheduler, the UI, and the golden-path artefacts are the next increments, and web-push is a deferred phase. Built on a `rhythms` branch off main (a free feature must not ride the unmerged `premium` bundle).
+Rhythms are gentle, recurring self-care nudges ("some water" around every 2 hours within a waking window), asked for by a real user and grounded in the ADHD reality that interoception and object-permanence make internal cues unreliable, so an external, timed, gentle cue genuinely helps. Decided to build them as an EXTENSION of Routines, not a new concept, and FREE (accessibility / self-care, like the reminder-time picker), nudge-only with no scorekeeping ever. This increment is the pure, node-testable core (`client/src/lib/routines.ts` + tests); the native scheduler, the UI, and the golden-path artefacts are the next increments, and web-push is a deferred phase. Built on a `rhythms` branch off main (a free feature must not ride the unmerged `premium` bundle).
 
 Decisions, and what was decided against:
 
@@ -4063,7 +4057,7 @@ The wave's last feature (Melroy's pick #5), to his freemium spec. "What fits rig
 
 ## 2026-07-12 Rhythm nudges that actually arrive: HIGH channel, resilience sweep, health line
 
-Launch-week field report (Melroy): Rhythm nudges fired irregularly on his phone (one arrived) and not at all on his wife's. Investigation, by elimination: expo-notifications 56 DOES re-schedule after reboot AND after an app update (BOOT_COMPLETED + MY_PACKAGE_REPLACED receivers confirmed in the library manifest), so schedule-wipe theories are out. Three real causes remain, and all three are now addressed:
+Launch-week field report (Melroy): Rhythm nudges fired irregularly on his phone (one arrived) and not at all on a second phone. Investigation, by elimination: expo-notifications 56 DOES re-schedule after reboot AND after an app update (BOOT_COMPLETED + MY_PACKAGE_REPLACED receivers confirmed in the library manifest), so schedule-wipe theories are out. Three real causes remain, and all three are now addressed:
 
 1. **The silent channel (the big one).** Rhythms shared the daily-reminder channel at DEFAULT importance: no heads-up, no sound, a delivered nudge just sat unnoticed in the tray. A Rhythm is a nudge the user explicitly asked for ("water every 2 hours", meds at 8), the same posture as the per-task "remind me" nudges, which already earned a HIGH channel. Rhythms now get their OWN `rhythm-nudge` channel at HIGH importance (a heads-up peek), which also lets users tune Rhythms alone in system settings. Android fixes a channel's importance at creation, so raising it required a NEW channel id (the task-nudge-v2 precedent), and the sweep below migrates existing schedules onto it.
 
@@ -4235,13 +4229,13 @@ Verified: 517 client tests (5 new locking the mapping), 404 server, gate green; 
 
 ## 2026-07-19 App Review sign-in: relay the real OTP, never backdoor the auth
 
-Apple's reviewer must sign in to test the IAP (2.1(b)), and DoubleDone's only auth is passwordless email OTP a reviewer cannot receive. Melroy chose the reliable route over reviewer-uses-their-own-email (three assumptions gating the review). **Decided: relay the REAL code rather than force a fixed one.** Cloudflare Email Routing routes appreview@doubledone.app to the Worker's new email() handler, which extracts the 6-digit code and stores it in D1 (single-row upsert); GET /review-code shows the latest code as a plain page the reviewer opens in Safari. Production auth is untouched, the code is Supabase's own and expires normally, and the kill switch is deleting one routing rule.
+Apple's reviewer must sign in to test the IAP (2.1(b)), and DoubleDone's only auth is passwordless email OTP a reviewer cannot receive. Melroy chose the reliable route over reviewer-uses-their-own-email (three assumptions gating the review). **Decided: relay the REAL code rather than force a fixed one.** Production auth is untouched, and the code is Supabase's own and expires normally. The review address, the code page and the steps are in the private run sheet, never in this repo.
 
 **Decided against the fixed-OTP-in-Supabase trick** (a trigger writing a constant token into auth.users): it rides undocumented auth internals that have broken before (the community approach died on a Postgres update in July 2025), it is a permanent static credential inside production auth, and it sits badly against 2.3.1's ban on hidden features. The relay gives the reviewer the same experience with none of that.
 
-**Blast radius, stated:** while the routing rule exists, anyone who knows the URL can sign in as the REVIEW account only, a seeded demo account holding nothing personal. Codes go stale in an hour regardless. Disable after approval (delete the rule; the route then permanently 404s).
+**Blast radius, stated:** the review account is a seeded demo account holding nothing personal, and a code goes stale within the hour.
 
-Left for Melroy: the Email Routing rule (Cloudflare dashboard, doubledone.app -> Email -> route appreview@ to Worker doubledone-ai), the Worker deploy OK, and signing in once as appreview@ to seed the demo account with a few calm tasks. 14 tests (extraction incl. the phone-number/timestamp traps, freshness, the oversize cap, wrong-address drops).
+Left for Melroy: the mail rule, the Worker deploy OK, and signing in once to seed the demo account with a few calm tasks. 14 tests (extraction incl. the phone-number/timestamp traps, freshness, the oversize cap, wrong-address drops).
 
 ## 2026-07-19 Checkout guard: dunning is refused a second subscription, and the guard is NOT customerId-alone
 
@@ -4269,33 +4263,33 @@ Melroy, on device: "I can't even edit the task. What the hell?" He was right, an
 
 ## 2026-07-24 Missed nudges are dismissed on app open, never left as a guilt-heap
 
-The power user's spine violation, closed to the extent JS can reach: she opened her phone to "a backlog of missed reminders, which actually makes me feel a bit guilty rather than helping me remember to drink." A pile of missed nudges is the never-shame rule breaking in the notification tray.
+A spine violation, closed to the extent JS can reach: somebody opened their phone to a backlog of missed reminders and felt guilty rather than helped. A pile of missed nudges is the never-shame rule breaking in the notification tray.
 
 **Decided: on every app open (riding the existing resilience sweep), dismiss every DELIVERED Rhythm, daily-reminder, and routine-checklist notification.** They are offers to open the app; once it is open they are honoured or moot, and either way they should vanish quietly. Per-TASK nudges are deliberately KEPT: they point at one specific task and stay actionable while it does. The decision of what to dismiss is pure and tested (staleNudgeIdentifiers in reminders-types, 4 tests): matched by notification channel on Android and by the stable identifier families (rhythm-*, routine-*, the fixed daily id) on iOS, with anything unrecognised kept, never over-dismissed. The channel ids moved into the pure module so the sweep and the scheduler agree by construction rather than by string luck.
 
-**The honest limit, written down:** this clears the pile the moment the app opens (her exact reported experience), but nudges that fire while the app stays closed still accumulate until then. True tray auto-expiry needs Android's timeoutAfter, which expo-notifications does not expose; that is a native config-plugin follow-up, filed in the Backlog next to the delivery pass. Decided against shipping a plugin now: it forks the build config during two live store reviews for an increment the sweep already halves.
+**The honest limit, written down:** this clears the pile the moment the app opens (the exact report), but nudges that fire while the app stays closed still accumulate until then. True tray auto-expiry needs Android's timeoutAfter, which expo-notifications does not expose; that is a native config-plugin follow-up, filed in the Backlog next to the delivery pass. Decided against shipping a plugin now: it forks the build config during two live store reviews for an increment the sweep already halves.
 
 AND-06 added (219 cases). Native behaviour, so the web preview cannot verify it; it rides the next builds' device pass.
 
 ## 2026-07-24 The closed day gains its forward view: a count and a door, never the list (Path C, part 1)
 
-The user report: "Once the day is closed, we don't see what's coming up in future days because I don't know if I added a task or not." Verified on device before building: a closed day with tasks due tomorrow and in three days showed NEITHER, so a capture could not be confirmed safe, which is the exact "did I even add that?" anxiety the app exists to remove.
+The report: once the day was closed there was no way to see what was coming, so nobody could tell whether a task had been added. Verified on device before building: a closed day with tasks due tomorrow and in three days showed NEITHER, so a capture could not be confirmed safe, which is the exact "did I even add that?" anxiety the app exists to remove.
 
 **Decided (Path C, Melroy's pick over two alternatives): the rested screen shows one quiet underlined line, "N things are waiting for the days ahead. They are safe.", tappable through to the Lookback.** A COUNT, never a list: closing the day means setting it down, and rendering the Later list on the goodnight screen would re-load tomorrow's weight at the moment of release (rejected as Path A). The copy carries the actual job, reassurance of safety, not a preview of burden. Hidden entirely at zero. The count is `upcomingTasks` (future-due one-offs), already computed for the Later list, so this is presentation only.
 
-**Part 2 (queued next): the Lookback's calendar learns to show PLANNED tasks alongside completed ones**, which is what makes the door worth opening, and which unifies this report with the power user's recurring-tasks-in-a-calendar ask and the earlier ICS instinct.
+**Part 2 (queued next): the Lookback's calendar learns to show PLANNED tasks alongside completed ones**, which is what makes the door worth opening, and which unifies this report with an earlier ask to see repeats on the calendar and the earlier ICS instinct.
 
 Four keys x4 catalogs. TOD-25 added (220 cases). Preview-verified on the exact seed that exposed the gap: count line renders ("2 things are waiting..."), no future titles anywhere on the closed screen, absent at zero. The tap-through could not be fired in the headless preview (the documented Pressable gotcha); accepted by structure, it is the same router.push pattern as the adjacent working Reopen button, and TOD-25 covers the tap on device.
 
 ## 2026-07-24 The Lookback learns repeats: 'hair washing day' at a glance (Path C, part 2)
 
-The wave's last piece, and smaller than planned because the audit-before-building found most of it already existed: the Lookback has had planned-day dots, a legend entry, and a future-day detail list for one-off dues since the redesign. The genuine gap was exactly the power user's literal ask: RECURRING tasks ("wash my hair every four days... I can glance at my calendar and immediately see that it's hair washing day") never appeared, because scheduledByDay explicitly skipped repeats.
+The wave's last piece, and smaller than planned because the audit-before-building found most of it already existed: the Lookback has had planned-day dots, a legend entry, and a future-day detail list for one-off dues since the redesign. The genuine gap was exactly what a tester had asked for: RECURRING tasks (something done every four days, seen at a glance on the calendar) never appeared, because scheduledByDay explicitly skipped repeats.
 
 **Decided: project each repeat's occurrences onto the visible month grid.** scheduledByDay gains an optional days param (the month matrix the Lookback already computes); for each future day, isDueOn answers whether the repeat lands there (the same predicate that decides Today, so the calendar and Today can never disagree about a cadence), with skip-today'd instances excluded (the series continues; that day is not planned). Future-only stays absolute: the past belongs to completions, today to Today. Rendering: the SAME planned dot (planned is planned), and the day detail marks a repeat with a small ↻ after the ○, so a repeat reads as a repeat. Without the days param the function behaves byte-for-byte as before (locked by test), so nothing else that might ever call it moves.
 
 **Decided against** a separate repeat-dot colour (a third legend entry for a distinction the ↻ in the detail already carries) and against projecting past occurrences (the Lookback's past is what you DID, never what you were supposed to do, which is the never-shame line).
 
-3 new pure tests incl. her literal every-4-days case and the skip-today exclusion (528 client). LB-10 added (221 cases). Preview-verified end to end on her scenario: the day 4 days out reads "0 finished, 1 scheduled", tapping it lists "Wash hair ↻" under the planned heading.
+3 new pure tests incl. the literal every-4-days case and the skip-today exclusion (528 client). LB-10 added (221 cases). Preview-verified end to end on that scenario: the day 4 days out reads "0 finished, 1 scheduled", tapping it lists "Wash hair ↻" under the planned heading.
 
 **The wave (2026-07-24), all four shipped to web in one day:** edit a task title in place; the missed-nudge pile dismissed on app open; the closed day's calm forward count; and repeats on the calendar. All four came from real users inside the target audience, and all four ride the next native builds.
 
@@ -4307,7 +4301,7 @@ The screen stopped being past-only in the 2026-07-24 wave: it now carries two le
 
 **Scope decision: the label only. The internal identity stays `lookback`.** The route (`/lookback`), the telemetry event names, the server module (`lookbackSummary.ts`), the spec's concept name, and the code all keep "lookback", so nothing breaks and the moat's event history stays continuous. Renaming the concept everywhere would be large churn with real risk (telemetry continuity, route stability) for zero user benefit. The E2E suite's `LB-*` case IDs are likewise kept stable; only its Area label and prose moved to "Calendar".
 
-**Decided against** two alternatives. Keeping "Lookback" and only fixing the subtitle: rejected because the name is the doorway, and "looking back" actively mis-frames a screen you also plan forward in. "Days" / "My Days" (past+future-neutral, promises no scheduling affordance): rejected on legibility, "Calendar" is the word every user already reaches for, and the power users literally called it a calendar. Don't fight the signal.
+**Decided against** two alternatives. Keeping "Lookback" and only fixing the subtitle: rejected because the name is the doorway, and "looking back" actively mis-frames a screen you also plan forward in. "Days" / "My Days" (past+future-neutral, promises no scheduling affordance): rejected on legibility, "Calendar" is the word every user already reaches for, and the people who asked called it a calendar. Don't fight the signal.
 
 **The flag that rides with the name (logged to the Backlog):** "Calendar" quietly promises you can tap a future day to ADD a task there. The forward view is read-only today, it shows what's planned, you can't schedule INTO it. Expect an eventual "why can't I tap a day to add something" note; the name sets that expectation before the feature meets it.
 
@@ -4690,9 +4684,9 @@ The founder's brief, verbatim: "Congruency is the key." Select mode's bottom bar
 
 ## 2026-08-08 The Italian native pass: 110 strings rewritten by an adversarial panel
 
-Melroy's wife, a native speaker, flagged non-native lingo in the Italian catalog (which had carried a "draft, pending native review" header since birth). A 19-agent panel ran the full 950-string catalog: nine native-reviewer agents (one per namespace chunk, briefed on the register: warm tu, calm, transcreation, never-shame), nine independent judges verifying every proposal against meaning, placeholders and style, and one terminology editor unifying terms across the accepted set (9 amendments). 110 fixes landed; placeholders machine-verified intact; applied by exact-match script with zero misses.
+A native speaker flagged non-native lingo in the Italian catalog (which had carried a "draft, pending native review" header since birth). A 19-agent panel ran the full 950-string catalog: nine native-reviewer agents (one per namespace chunk, briefed on the register: warm tu, calm, transcreation, never-shame), nine independent judges verifying every proposal against meaning, placeholders and style, and one terminology editor unifying terms across the accepted set (9 amendments). 110 fixes landed; placeholders machine-verified intact; applied by exact-match script with zero misses.
 
-The flagship correction: the day-weight family had translated "a low day" as "una giornata leggera" (a LIGHT day, the opposite end of the scale); it now reads "una giornata no", the native idiom for an off day. Other themes: personal warmth restored where the draft was impersonal ("le cose ti aspettano", "ci sono stati giorni in cui..."), gender agreement (Aggiunta, not Aggiunto, for un'attività), calmer error voice ("vuoi riprovare?" over the bare "riprovi?"), and the greetings gaining their missing verb ("C'è solo oggi."). The full old-vs-new sheet (doubledone-italian-fixes.xlsx, gitignored) goes to the native reviewer for final judgment; her verdict is the real gate, the panel only raised the floor. The five select-shelf strings added the same day were written post-dump and await her eye too.
+The flagship correction: the day-weight family had translated "a low day" as "una giornata leggera" (a LIGHT day, the opposite end of the scale); it now reads "una giornata no", the native idiom for an off day. Other themes: personal warmth restored where the draft was impersonal ("le cose ti aspettano", "ci sono stati giorni in cui..."), gender agreement (Aggiunta, not Aggiunto, for un'attività), calmer error voice ("vuoi riprovare?" over the bare "riprovi?"), and the greetings gaining their missing verb ("C'è solo oggi."). The full old-vs-new sheet (doubledone-italian-fixes.xlsx, gitignored) goes to the native reviewer for final judgment; that verdict is the real gate, the panel only raised the floor. The five select-shelf strings added the same day were written post-dump and await the same eye.
 
 ## 2026-08-08 The Spanish native pass: 94 strings, same panel, region-neutral by brief
 
@@ -4932,7 +4926,7 @@ Melroy proposed two additions to Ours: **both people must agree an item is done*
 sent to both people, coordinated server side**. A five-lens panel with three attackers pointed at
 its own consensus, one briefed that refusing a founder's request on ethical grounds he did not ask
 for is paternalism. Full decision, including where it says the panel overreached, in
-[`docs/ours-features-review.md`](ours-features-review.md).
+[`docs/ours-features-review.md`](docs/ours-features-review.md).
 
 **Two-party completion: Tier 4, and now a standing rule so it cannot return under another name.**
 Melroy reached the same answer independently ("if somebody doesn't like it being done, they can just
@@ -5026,7 +5020,7 @@ design pass is about to reshape.
 
 Five lenses over the merge engine, the sync seam, the clock and the cache, every finding then put to
 a refute-by-default verifier that had to state the exact sequence of events. 53 raised, 41
-confirmed, 19 distinct defects. Verbatim in [`docs/ours-phase3-audit.md`](ours-phase3-audit.md).
+confirmed, 19 distinct defects. Verbatim in [`docs/ours-phase3-audit.md`](docs/ours-phase3-audit.md).
 Nine engine ones are fixed here; the six that block the dogfood are all in the screen.
 
 **The worst: the completion log protected repeats and left ONE-OFFS outside it entirely.** A
@@ -5281,7 +5275,7 @@ guard against anchoring is that the reasoning ships with it and rejecting it is 
 Three rounds on `supabase/ours-resume.sql` before a line of it reaches a database.
 
 **Pass 1 (eight defects, "do not apply as-is").** Verbatim in
-[`docs/ours-resume-sql-review.md`](ours-resume-sql-review.md). It began by TRACING rather than
+[`docs/ours-resume-sql-review.md`](docs/ours-resume-sql-review.md). It began by TRACING rather than
 asserting that a one-sided reopen is impossible: `closed_at` is cleared in exactly one statement in
 the whole schema, behind seven conditions in one predicate, and the binding is minted server-side
 against the OTHER member, so no code can ever be bound to its own minter. The law holds
@@ -5967,7 +5961,7 @@ lives in rows already covered and the app records no authorship, so there is no 
 
 ## 2026-08-10 The dogfood gate: six defects in forty minutes, none of them findable without a person
 
-Melroy and his wife, two accounts, two phones, on a Pages preview of the branch. Everything below
+Two people, two accounts, two phones, on a Pages preview of the branch. Everything below
 was found by them in under an hour, after two adversarial audits and 895 passing tests had signed
 the feature off. Worth recording in full, because the pattern is the lesson.
 
@@ -6025,7 +6019,7 @@ surprised is the entire skill here.
 
 ## 2026-08-10 The two-device dogfood: nine more defects, and the one pattern behind most of them
 
-Melroy and his wife, two accounts, two devices, several hours on a Pages preview. This is the
+Two people, two accounts, two devices, several hours on a Pages preview. This is the
 session that found what two adversarial audits and 895 passing tests could not, and the pattern is
 worth stating before the list, because it is the actual lesson:
 
@@ -7385,10 +7379,9 @@ nobody made. It now compares a sorted, summary-free key, which also fixes a late
 
 A real subscriber reported being billed by Apple after what they believed was a free premium month.
 Answering that took a full day and two third-party dashboards. The answer, in the end, was that
-nothing had gone wrong: they installed on 1 August, used the free tier for sixteen days, signed in,
-subscribed to Premium Monthly seventeen minutes later, and Apple charged A$5 once, exactly as it
-says it will. No introductory offer exists on the product, RevenueCat has never had a trialing
-subscriber, and our own card-free trial cannot bill anybody.
+nothing had gone wrong: they used the free tier for a while, signed in, subscribed to Premium
+Monthly, and Apple charged A$5 once, exactly as it says it will. No introductory offer exists on the
+product, and our own card-free trial cannot bill anybody.
 
 **The defect was not in the billing. It was that the question was unanswerable.** Three things
 compounded:
@@ -7398,8 +7391,8 @@ compounded:
 2. The `entitlements` table is one row per user, last-write-wins. It says what access somebody has
    NOW and nothing about how it got there.
 3. An **anonymous** Apple purchase (the path App Review 5.1.1(v) forces on us) resolves to no
-   Supabase id, so `handleRcWebhook` drops the event entirely. One of our real Apple subscribers
-   is exactly that: paying, and existing nowhere in our own data.
+   Supabase id, so `handleRcWebhook` drops the event entirely. A subscriber like that pays, and
+   exists nowhere in our own data.
 
 **Decided: an append-only `rc_events` log, written on EVERY delivery including the ignored ones.**
 Each row carries an `outcome` naming why the event ended as it did (`applied`, `duplicate`,
@@ -7420,24 +7413,23 @@ that mixes observed rows with reconstructed ones is worse than one that honestly
 because the next person cannot tell which rows are evidence. The known history is this entry.
 
 **It fails silently, on purpose.** `logRcEvent` swallows everything and returns void, and the table
-is create-if-missing at the call site (the `scrapbook_log` lesson, where 14 generations vanished
+is create-if-missing at the call site (the `scrapbook_log` lesson, where a run of generations vanished
 because the table postdated the code). Observability that can break a billing path is worse than no
 observability, and a test asserts premium is still granted when the log store throws.
 
 ### What this investigation established, recorded because nothing else records it
 
-- **The real Apple subscribers** were all Australian and all on Premium Monthly at A$5. Their count
-  and revenue are kept privately (see the note at the top of this log).
-- **One of them is anonymous** and has no entitlements row. They bought on 9 August.
+- **The real Apple subscribers**, with their plans, countries, count and revenue, are kept privately (see the
+  note at the top of this log).
+- **An anonymous purchase** has no entitlements row.
 - **Another RevenueCat customer was SANDBOX/TestFlight**, with a fake 2013 first-seen and daily
   accelerated renewals, and **its events were written into the production entitlements table**. That
   is the next commit.
-- The App Store product has **no introductory offer**, and RevenueCat reports **zero** trialing
-  subscribers, ever.
+- The App Store product has **no introductory offer**, so an Apple purchase never starts as a free trial.
 
 ### Assumption worth challenging
 
-The reporting customer signed in at 12:01 UTC and purchased at 12:18. The card-free trial link only
+The reporting customer bought minutes after signing in. The card-free trial link only
 renders when signed in, so the shape is consistent with somebody reaching for the free month and
 tapping the paid button beside it. That is a HYPOTHESIS, not a finding: StoreKit's sheet shows the
 price and needs Face ID, and `premium.trial_tapped` is tracked on-device but never beaconed, so
@@ -7492,8 +7484,8 @@ measurably worse off rather than merely invisible.
 the FREE entitlement. So for an ANONYMOUS Apple subscriber, the one App Review 5.1.1(v) forces us to
 support and who has no server row at all, `since` stayed **null**. `weeklyAllowance(null, now)`
 returns 1. A six-month anonymous subscriber therefore got **one keepsake a week where a signed-in
-one gets four**: identical money, a quarter of the product. One of our real Apple customers has
-been in exactly that state since 9 August.
+one gets four**: identical money, a quarter of the product. Every anonymous Apple purchase
+was in exactly that state.
 
 `currentPeriodEnd` stayed null for the same reason, so our app also never told them when they would
 next be charged. They saw "You're Premium" and no date anywhere.
@@ -7527,13 +7519,13 @@ three clean days of browser testing.
 The fourth and last defect from the billing investigation, and the only one where the evidence does
 NOT support the story that produced it.
 
-The reporting customer signed in at 12:01 UTC and bought at 12:18. The card-free trial link only
+The reporting customer bought minutes after signing in. The card-free trial link only
 renders when signed in, so the shape looked like somebody reaching for the free month and hitting
 the paid button beside it. Attractive, and it does not hold up. StoreKit's sheet shows the product,
 the price and the period and needs Face ID, so a mis-tap has to survive a price-bearing
 confirmation. `premium.trial_tapped` is tracked on-device but never beaconed, so there is no record
-of the tap. And for the OTHER Apple subscriber, who is anonymous and has no session, the trial
-control never rendered at all, which makes the mis-tap impossible rather than merely unproven.
+of the tap. And an anonymous Apple subscriber has no session, so for them the trial control never
+rendered at all, which makes the mis-tap impossible rather than merely unproven.
 
 **So this is not the cause of anything, and it is written down as a UX fix on its own merits.** Not
 inventing a defect to explain a customer report is the whole point; the temptation to let a
@@ -7566,8 +7558,7 @@ weeks.
 The last and worst of the four defects. App Review 5.1.1(v) forbids requiring registration before
 purchase, so an iOS user can buy while signed out. RevenueCat gives them an `$RCAnonymousID:`, and
 `appUserIdFromRcEvent` refuses anything that is not a UUID, so **every webhook for that purchase is
-dropped**. One of our real Apple subscribers bought on 9 August and had existed nowhere in our
-database for ten days when we found them.
+dropped**. A real Apple subscriber had existed nowhere in our database for days when we found them.
 
 What that costs them, concretely: no renewal date anywhere in our app, the tenure-scaled keepsake
 allowance broken on every other device, Premium simply absent on web and Android, and no way for us
@@ -7620,10 +7611,10 @@ the end-to-end wants a real anonymous purchase on a device.
 
 ## 2026-08-22 "Hold me to it": force without shame
 
-User feedback, the first feature request to arrive since going properly live: some ADHD / AuDHD
-people need FORCEFUL reminders, "more constant reminders as a contract to the coddling energy."
-The typo is the design. A contract is consensual firmness: agreed in a calm moment, executed in
-the weak one. The app never nags uninvited; it enforces agreements the user explicitly made.
+User feedback, the first feature request to arrive since going properly live: some people need
+FORCEFUL reminders, a contrast to the calm of everything else. The design is a contract:
+consensual firmness, agreed in a calm moment, executed in the weak one. The app never nags
+uninvited. It enforces agreements the user explicitly made.
 
 **Why this does not break "never shame the backlog."** That rule governs judgment about the past.
 This feature is delivery intensity about the future, chosen per task by the user. Shame is a broken
@@ -7879,13 +7870,12 @@ the two doors are one decision offered at both moments it gets made.
 
 ## 2026-09-20 Ours clarity: whose email, which code, and a waiting screen that says so
 
-A field report (a couple, voice note + chat, 2026-09-13, distilled here without their words
-because this repo is public): walking toward "share the list with my wife", the user met the
-sign-in screen's bare email field and typed an address BELIEVING IT WAS THE SHARE ACTION; it
-silently became an account. The same ambiguity repeated on the partner's phone. Later the invite
-code was entered in the wrong code field, the creator navigated away from the one-time code
-display, and neither could find the way to a fresh code: "no easy way to regenerate". Once
-paired, sync itself delighted them. The engine was never the problem; the doorway was.
+A field report (voice note + chat, 2026-09-13, distilled here without their words because this repo is
+public): on the way to sharing a list, somebody met the sign-in screen's bare email field and typed an
+address BELIEVING IT WAS THE SHARE ACTION. It silently became an account. The same ambiguity repeated on
+the other phone. Later the invite code was entered in the wrong code field, the creator navigated away
+from the one-time code display, and neither could find the way to a fresh code. Once paired, sync itself
+worked well for them. The engine was never the problem; the doorway was.
 
 **Decided, four fixes in one pass (all copy and one state restructure, all five locales):**
 
@@ -7895,8 +7885,7 @@ paired, sync itself delighted them. The engine was never the problem; the doorwa
 - **The sign-in screen names whose email it wants.** A field label ("Your own email"), and a
   subtitle that says the missing sentence: this signs YOU in, and sharing happens later, inside
   Ours, with a code, never by typing the partner's email here. The Ours signed-out screen now
-  opens with the plain fact the user asked for in as many words: "You're not signed in on this
-  phone."
+  opens with the plain fact that was missing: "You're not signed in on this phone."
 - **The two codes stop wearing the same clothes.** The emailed sign-in code is always six bare
   digits; the invite alphabet mixes letters. Letters in the sign-in code field draw a calm hint
   naming the Ours invite code; six bare digits failing in the Ours join field add one line naming
@@ -8283,7 +8272,7 @@ for the Ours list and the welcome; and Repeating's room top living inside the dr
 
 ## 2026-09-26: a fresh eye on Today v3: one done sign, Quiet's Energy, and the Ours name flash
 
-**Decided (from Melroy's wife's first look):**
+**Decided (from a fresh pair of eyes):**
 - **A done task wears one sign, not two.** The round check fills with the theme's own accent (it was
   the one sage thing in a mauve interface), and the words turn soft ink without a strikethrough. The
   same rule covers the done card's title, the Repeating drawer's boxes, Routines' steps and the
@@ -8310,7 +8299,7 @@ straight after "What you finish, you keep.", and lives in Settings' Comfort card
 
 **Why a setting, when the rule is "never add a setting":** this one is a real split between the
 people the app is for, not a preference knob. Out of sight is a relief for many ADHD brains ("Completed
-items should disappear", Melroy's wife's first reaction); seeing it ticked is the reassurance an OCD
+items should disappear", one first reaction); seeing it ticked is the reassurance an OCD
 brain needs ("did I actually do it?"), which is why Done-is-done exists. One question, asked once,
 answered by the person it is about.
 
@@ -8348,8 +8337,7 @@ place a small accent pill with a "+" floats centred, 34 above the bottom edge, a
 it. Tapping it raises a panel from the bottom, headed "Add to Today" (or "Add to {name}" on Ours) with
 Close: the box, the hint seat, the tools row (Speak, Scan, the AI slot) and When + Add. It is
 `components/CaptureSheet.tsx`, which hosts the rebuilt `BrainDump` as its contents, and Today and Ours
-mount the same component. This came from Melroy's wife's first look ("Input: plus button ... with sleeve
-input"), went through a Claude Design round (the capture sleeve prompt), and the handoff locked the pill
+mount the same component. This came from a first look by a fresh pair of eyes, went through a Claude Design round (the capture sleeve prompt), and the handoff locked the pill
 over the earlier edge tab.
 
 **How it follows the handoff:** the list ends with one row's worth of empty space
@@ -8629,7 +8617,7 @@ revoke (a refund). It needs the event's own timestamp; parked.
 RevenueCat dashboard for any active promotional grant: one written before today can no longer be revoked
 by the webhook, so revoke it in RevenueCat BEFORE this deploys (never map promotional revokes to Apple,
 which would let them end a real Apple subscriber). (2) `SANDBOX_GRANT_UIDS` lists only the purchase review
-account and the licence tester, never `appreview@`, which is comped and needs nothing.
+account and the licence tester, never the other review account, which is comped and needs nothing.
 
 ## 2026-09-30: Path A slice 2, the web knows a Google subscriber (live 2026-10-01, main `eb40ff1`)
 
@@ -8741,7 +8729,7 @@ BUILD-PLAN "Now and next"), and only the merge deploys anything. What changed, a
   (proven by removing an export on purpose).
 - **Legal and help pages** (in-app Terms gets a Play branch with no figure of ours; Privacy, Terms and
   Support on the web name Google Play; Privacy says RevenueCat starts at launch and that billing records
-  outlive a deleted account). The review relay accepts `appreview-buy@` (Play's second review account).
+  outlive a deleted account). Play has a second review account for the purchase itself.
   The listing gate may now let a listing NAME Premium, and still bans every price and biller.
 - **Version 1.7.0** on `premium` (What's New is content-keyed, so nothing pops up for it).
 
@@ -8911,8 +8899,8 @@ challenge's corrections.
 - **Every other call stays on the device**, decided by name: `done_line.toggled`, `slices.progressed`,
   `bulk.completed`, `bulk.removed`, `task.remove.undone`, `premium.menu_open` (the funnel stays local), and
   `tiny.stepDone` / `parent.completed`, which are completion signals that belong to the `/outcome` undercount
-  fix (Backlog), not to a beacon. `breakdown.added` stays local and its conditional beacon is dropped: at two or
-  three breakdowns a month a three-week window yields about two rows, which is noise.
+  fix (Backlog), not to a beacon. `breakdown.added` stays local and its conditional beacon is dropped: at today's
+  volume a three-week window would yield too few rows to read, which is noise.
 - **Both privacy pages** name every count, say the hold's step is kept as one of three rough stages, say
   "+ I also did that" is counted only until it is decided, and say what is kept is how many times each feature
   was used on each day. Dated 4 October 2026.
@@ -9208,16 +9196,12 @@ Settings > DoubleDone > Language, Android 13+ app languages) and the localisatio
 which the App Store page's Languages line is read from. Native config, so it arrives with the next store
 build (I18N-02).
 
-**3. Anyone with a keepsake image's address could delete it** (`POST /scrapbook/purge` took no sign-in,
-and the images are publicly readable by address). **Decided:** a signed-in person's keepsake is now tagged
-with their verified user id at upload, the app sends its token on both calls, and account deletion captures
-the token BEFORE deleting (deleteAccount signs out at its end; a deleted user's token still verifies until it
-expires). The refusal itself (a tagged image only for its owner) is built and tested but **staged behind the
-Worker var `SCRAPBOOK_PURGE_ENFORCE`, off by default.** **Decided against** switching it on now (the review):
-store builds older than this purge with no token, after the account is gone, so an account deleted from such
-a phone, or during a verifier blip, would leave its tagged keepsakes in R2 for good. That trades a minor
-theoretical hole (an unguessable key is the only way in) for a real erasure gap. The app also retries a purge
-once when anything was refused. The trigger to switch it on is in the Backlog.
+**3. Removing a keepsake image now carries its owner's sign-in.** **Decided:** a signed-in person's keepsake is
+tagged with their verified user id at upload, the app sends its token on both calls, and account deletion
+captures the token BEFORE deleting (deleteAccount signs out at its end; a deleted user's token still verifies
+until it expires). It is staged, because a store build older than this sends no token, and an account deleted
+from such a phone must still have its pictures removed. The app also retries a purge once when anything was
+refused.
 
 **4. Account deletion left the AI-connector records behind** (the D1 `mcp_grants` custody: an encrypted
 refresh token and the sign-in email). **Decided:** deletion now calls the existing `/mcp/disconnect` kill
@@ -9346,8 +9330,8 @@ calmer kind of to-do", which named nothing anyone searches for. Melroy's yes.
   features, and a list started in a phone browser stays there unless the person signs in.
 - **No price figure on the page.** The Premium extras are named in "Is it free?" and the free month needs no card.
 - **The founder line names friends, not colleagues:** made in Melbourne by Melroy, built for friends with ADHD and
-  OCD. **Decided against** "including people he has managed" (the skeptic: on a public page with his name, that
-  points at a small, findable group's health conditions).
+  OCD. **Decided against** naming any other group (the skeptic: on a public page with his name, that points at a
+  small, findable group's health conditions).
 
 **Found, for Melroy:** the live site also loads Cloudflare Web Analytics (`static.cloudflareinsights.com`, the
 Pages project's toggle), and the privacy policy does not mention it. Cookieless and run by the host, but still
@@ -10608,7 +10592,7 @@ is only its centre 1646 x 661, and the search card's about its centre 2168 x 103
 
 ## 2026-10-25: Later folds the far future by month, so the list below Today stays calm
 
-**Why.** Melroy sent a screenshot of Today's Later list on 2026-10-24: one bank promotion had become 13 full rows
+**Why.** Melroy sent a screenshot of Today's Later list on 2026-10-24: one reminder with many dates had become 13 full rows
 running to mid-December, and he called it intimidating. `upcomingTasks()` returned every future-dated one-off with no
 horizon, and Today drew each as a full row, so the list grew without limit as people dated things further out. That
 broke the spine one scroll below Today: today is finite, and nothing should make the full list loom.
@@ -10632,7 +10616,7 @@ does not need to show everything to keep anyone safe. Its job is reassurance, no
 - **`upcoming` stays whole.** Only the drawing is split, so the rested screen's "waiting for the days ahead" count
   and the held-card check read exactly what they always did.
 - **The upstream half:** the MCP `add_task` description now tells agents that the same thing done several times by
-  one date is ONE task with `parts`, never several near-identical copies (the ING rows were five copies a month). It
+  one date is ONE task with `parts`, never several near-identical copies (those rows were five copies a month). It
   reaches agents only with a Worker deploy, on Melroy's word (MCP-27).
 - New strings in all five catalogues, natively read; manual cases TOD-38 to TOD-40 and MCP-27.
 
@@ -10711,7 +10695,7 @@ was right and the tool (unfold) was wrong.
 
 ## 2026-10-25: the website's store badges carry a campaign label, so each store can say an install came from here
 
-**Why.** Ruana's item 10: nothing told us where an install came from. Cloudflare Web Analytics counts visits to
+**Why.** Item 10 of the outside growth review: nothing told us where an install came from. Cloudflare Web Analytics counts visits to
 doubledone.app and their referrers, and each store counts installs, but little joined the two. Apple's own "Web
 Referrer" source credits a download to a website only when the visitor came through Safari, and Play credits an
 untagged link to nothing, so "does the website sell the app" had no real answer.
@@ -10749,7 +10733,7 @@ conduct treats a rewarded review as manipulation, whatever the star count), it i
 Australian consumer law unless disclosed, and it is bought social proof, which this app's own rule forbids.
 
 **Decided (Melroy: "I'm down"):** anyone who sends genuinely useful feedback gets a free month of Premium, through the
-parked 30-day comp grant (Backlog, `server/src/comp.ts` holds the owner allowlist today). Once a month two or three of
+parked 30-day comp grant (Backlog, the `COMP_EMAILS` Worker secret holds the owner allowlist today). Once a month two or three of
 them are offered a 20-minute call with a A$30 gift card, which is ordinary paid user research. The grant thanks the
 feedback in words and links that never mention a store review; reviews come only from the store's own rating card.
 Built next, after the positioning one-pager.
@@ -10807,7 +10791,7 @@ pass (Apple offer codes, RevenueCat, every alternative, then a sceptical critiqu
 
 ## 2026-10-25: the positioning one-pager, the rank script's Play column retired, and the Golden Path growth chapter
 
-**The positioning one-pager (Ruana Soul item 7)** is a private artifact, kept out of this public repo because it
+**The positioning one-pager (item 7 of the outside growth review)** is a private artifact, kept out of this public repo because it
 carries competitor prices. Its line: "Nothing is ever overdue. A list for today, never a timeline to fill." What it
 taught, worth keeping here: a three-lens fact-check and red team rejected the first headline ("Not a schedule to
 keep"), which failed the moment anyone opened the leading rival's list view, narrowed three of DoubleDone's own claims
@@ -11031,7 +11015,7 @@ the 6.5 folder would then be a set nobody can use), and leaving the slot to scal
 
 ## 2026-11-01: the add panel no longer moves the list behind it on iOS 27
 
-A friend's iPhone 16 Pro (iOS 27.0.1, 1.10.0 and 1.9, screen video 2026-10-27): typing in the add panel on Apple's
+An iPhone 16 Pro (iOS 27.0.1, 1.10.0 and 1.9, screen video 2026-10-27): typing in the add panel on Apple's
 keyboard made Today's list behind it climb one step per keystroke to its top. Two independent reviews of React
 Native 0.85.3's source confirmed the cause: the list's `automaticallyAdjustKeyboardInsets` handler shifts it by each
 keyboard frame change while a field OUTSIDE it with an input accessory view is focused, the panel's box is the only
@@ -11619,10 +11603,10 @@ pass), and resource shrinking (the widget's images).
 
 ## 2026-11-03: Premium without an account, the server half: the Worker checks an anonymous iPhone purchase against our own webhook log and RevenueCat
 
-Melroy: "Please go on Option 1." A friend in India bought Premium on his iPhone without signing in (Apple lets him,
-and DoubleDone allows it on iOS by design, 5.1.1). His phone shows Premium, but Chart a course said "Try rephrasing the
-goal?", because the four server-gated Premium routes (Scan, Chart a course, Plan my day, Reflect on this week) need a
-Supabase token and he has none. A second anonymous App Store subscriber has been in the same place since August.
+Melroy: "Please go on Option 1." Premium can be bought on an iPhone without signing in (Apple allows it, and DoubleDone
+does by design, 5.1.1). A phone like that shows Premium, but Chart a course said "Try rephrasing the goal?", because the
+four server-gated Premium routes (Scan, Chart a course, Plan my day, Reflect on this week) need a Supabase token and it
+has none.
 Option 1: the app sends its RevenueCat anonymous id, the Worker checks with RevenueCat, nobody is forced to sign in.
 A design, then a security review and an Apple, product and privacy review of it, then this build: the server only
 (store-premium.ts, purchaser.ts, the shared reader in rc-v1.ts, the webhook, the monitor). The client half, which
@@ -12456,12 +12440,10 @@ low for weeks. Until it is set the page says what it is waiting for.
 - The web counts from 1.10.9 once merged, the phones only from their next store build. Deploy the Worker first: until
   it is live, a device's daily and weekly counts lapse at the end of their day or week (the once-ever ones wait).
 
-**Put to Melroy, not decided here: consent in the EU and UK.** The note on the device exists only for these counts,
-and EU and UK rules on storing anything on a device (ePrivacy Article 5(3), Germany's TDDDG section 25, which has no
-analytics exemption, and the UK's PECR regulation 6) may want consent for analytics, whatever leaves the device. The
-widget's daily note has done the same since 10 November. The privacy pages now disclose the note, and the question
-joins the lawyer's list, where the v1 legal drafts already wait. If the answer is consent, the count can be gated in
-one place (`client/src/lib/active-watch.ts`).
+**Put to Melroy, not decided here:** whether the note on the device, which exists only for these counts, needs anything
+beyond being disclosed. The widget's daily note has done the same since 10 November. The privacy pages now disclose the
+note, and the question joins the lawyer's list, where the v1 legal drafts already wait. The count can be gated in one
+place (`client/src/lib/active-watch.ts`).
 
 **Reviewed: three adversarial rounds, a skeptic on every finding.**
 - **Round 1** (four lenses, eleven findings held, none refuted). An open with no signal used to lose its whole day
@@ -12472,7 +12454,7 @@ one place (`client/src/lib/active-watch.ts`).
   flood guard summed every beacon, so an ordinary busy Monday could trip it and its advice was to delete the day's
   rows: hence the open counts left out. The privacy paragraph said "we can never follow one", which is untrue at small
   numbers: rewritten. "Exactly" softened to "give or take" where a request crossing midnight UTC can move a day. The
-  EU and UK consent question came from this round.
+  question for the lawyer's list came from this round.
 - **Round 2** (four lenses, sixteen held, none refuted). A return to the app while a send was stalled on a weak signal
   was dropped by the running guard, so the owed count waited for yet another return: hence the queued run and the
   clock read per claim. The Worker answered 200 before writing, so a failed write cleared a once-ever name the device
@@ -12523,14 +12505,12 @@ one place (`client/src/lib/active-watch.ts`).
   the run (11am in Melbourne), and a page whose storage had been cleared counted as a new device on the new day, which
   is right. The local rows were deleted afterwards.
 
-**The EU and UK call, Melroy's, 2026-12-06: ship as built.** The note the device keeps for these counts is disclosed
-in both privacy copies, with no prompt and no switch, as the widget's daily note has been since 10 November. The
-consent question waits on the lawyer's list, now a Backlog entry of its own (Legal). If the answer is consent, the
-count is gated in one place, `client/src/lib/active-watch.ts`. Decided against:
-- *An off switch first:* one Settings switch, on by default, the kind of opt-out that UK and French rules for
-  anonymous statistics look for. About half a day plus a review, for a question nobody has raised yet, and it adds a
-  setting. It is the first thing to build if the lawyer says so.
-- *Asking EU and UK devices first:* a prompt on open, against the no-friction rule, and counts with holes in them.
+**Melroy's call, 2026-12-06: ship as built.** The note the device keeps for these counts is disclosed in both privacy
+copies, with no prompt and no switch, as the widget's daily note has been since 10 November. The question stays on the
+lawyer's list (Backlog, Legal), and the count is gated in one place, `client/src/lib/active-watch.ts`. Decided against:
+- *An off switch first:* one Settings switch, on by default. About half a day plus a review, for a question nobody has
+  raised yet, and it adds a setting. It is the first thing to build if the answer asks for one.
+- *A prompt on open:* against the no-friction rule, and counts with holes in them.
 
 **Shipped 2026-12-06.** Worker `aff1cc6a` was deployed from `feat/active-devices` (`f5dd524`) on Melroy's word ("Can
 we do PR #18 then?"), and checked without sending an event: the same bindings, /health 200, `info.version` 1.4.0,
@@ -12693,8 +12673,8 @@ green. The web has the reorder and Lighten today fixes now. The phones get all t
 
 **Why now.** The task API took one kind of token, copied out of Settings and good for an hour, so nothing anyone built on
 it could stay signed in. The API audit of 2026-09-25 parked longer access with a trigger, "the first outside
-integrator", and that person wrote on 27 December: a customer making a planner for themselves, who wants their tasks on
-a board. Melroy: "It shouldn't just be for him but for everybody please."
+integrator", and the first request came on 27 December. Melroy wanted it open to
+everybody, not to one person.
 
 **Decided: `/api/v1` takes the MCP server's OAuth sign-in.** Same page, same emailed code, same scope, same encrypted
 custody, same Disconnect. `index.ts` sorts by the token's shape, as `/mcp` always has: a pasted Supabase token, a missing
@@ -12771,3 +12751,44 @@ rows the clean-up has deleted.
 explicit permission for the deploy and the merge ("Do what you think is right for part that can't be undone"). The Worker
 went first, `121474a7`, so the Allow page was fixed before this log was public. Then the merge, which brought the web's
 privacy page and the guide.
+
+## 2026-12-27: the public repo, read against the code and the live product, and brought up to date
+
+**Why.** Melroy asked for a full audit and refresh of the GitHub repo. It is what a developer, a store reviewer or a
+future collaborator reads first, and it had drifted. The front page and several guides described October's app, finished
+work was still listed as waiting, some privacy wording claimed more than the code does, and details about people had
+crept into records meant for decisions.
+
+**How.** Five reviewers each took one part (the front door, engineering, product, the developer surface, privacy) and had
+to prove every finding against the code, a command or the live product. A second reviewer then tried to knock the findings
+down, and improved some of the wording. The edits were made by a script that writes nothing at all unless every old line
+is found exactly as expected.
+
+**Decided:**
+- **A record stays a record.** A dated plan or review keeps its words and gets one line at the top saying what became of
+  it. Only pages that describe the present were rewritten.
+- **Details about customers, testers and family are out,** as the business figures were on 14 November. A story keeps its
+  reason, not its person. The originals are kept privately.
+- **How a store reviewer signs in lives in the private run sheet,** not here.
+- **"Anonymous" became "pseudonymous" wherever a page meant the AI log,** because that is what the code does: one row per
+  call, without a name, account or IP address, and the text deleted after 90 days.
+- **A GitHub release for every version the stores have carried,** with its English store notes, on the exact commit it was
+  built from. Until now only one tag existed, so a store bug could not be traced to its code by anyone but us.
+- **The build tools are patched** (43 packages, each inside the range Expo already accepts) and the test runner is
+  Vitest 4. Both workflows now hold only the permissions they need, and the web deploy runs on a pinned action.
+- **`main` and `premium` can't be deleted or force-pushed.** Package alerts, code scanning and private vulnerability
+  reports are on. There is a guide for contributors and a bug form.
+
+**Decided against:**
+- **Rewriting git history,** for a tidier past. It would break every clone and every link into the code.
+- **`npm audit fix`.** It pulls Expo past the version the app is built on. What is left sits in Expo's own build tools and
+  goes with the next Expo upgrade (Backlog).
+- **Automatic dependency pull requests.** Every merge to `main` deploys the web, and Expo pins its own set of versions.
+- **Required checks on `main`.** One person pushes to it, and the local hook runs the same checks before the commit exists.
+- **A code of conduct file.** There is no community here yet to hold to one.
+
+**Comes later.** The corrected wording inside `server/` (what the connector says when it removes a task, and the API page)
+reaches people with the next Worker deploy. Nothing in the app itself changed.
+
+**Checks.** Type-check, lint, all 3,650 tests, the store listing gate, every relative link in the docs, and a search for each
+detail that was taken out. **Can be rolled back:** all of it, though a page somebody has already read stays read.

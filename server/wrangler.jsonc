@@ -4,15 +4,11 @@
   "compatibility_date": "2025-06-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
-  // Custom domain: the public surfaces (AI backend, MCP at /mcp, REST API at /api/v1,
-  // the Stripe webhook) live at api.doubledone.app, not the account's workers.dev
-  // subdomain. Provisioned on `wrangler deploy`. The workers.dev URL stays live too,
-  // so the cutover is non-breaking.
+  // Custom domain: the public surfaces (AI backend, MCP at /mcp, REST API at /api/v1, both billing
+  // webhooks) live at api.doubledone.app. Provisioned on `wrangler deploy`.
   "routes": [{ "pattern": "api.doubledone.app", "custom_domain": true }],
-  // workers.dev is retired now that web, native (the EAS env), the docs, and the code
-  // defaults all point at the custom domain: false stops the name-bearing
-  // doubledone-ai.melroy-a02.workers.dev from resolving, leaving only api.doubledone.app.
-  // It was kept true through the cutover so the old URL served until everything moved off.
+  // workers.dev is off: its address carries the account's name, and web, native, the docs and the code
+  // defaults all use the custom domain.
   "workers_dev": false,
   // Daily web-push nudge (Phase 2): a quarter-hourly cron fires the scheduled() handler, which
   // sends to each subscription whose LOCAL time is the first quarter hour of its chosen hour (see
@@ -55,7 +51,7 @@
   // the FEEDBACK_TO secret (the verified support address), set with
   // `npx wrangler secret put FEEDBACK_TO`, never committed.
   "send_email": [{ "name": "SEND_EMAIL" }],
-  // Stripe (LIVE) for Premium. Non-secret config: the live recurring price id, safe to commit. The
+  // Stripe (LIVE) for Premium. Non-secret config: the two live price ids (monthly and annual), safe to commit. The
   // live secret key + webhook signing secret are Worker secrets (set in the Cloudflare dashboard, or
   // via npx wrangler secret put STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET), never committed.
   "vars": {

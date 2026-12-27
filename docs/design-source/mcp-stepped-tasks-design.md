@@ -35,7 +35,7 @@ Read-only review against `landing-v2` @ 986a8f0 (`server/` is identical to `main
 18. **Added notes:**
     - The undo path: delete the steps, and the app's repair brings the big task back.
     - Never copy a parent rename onto its steps' `parent_title`.
-    - Agent ticks never close an Ours row (the server never touches `shared_ref`).
+    - The server never closes an Ours row (it never touches `shared_ref`). The app does, the next time it comes to Today.
     - Connectors cache `tools/list`.
     - `check-migrations.py` does not probe `slices` / `parent_id` / `silent_parent` / `complexity`. Every client upsert names them (`sync.ts:49-74`), so live sync is the proof they exist.
 
@@ -266,7 +266,7 @@ The REST API stays "CRUD + query". `add_steps` writes rows and spends no AI, so 
 | `decompositionId` / `Steps` | set, but device-only (`sync-merge.ts:25-32`) | not written (no column) | See section 5. |
 | Phases | children with no minutes | a step with no `minutes` and a `due` | No phase concept added. |
 | Slices | `{total, done: 0}` | same, integers | |
-| Ours copy | can be broken down | can be broken down | An agent tick never closes the shared row. The server never touches `shared_ref`, which is today's behaviour for every agent tick. |
+| Ours copy | can be broken down | can be broken down | The server never touches `shared_ref`, so an agent tick writes only the person's own copy. The app carries it to the shared row the next time it comes to Today. |
 
 **Sync:**
 - Every column used is synced and already live. **No migration.**

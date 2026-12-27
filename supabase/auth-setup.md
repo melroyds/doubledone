@@ -62,10 +62,10 @@ The branded template is in `supabase/email-templates/otp-code.html`, paste that 
 After saving, request a NEW code (old emails do not update). Type it into the app and
 ignore any link.
 
-## OTP length should be 6
-Authentication -> Providers -> Email -> "Email OTP Length" -> set to 6, to match the
-app's "6-digit code" copy. The code input accepts up to 10 chars defensively, so a
-longer setting still works, but 6 is the intended UX.
+## OTP length must be 6
+Authentication -> Providers -> Email -> "Email OTP Length" -> set to 6, and keep it there.
+The app's code field takes six digits and no more (`client/src/app/sign-in.tsx`), so a longer
+code could never be typed in. The connector sign-in page would take 6 to 8.
 
 ## URL configuration (only matters if you ever switch to magic links)
 Authentication -> URL Configuration -> set Site URL to https://doubledone.app and add

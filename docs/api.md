@@ -328,7 +328,7 @@ Send any of these. At least one is required.
 | `done` | A JSON boolean (`true` or `false`, not a string). |
 | `day` | A `YYYY-MM-DD` day, and a real one (`2026-02-30` is refused). With `done`: the day to tick or un-tick on a repeating task, your today unless you say (see [Days and time zones](#days-and-time-zones)). With a new `repeat` on a task that is already done, and no `done`: the day it was finished, so that finish is kept on that day. |
 | `due` | A `YYYY-MM-DD` day, or `null` to clear the date. Setting a day stops any repeat. As on create, only the shape is checked. |
-| `repeat` | A repeat rule, or `null` to stop repeating. Setting a rule clears the due day. |
+| `repeat` | A repeat rule, or `null` to stop repeating. Setting a rule clears the due day. On a task that is already done it opens the task again as a repeat (`done: false`, `completedAt: null`) and keeps its finish as a tick on the day it was finished. |
 | `partsTotal` | A whole number from 2 to 50 to track the task in parts, or `null` to make it one whole task again. See [Parts](#parts). |
 | `partsDone` | A whole number: how many parts are ticked, as an **absolute** count. See [Parts](#parts). |
 
@@ -369,7 +369,7 @@ the same:
   `{ "done": true, "repeat": null }` stops the repeat and closes the one-off it becomes.
 - Completing never ends a repeat. To stop one, send `"repeat": null`.
 - Skipping a day of a repeat is something only the app does. This API can see that a day was
-  skipped (it shapes `upcoming`) but cannot skip one.
+  skipped (it shapes `upcoming`, and Today with `repeats=true`) but cannot skip one.
 
 ### Parts
 
@@ -413,7 +413,7 @@ answer is a `409` saying the task changed just now: read it again and retry.
 
 A task broken into steps is the app's **Break it down**: the big task stays a task of its own,
 hidden (`hidden: true`), and each step is a task with a `parentId`. When the **last** step is
-ticked, here, by an agent or in the app, the big task closes itself and lands in the Lookback with
+ticked, here, by an agent or in the app, the big task closes itself and lands in the Calendar with
 its steps.
 
 ### Breaking a task down: `POST /tasks/{id}/steps`
@@ -449,8 +449,9 @@ read again before anything is removed: hidden means the breakdown stands, and th
 read that fails too removes nothing and is the same "may have landed" `502`. A token that expired in
 that moment is the `401`, and its message says the steps were added without the task being hidden,
 so list your tasks before you retry. The task's own title, due day and
-everything else about it are left as they were. Its `due` day stays, and the app's Calendar still
-shows it on that day, as it does for a task broken down in the app.
+everything else about it are left as they were. Its `due` day stays on the task, but the app's
+Calendar does not show it there while it waits on its steps, the same as for a task broken down in the
+app.
 
 **To undo a breakdown**, delete all its steps, done ones too. On its next open the app sees a big
 task with every step gone and brings it back to Today, open, as it was. Two or more done steps left
@@ -488,7 +489,7 @@ A task waiting on its steps (`hidden: true`) is a `409`: deleted alone, it would
 listed with nothing left to close. The `409` carries `stepIds`, the id of every step it still has,
 done ones too. Delete **all** of them, and the app brings it back on its next open, after which it
 deletes like any task. Leave two or more done steps behind and every step it has left is done, so
-the app's repair **finishes** it instead (it lands in Done today and the Lookback), and the message
+the app's repair **finishes** it instead (it lands in Done today and the Calendar), and the message
 says so when that is the case. Deleting a step deletes that step alone, the same as Remove in the
 app. A delete reads the task first, and if it changed between that read and the
 write (deleted or broken down elsewhere), the answer is a `409`: read it again and retry.
@@ -581,7 +582,10 @@ and never a leaked upstream status.
 - **Look-ahead** is 1 to 30 days.
 - **A breakdown** is 2 to 20 steps a call, each title up to 500 characters.
 - **No pagination parameter.** A list comes back as a single response, in the order shown in
-  [Reading](#reading-get-tasks).
+  [Reading](#reading-get-tasks). The database caps how many rows one read returns (1,000 is Supabase's
+  usual setting), and the plain list is oldest first with finished tasks included, so on a very long
+  list it is the newest tasks that are left out. For what is open, use `?today=true&repeats=true`,
+  `?upcoming` and `?q`.
 - **Rate limit.** About 60 calls a minute for each account, across all its apps and tokens. A sign-in
   that has ended is counted on its own, so an old app can't use up the calls of one you kept. Past it
   you get a `429` with `Retry-After`. Please check for changes no more often than your app needs:
@@ -601,7 +605,8 @@ fields above. Left out on purpose:
 - **Shared lists (Ours).** The API never reads or writes a shared list, so your partner's list and
   words are out of its reach. A task you have brought from Ours onto your own Today is a row in
   your own list, so it appears here like any other task you own, without its link to the shared
-  list.
+  list. When it is ticked here, the app marks it done on the shared list too, the next time you come to
+  Today.
 - **Anyone else's data.** Your verified token plus row-level security scopes every call to your
   account, and the Worker holds no elevated key. For a signed-in app it keeps your own sign-in keys,
   the long-lived one encrypted, and uses them only for your calls (see
@@ -609,7 +614,8 @@ fields above. Left out on purpose:
 - **The app's working detail.** Pins, "a lot" marks, effort estimates, the bookkeeping behind a
   tiny or combined task, per-day tick and skip lists and internal timestamps. (An app's token
   begins with your account's id, so treat tokens as opaque. The
-  tick and skip lists are read to shape `upcoming`, never returned, and whether a task was made
+  tick and skip lists are read to shape `upcoming` and Today with `repeats=true`, never returned, and
+  whether a task was made
   tiny is read only to leave its close to the app.) Parts are exposed, as `partsTotal` and
   `partsDone`, and so are step links, as `parentId`, `parentTitle` and `hidden`. Making a task tiny
   is app-only.
@@ -698,6 +704,7 @@ curl -s -X DELETE "$BASE/tasks/<id>" -H "Authorization: Bearer $TOKEN"
 | [`server/src/cadence.ts`](../server/src/cadence.ts) | `buildRecurrence`, the due-today maths and the per-day tick, shared with MCP |
 | [`server/src/steps.ts`](../server/src/steps.ts) | The parts arithmetic and its write guard, the step rows, and the finish walk, shared with MCP. [`settle-cases.json`](../server/src/settle-cases.json) holds the cases it and the app's own repair are both tested against |
 | [`server/src/verify.ts`](../server/src/verify.ts) | Token verification |
+| [`server/src/zone.ts`](../server/src/zone.ts) | Your own day: the time zone read from the verified token, or the UTC day without one. Shared with MCP |
 | [`server/src/oauth.ts`](../server/src/oauth.ts) | The browser sign-in, shared with MCP, and the hand-over from an app's token to yours |
 | [`server/src/index.ts`](../server/src/index.ts) | Routing on the Worker, including the request-size ceiling |
 | [`server/src/api.test.ts`](../server/src/api.test.ts) | The unit tests for the routes, body checks, read modes and task shape |

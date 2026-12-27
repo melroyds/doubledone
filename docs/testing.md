@@ -22,6 +22,7 @@ DoubleDone is tested in three layers:
 | Lint (`expo lint`, client only) | `npm run lint` | the Inspector when JS or TS is staged, and CI |
 | Secret scan | automatic | the Inspector on every added line, and CI over the full history |
 | Web build | `npx expo export -p web`, then the meta and version checks | CI |
+| Store listing copy | `node scripts/check-listings.mjs --play`, then `--appstore` | CI |
 | Manual end-to-end suite | [`qa/`](qa) | by hand, before a release |
 
 The Inspector is [`.githooks/pre-commit`](../.githooks/pre-commit), turned on once per clone with
@@ -34,15 +35,15 @@ that stands in front of a deploy. Pushes to other branches do not run CI.
 
 ## The numbers
 
-As of 2026-10-05, on release 1.8.0:
+As of 2026-12-27, on release 1.10.9:
 
 | Suite | Files | Tests |
 |---|---|---|
-| Client, [`client/src`](../client/src) (64 in `lib/`, 1 in `widget/`) | 65 | 1,230 |
-| Server, [`server/src`](../server/src) | 37 | 688 |
-| **Total** | **102** | **1,918** |
+| Client, [`client/src`](../client/src) (102 in `lib/`, 2 each in `widget/`, `components/` and `constants/`) | 108 | 2,425 |
+| Server, [`server/src`](../server/src) | 43 | 1,225 |
+| **Total** | **151** | **3,650** |
 
-Each suite runs in two to three seconds. The manual suite holds **477 cases**.
+The tests in each suite take about three seconds. The manual suite holds **670 cases**.
 
 Coverage floors, which fail CI when crossed:
 
@@ -51,8 +52,9 @@ Coverage floors, which fail CI when crossed:
 | Client, `src/lib` logic only ([`client/vitest.config.ts`](../client/vitest.config.ts)) | 90 | 90 | 90 | 85 |
 | Server, all of `src` ([`server/vitest.config.ts`](../server/vitest.config.ts)) | 70 | 85 | 70 | 73 |
 
-On 2026-10-05 the client logic measured 95.5% lines, 92.5% functions and 95.2% branches, and the server
-measured 81.2% lines, 93.5% functions and 83.9% branches. Both floors sit
+On 2026-12-27, under Vitest 4, the client logic measured 93.4% lines, 92.9% functions and 92.7% branches, and
+the server measured 89.1% lines, 95.3% functions and 85.5% branches. (Vitest 4 counts more precisely than
+Vitest 3 did, so the client reads a few points lower than before on the same tests.) Both floors sit
 below the real numbers with headroom, so a genuinely untested new function trips CI while a small
 refactor does not. The report is a text summary in the terminal. There is no HTML report.
 
@@ -90,7 +92,7 @@ Each row is here because a silent regression would cause harm someone would feel
 | Ours, the shared list | `ours-api`, `ours-sync`, `ours-merge`, `ours-bridge`, `ours-tick`, `pairing` | one household's list bleeds into another, a tick closes on one phone and not the other |
 | Money | `iap`, `premium-ui`, `entitlement`, `premium-flag`, `renewal`, `account` | a double charge, a paid feature locked, an Android screen naming a price or biller Google Play forbids, an account deleted with its subscription still running |
 | AI calls | `ai`, `triage`, `outcome` | a request the Worker cannot read, a Premium call that forgets the user's token |
-| Telemetry | `telemetry` | something leaves the device that should not. The test pins the allowlist at exactly twenty names, so growing it is a deliberate act |
+| Telemetry | `telemetry` | something leaves the device that should not. The test pins the allowlist name by name, so growing it is a deliberate act |
 | Calm by design | `day-tools`, `offers`, `hold`, `nudge`, `estimate`, `celebrate`, `reward`, `routines` | a tool offered at the wrong hour or held back without saying why, two asks stacked on a closed day, a nudge inside quiet hours |
 | Words and access | `i18n`, `spoken`, `menu-a11y` | a launch crash on Android's Hermes engine, a screen reader stumbling over a soft hyphen, a Menu label that misnames its doors |
 | Small promises | `leftoff`, `updates`, `widget-model` | a note that grows past one line, an update nudge that nags or never clears, a widget that overflows its slot |
@@ -100,10 +102,10 @@ Each row is here because a silent regression would cause harm someone would feel
 | Area | Tests | Risk if it breaks |
 |---|---|---|
 | The AI request contract | one per route: `clarify`, `decompose`, `plan`, `strategise`, `triage`, `split`, `tiny`, `combine`, `energy`, `ocr`, `lookbackSummary`, `chart`, `sequence`, `scrapbook` | the wrong model, an unbounded answer, a malformed reply that breaks the app instead of degrading calmly |
-| Identity | `api`, `mcp`, `oauth`, `premium`, `close-billing`, `mcp-grants` | a forged token reaching data, billing or the AI budget, PKCE skipped, the sign-in page revealing who has an account |
-| Billing | `stripe`, `revenuecat`, `revenuecat-api`, `entitlements`, `trials`, `comp` | a forged webhook, a sandbox purchase granting real Premium, one store switching off another store's live subscriber |
-| The edge | `index`, `lang`, `feedback`, `events`, `telemetry` | a foreign site spending the AI budget, a language field carrying instructions, free text reaching the usage counters |
-| One cadence engine | `cadence` | a repeat made by an agent or the REST API drifting in shape from one made in the app |
+| Identity | `api`, `app-sign-in`, `mcp`, `oauth`, `premium`, `store-premium`, `close-billing`, `mcp-grants` | a forged token reaching data, billing or the AI budget, PKCE skipped, the sign-in page revealing who has an account |
+| Billing | `stripe`, `revenuecat`, `revenuecat-api`, `entitlements`, `trials`, `feedback-month`, `comp` | a forged webhook, a sandbox purchase granting real Premium, one store switching off another store's live subscriber |
+| The edge | `index`, `lang`, `feedback`, `events`, `telemetry`, `scrapbook-purge` | a foreign site spending the AI budget, a language field carrying instructions, free text reaching the usage counters |
+| One cadence engine, one set of step rules, one today | `cadence`, `steps`, `zone` | a repeat made by an agent or the REST API drifting in shape from one made in the app, a big task closed too early, an agent working on the wrong day |
 | Running the service | `monitor`, `analytics`, `push`, `webpush`, `review-otp` | an alarm that never fires, a reminder that never sends |
 
 ## The AI request contract
@@ -134,8 +136,9 @@ the typecheck does.
   path, where the web preview can never see it. This types-only file fails `npm run typecheck` unless
   each pair exports the same names with mutually assignable types. Boolean flags are widened first, so a
   switch may differ in value per platform but never in kind. It covers `purchases` (base, iOS and
-  Android) and `storefront` (base and Android). A new `.ios.ts` or `.android.ts` split joins it the day
-  it is created. The `.web.ts` splits are not part of it.
+  Android), `storefront` (base and Android), and four pairs whose other half is a `.web.ts` file:
+  `store-review`, `reminders`, and the widget's `update` and `presence`. A new `.ios.ts` or `.android.ts`
+  split joins it the day it is created. The other `.web.ts` splits are not part of it.
 - **Schema drift** ([`client/src/lib/schema-drift.test.ts`](../client/src/lib/schema-drift.test.ts)).
   [`supabase/ours.sql`](../supabase/ours.sql) and [`supabase/ours-resume.sql`](../supabase/ours-resume.sql)
   each hold a copy of `join_pair` and of the shared-task origin trigger, on purpose: the migration must
@@ -195,12 +198,13 @@ account (sign-in and sync, account deletion, purchases on each store, shared lis
 the MCP round trip and the REST API, reminders, the widget, the keyboard, fonts and screen readers)
 lives in a fillable suite in [`qa/`](qa).
 
-- **477 cases.** P1 must pass before a release (225), P2 is important polish (212), P3 is edge cases
-  (40).
-- **Platform tags:** Both 362, Android 44, Web 25, Desktop 18, iOS 10, Worker 5, OAuth 4, API 3,
-  Setup 3, Device 2, Inspector 1.
-- **Largest areas:** Ours (124), Premium (61), Today (45), MCP (20), Capture (19), Settings (16). The
-  newest are LEFT-01 to LEFT-11, for "Where you left off" in 1.8.0.
+- **670 cases.** P1 must pass before a release (298), P2 is important polish (317), P3 is edge cases
+  (55).
+- **Platform tags:** Both 404, Android 73, Web 70, iOS + Android + Web 23, Desktop 22, iOS 19,
+  iOS + Android 17, Worker 15, API 10, OAuth 9, Setup 3, Device 2, iOS + Web 2, Inspector 1.
+- **Largest areas:** Ours (133), Premium (82), Today (54), MCP (33), Settings (29), Android (24),
+  Accessibility (23), Capture (21). The newest are API-08 to API-10, for signing your own app in to the
+  task API.
 - **One source of truth.** The `CASES` list in [`scripts/gen-test-suite.py`](../scripts/gen-test-suite.py)
   holds each case as (id, area, priority, test, steps, expected, platform).
   `python scripts/gen-test-suite.py` (it needs `openpyxl`) rewrites both

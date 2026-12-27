@@ -154,16 +154,16 @@ Checked on developer.apple.com screenshot-specifications and the App Review Guid
 - **Tier 4 (skip):** captioned iPad shots (`docs/appstore/ipad-13/` stays as it is until a universal build), an app preview video, and the iPhone Duo layout before its trigger.
 
 ### Files referenced
-- C:\Users\molte\Dropbox\Claude Output\Product Manager Portfolio\DoubleDone\scripts\play-assets.mjs
-- C:\Users\molte\Dropbox\Claude Output\Product Manager Portfolio\DoubleDone\scripts\screenshots.mjs
-- C:\Users\molte\Dropbox\Claude Output\Product Manager Portfolio\DoubleDone\scripts\landing-shots.mjs
-- C:\Users\molte\Dropbox\Claude Output\Product Manager Portfolio\DoubleDone\scripts\social-slides.mjs
-- C:\Users\molte\Dropbox\Claude Output\Product Manager Portfolio\DoubleDone\docs\appstore\listing-copy.md
-- C:\Users\molte\Dropbox\Claude Output\Product Manager Portfolio\DoubleDone\docs\appstore\capture.jpeg (shows Speak)
-- C:\Users\molte\Dropbox\Claude Output\Product Manager Portfolio\DoubleDone\docs\appstore\ours-room.jpeg (shows "Waiting for your person", and the corner smudge)
-- C:\Users\molte\Dropbox\Claude Output\Product Manager Portfolio\DoubleDone\docs\play-store\phone\capture.png (shows Speak)
-- C:\Users\molte\Dropbox\Claude Output\Product Manager Portfolio\DoubleDone\client\src\lib\speech.ts and C:\Users\molte\Dropbox\Claude Output\Product Manager Portfolio\DoubleDone\client\src\components\BrainDump.tsx (the Speak condition)
-- C:\Users\molte\Dropbox\Claude Output\Product Manager Portfolio\DoubleDone\client\app.json (supportsTablet false)
+- `scripts/play-assets.mjs`
+- `scripts/screenshots.mjs`
+- `scripts/landing-shots.mjs`
+- `scripts/social-slides.mjs`
+- `docs/appstore/listing-copy.md`
+- `docs/appstore/capture.jpeg` (shows Speak)
+- `docs/appstore/ours-room.jpeg` (shows "Waiting for your person", and the corner smudge)
+- `docs/play-store/phone/capture.png` (shows Speak)
+- `client/src/lib/speech.ts` and `client/src/components/BrainDump.tsx` (the Speak condition)
+- `client/app.json` (supportsTablet false)
 
 Sources: [Apple screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/), [App Review Guidelines 2.3](https://developer.apple.com/app-store/review/guidelines/). Third-party 2026 guides ([appscreenshotstudio](https://appscreenshotstudio.com/blog/iphone-app-store-screenshot-sizes-2026-required-vs-optional), [Adalo](https://studio.adalo.com/blog/app-store-screenshot-sizes-2026)) still say 6.9-inch is the only required size, so they predate Apple's new page.
 

@@ -7,10 +7,9 @@
 -- ours.sql installs the new one early, which turns that statement into a silent no-op and strands
 -- every backdated tombstone as immutable. Read-back 5 detects it and carries the remedy.
 --
--- DO NOT APPLY UNTIL THIS FILE HAS BEEN ADVERSARIALLY REVIEWED. The Phase 1 file had eight real
--- defects when written by hand, two of which silently disabled their own security controls, and
--- the panel's verdict was "do not apply as-is". This one touches the freeze, which is the feature's
--- only safety exit, so the bar is higher rather than lower.
+-- REVIEWED, THEN APPLIED (August 2026). Two review passes found twelve defects before it went near a
+-- database (docs/ours-resume-sql-review.md, and the decision log for 2026-08-09). Its functions were
+-- seen live with scripts/check-migrations.py on 2026-08-16.
 --
 -- ---------------------------------------------------------------------------
 -- WHAT THIS ADDS, AND THE ONE RULE IT MUST NOT BREAK
@@ -519,8 +518,8 @@ $$;
 revoke all on function public.sweep_shared_tombstones(uuid) from public, anon;
 grant execute on function public.sweep_shared_tombstones(uuid) to authenticated;
 
--- 3b. Normalise anything already carrying a backdated stamp, BEFORE any sweep caller is wired. Ours is
--- still behind ours_allowlist so this is tester data at most, but do not assume it.
+-- 3b. Normalise anything already carrying a backdated stamp, BEFORE any sweep caller is wired. (This
+-- ran in August 2026, while Ours was still behind its allowlist.)
 --
 -- THE ORDER IS LOAD-BEARING: this must run ABOVE the create-or-replace below, while ours.sql's old
 -- body (which ignores deleted_at entirely) is still live. The new body pins deleted_at to OLD on

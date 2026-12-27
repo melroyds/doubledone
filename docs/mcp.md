@@ -43,8 +43,10 @@ in with your email first. A connector is not a place to make a new account.
 
 ### claude.ai and Claude Cowork
 
-1. Open **Settings → Connectors → Add custom connector**.
-2. Name it `DoubleDone`, with the URL `https://api.doubledone.app/mcp`.
+1. Open [claude.ai/customize/connectors](https://claude.ai/customize/connectors), then **+ Add → Add
+   custom connector**. (Claude moves these menus from time to time, so the names may differ slightly.)
+2. Paste the URL `https://api.doubledone.app/mcp` and press **Continue**. Check that the name says
+   DoubleDone and the sign-in method is **OAuth**, then press **Add**.
 3. Claude finds that it needs to sign in and opens a small DoubleDone page. Enter your account
    email, then the 6-digit code it sends you.
 4. A consent screen says exactly what the connector may do (add, see, change, complete, remove,
@@ -62,7 +64,8 @@ in with your email first. A connector is not a place to make a new account.
 4. In a chat, add the connector and ask it to add or list your tasks. ChatGPT's Deep Research
    uses the `search` and `fetch` tools.
 
-There is no token to copy and nothing to re-paste every hour. The connection refreshes itself.
+There is no token to copy and nothing to re-paste every hour. The connection refreshes itself for 30
+days from the sign-in, and then the connector asks you to sign in again.
 
 ### Any other OAuth-capable client
 
@@ -172,9 +175,9 @@ asking first. The tools that write carry the protocol's cautious defaults.
   a repeat is ticked by the day. A `due` day is fine. See [Parts](#parts). For a task made of
   *different* steps, use [`add_steps`](#add_steps) instead. **The same thing done several times by
   one date is ONE task in parts**, never several near-identical copies: five card purchases due in
-  November is `parts: 5`, not five tasks. The tool's own description says so from the Worker
-  deploy after 2026-10-25 (MCP-27 checks it), because copies crowd the app's Later list, which folds
-  the far future by month to stay calm.
+  November is `parts: 5`, not five tasks. The tool's own description says so
+  (MCP-27 checks it), because copies crowd the app's Later list, which folds the far future by month to
+  stay calm.
 - With neither `due` nor `repeat`, the task is undated, which puts it on your Today.
 
 Replies `Added "Book the dentist" to today. [mcp-…]`, `Added "Renew the rego" for 2026-10-20.
@@ -222,7 +225,7 @@ It reads the task first, then decides, in this order:
    can pass `day` to tick a different one. Ticking the same day of a repeat twice says it was
    already ticked and changes nothing.
 3. A task **already done** answers "Already done." and writes nothing, so a second tick never
-   moves it in the Lookback.
+   moves it in the Calendar.
 4. A task **tracked in parts** moves forward one part, or `count` parts, and the last part closes
    it ("Ticked one part of "Watch Severance": 3 of 10 done. Pass count to complete_task to tick
    more, and 7 finishes it."). See [Parts](#parts).
@@ -248,14 +251,17 @@ the write matches nothing and the reply says so: "It changed just now. Try again
   **one** part, and the last step closes its big task), `false` reopens a one-off or un-ticks a
   day on a repeat. On a step, `false` reopens the step alone, never the big task it closed, as
   unticking a step in the app does.
-- `day`: with `done`, the day to tick or un-tick on a repeat. Defaults to your today.
+- `day`: with `done`, the day to tick or un-tick on a repeat. Defaults to your today. With a new
+  `repeat` on a task that is already done, and no `done`: the day it was finished.
 
 At least one change is required, and `parts` and `done` go one at a time, as do `parts` and a new
 `repeat`. A change of title or due day alone is one plain write. Anything with `parts`, `done` or a
 new `repeat` reads the task first and then lands in **one** write, judged on the task as it will
 stand, so `{ "repeat": null, "done": true }` stops the repeat and closes the one-off it becomes.
 A new repeat is refused on a task tracked in parts, a task waiting on its steps, and a step of a
-broken-down task, because each of those closes by being done once. Renaming a big task that waits
+broken-down task, because each of those closes by being done once. On a task that is already done,
+a new repeat opens it again as a series and keeps its finish as a tick on the day it was finished.
+Renaming a big task that waits
 on its steps is fine, and its steps keep the name they were made with (copying it onto them would
 rewrite rows a phone may be editing). An un-tick on a repeat holds
 **on the server only**: a device that already synced the tick brings it back on its next open,
@@ -300,7 +306,7 @@ the next tick.
 ### `delete_task`
 
 Removes a task by setting its tombstone, the same soft delete the app uses, so the removal syncs
-to your devices and nothing is destroyed. Replies "Removed." A task already removed answers "No
+to your devices. No tool or screen brings the task back. Replies "Removed." A task already removed answers "No
 matching task found." and its removal time stays as it was, because the app reads that time to
 keep Undo on offer and to recognise a task folded by Combine.
 
@@ -313,7 +319,7 @@ removed like any task.
 
 Done steps matter because an agent never sees them: `list_today`, `list_upcoming` and `search` show
 open tasks only. If two or more steps are left behind done, every step the big task has left is
-done, so the app's repair **finishes** it on its next open (into Done today and the Lookback) rather
+done, so the app's repair **finishes** it on its next open (into Done today and the Calendar) rather
 than bringing it back. So the refusal reads the steps first, and when that would happen it says so
 and names every one: "2 of its steps are already done, so removing only the open ones would mark it
 done. To remove it entirely, remove all of these, done ones too: [s1], [s2], [s3]. ..." With none
@@ -339,16 +345,17 @@ agreed, never `add_task` per step (that would make plain tasks that never close 
 is the one tool that spends AI time, so it carries the limits in
 [Limits and cost guards](#limits-and-cost-guards). As with the app's own AI features, the task
 text goes to Anthropic's Claude to write the steps, and a copy of the task and of the steps it
-offered is kept in DoubleDone's AI-call log without your account, name or network address, the
-same as the app's own Break it down (your `context` is not kept). See the
-[privacy policy](https://doubledone.app/privacy).
+offered is kept in DoubleDone's AI-call log, without your account, name or network address, the
+same as the app's own Break it down (your `context` is not kept). After 90 days the text is deleted
+from the log and only the rest of the row stays, such as which feature ran and whether it worked.
+Backups can hold it for up to 30 days more. See the [privacy policy](https://doubledone.app/privacy).
 
 ### `add_steps`
 
 The accept-the-plan tool. It writes linked steps exactly as the app's **Break it down** does: the
 big task is tucked away out of your list, its steps go on Today (or on the days given), and when
 the **last** step is ticked, through an agent or in the app, the big task closes itself as done and
-lands in the Lookback with them.
+lands in the Calendar with them.
 
 - `task_id`: a task already on your list to break down. **Or**
 - `title`: the big task to create together with its steps. One of the two, never both.
@@ -402,7 +409,7 @@ When `complete_task` (or `update_task` with `done: true`) closes a step, the ser
 big task. It finishes the big task **only when that is certain**: the big task is still hidden and
 open, it was broken down (not made tiny), it has two or more steps in its current round, and every
 step is done. Then it marks it done, dated to the step, so the whole thing lands on the same day in
-the Lookback, and carries on up a chain the same way. One rule, at every level.
+the Calendar, and carries on up a chain the same way. One rule, at every level.
 
 | What it finds | The reply |
 |---|---|
@@ -418,9 +425,11 @@ reads or writes that line. So it leaves them to the app's own repair, which runs
 DoubleDone opens and reaches the same end state. The reply then says neither "done" nor "back",
 because it may be either, and it never claims a close that did not land.
 
-A big task the agent finishes shows in **Done today** and the Lookback on your next open, without
+A big task the agent finishes shows in **Done today** and the Calendar on your next open, without
 the bloom, the same as one finished on another device. Ticking the last step **in the app** plays
-the bloom as always. No agent tick closes a "· Ours" copy's shared row.
+the bloom as always. An agent's tick on a "· Ours" copy writes only to your own list. Once the app has
+synced, the next time you come to Today it marks the item done on the shared list too, so your person
+sees it.
 
 ### `search` and `fetch`
 
@@ -474,7 +483,7 @@ stored shape, is in the [REST API's Recurrence section](api.md#recurrence).
 ## Days and time zones
 
 The server's "today" is **your own calendar day**, in the time zone your account keeps once you
-connect an assistant (since 2 Nov 2026, #24). That covers `list_today`, the `list_upcoming`
+connect an assistant (since 2 Nov 2026). That covers `list_today`, the `list_upcoming`
 window, a tick's default day, a repeat's default start and `every_n_days` anchor, `monthly`'s
 default day, `fetch`'s status line and the day a step's finish is dated to. A `day` the agent
 names on a write still wins.
@@ -584,6 +593,11 @@ One row per connection in the Worker's database (`mcp_grants`,
 - a cached short-lived access token, kept as it is so not every call needs a refresh, and when it
   expires.
 
+The sign-in service keeps its own records beside that row, in Cloudflare KV: the connector's
+registration (its name and addresses) for 90 days, and the sign-in itself (your account id, with your
+email inside an encrypted part) for at most 30 days. **Disconnect AI connectors** deletes the sign-in
+records too.
+
 When a call arrives and the cached token has less than a minute left, the Worker refreshes the
 session first. If Supabase rejects the refresh as dead (a `401`, `403` or `404`, or a `400` that says
 the session is over, which is what signing out of DoubleDone does), or the stored token will not decrypt, the connection is marked dead and the connector is told to sign in again. A brief failure (a network blip, an outage) never marks a
@@ -617,7 +631,8 @@ The tools read and write only your own rows in your own task list. Left out on p
   `break_down`, the steps it proposes.
 - **Shared lists (Ours).** No tool reads or writes a shared list, so your partner's list and words
   are out of reach. A task you have brought from Ours onto your own Today is a row in your own
-  list, so an agent sees it like any other task you own.
+  list, so an agent sees it like any other task you own. When it is ticked here, the app marks it
+  done on the shared list too, the next time you come to Today.
 - **Anyone else's data.** Your verified session plus row-level security scopes every call to your
   account.
 - **The app's working detail.** Pins, "a lot" marks, effort estimates, the bookkeeping behind a
@@ -629,8 +644,9 @@ The tools read and write only your own rows in your own task list. Left out on p
 - **The rest of the app.** Routines, rhythms, scrapbooks, settings, Premium and billing are not on
   this server. Skipping a day of a repeat is app-only too.
 - **AI steps added without a yes.** `break_down` never writes. Its steps reach your list only if
-  the agent then calls `add_steps` with the steps you agreed. Delete is a soft tombstone, so
-  nothing here shames a backlog or deletes anything for real, in keeping with the app.
+  the agent then calls `add_steps` with the steps you agreed. Removing is
+  the app's own soft delete, so it syncs to your devices, and nothing here shames a backlog, in
+  keeping with the app.
 
 ---
 
@@ -662,5 +678,6 @@ The tools read and write only your own rows in your own task list. Left out on p
 | [`server/src/cadence.ts`](../server/src/cadence.ts) | `buildRecurrence`, the due-today maths and the per-day tick, shared with the REST API |
 | [`server/src/steps.ts`](../server/src/steps.ts) | The parts arithmetic and its write guard, the step rows `add_steps` writes, and the finish walk (the app's own round and done rules, ported), shared with the REST API. [`settle-cases.json`](../server/src/settle-cases.json) holds the cases it and the app's own repair are both tested against |
 | [`server/src/verify.ts`](../server/src/verify.ts) | Token verification |
+| [`server/src/zone.ts`](../server/src/zone.ts) | Your own day: the time zone read from the verified token, or the UTC day without one. Shared with the REST API |
 | [`server/src/decompose.ts`](../server/src/decompose.ts) | The step-writing prompt `break_down` uses |
 | [`server/src/index.ts`](../server/src/index.ts) | How `/mcp` is routed between the two connect paths |

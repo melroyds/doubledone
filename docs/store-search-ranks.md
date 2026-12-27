@@ -2,7 +2,7 @@
 
 *Where DoubleDone appears in each store's public search, for the searches its listings target. Rerun with
 `python scripts/store-ranks.py --append`, which adds a dated section below with the same terms and countries every
-time. Ruana's keyword check, item 4 of Tier 1.*
+time. The outside growth review's keyword check, item 4 of Tier 1.*
 
 **Read it as a proxy.** The App Store column is the iTunes Search API (up to 200 iPhone apps, unpersonalised): close
 to search on a phone, not the same. The Play column, in the 2026-10-25 baseline only, was the first page of the
@@ -46,6 +46,18 @@ Too early to judge (the two to four weeks above), so this is a direction, not a 
 - **Lost:** Germany's plain "adhs" (87 to outside 188) and Australia's "autism planner" (179, at the edge, now outside).
 - **Spain and Mexico: still nothing,** a fortnight in. The pre-decided call: if they are still invisible at the
   second rerun (about 22 November), rework the Spanish name, subtitle and keywords in the next version.
+
+## Reading the second rerun (2026-12-19, two months after 1.9.0)
+
+It was due around 22 November and ran four weeks late, so it judges the wording over a longer stretch than planned.
+- **The searches the name spells out climbed almost everywhere.** "adhd to do list" is 4 in Australia (from 18) and 17
+  in the UK (from 43), "adhs to do liste" is 3 in Germany (from 12), "tdah liste de tâches" is 56 in France (from
+  109) and "adhd lista" is 7 in Italy (from 10). The US barely moved (29 to 33). The name is still the lever.
+- **Almost everything outside the name slipped.** "audhd" fell in all three English stores (Australia 21 to 37, the US
+  60 to 83), plain "adhd" in the UK went from 38 to 108, and "adhd planner", "to do list", "ocd planner" and
+  "neurodivergent planner" dropped out of Australia's results. The one gain is "adhd planner" in the US, at 123.
+- **Spain and Mexico: still nothing.** The call was made in advance, so the Spanish name, subtitle and keywords are
+  reworked in the next version that goes to the stores.
 
 ## Runs
 
@@ -188,3 +200,73 @@ Too early to judge (the two to four weeks above), so this is a direction, not a 
 | MX | doubledone | **1** |
 | MX | tdah | not in 195 |
 | MX | lista de tareas | not in 187 |
+
+### 2026-12-19
+
+| Store | Search | App Store |
+|---|---|---|
+| AU | doubledone | **1** |
+| AU | adhd to do list | **4** |
+| AU | adhd planner | not in 196 |
+| AU | adhd | not in 195 |
+| AU | to do list | not in 186 |
+| AU | calm planner | not in 187 |
+| AU | autism planner | not in 186 |
+| AU | audhd | **37** |
+| AU | ocd planner | not in 183 |
+| AU | neurodivergent planner | not in 195 |
+| AU | brain dump | not in 172 |
+| AU | task breakdown | not in 129 |
+| AU | shared to do list | not in 186 |
+| AU | couples to do list | not in 192 |
+| AU | household chores | not in 191 |
+| AU | low energy planner | not in 184 |
+| US | doubledone | **1** |
+| US | adhd to do list | **33** |
+| US | adhd planner | **123** |
+| US | adhd | not in 195 |
+| US | to do list | not in 185 |
+| US | calm planner | not in 191 |
+| US | autism planner | not in 190 |
+| US | audhd | **83** |
+| US | ocd planner | not in 184 |
+| US | neurodivergent planner | not in 196 |
+| US | brain dump | not in 178 |
+| US | task breakdown | not in 144 |
+| US | shared to do list | not in 166 |
+| US | couples to do list | not in 195 |
+| US | household chores | not in 189 |
+| US | low energy planner | not in 188 |
+| GB | doubledone | **1** |
+| GB | adhd to do list | **17** |
+| GB | adhd planner | not in 196 |
+| GB | adhd | **108** |
+| GB | to do list | not in 187 |
+| GB | calm planner | not in 186 |
+| GB | autism planner | not in 193 |
+| GB | audhd | **37** |
+| GB | ocd planner | not in 184 |
+| GB | neurodivergent planner | not in 196 |
+| GB | brain dump | not in 178 |
+| GB | task breakdown | not in 125 |
+| GB | shared to do list | not in 175 |
+| GB | couples to do list | not in 192 |
+| GB | household chores | not in 191 |
+| GB | low energy planner | not in 184 |
+| DE | doubledone | **1** |
+| DE | adhs to do liste | **3** |
+| DE | adhs | not in 189 |
+| DE | aufgabenliste | not in 170 |
+| FR | doubledone | **1** |
+| FR | tdah | not in 191 |
+| FR | liste de tâches | not in 189 |
+| FR | tdah liste de tâches | **56** |
+| IT | doubledone | **1** |
+| IT | adhd lista | **7** |
+| IT | lista cose da fare | **70** |
+| ES | doubledone | **1** |
+| ES | tdah | not in 195 |
+| ES | lista de tareas | not in 181 |
+| MX | doubledone | **1** |
+| MX | tdah | not in 196 |
+| MX | lista de tareas | not in 189 |

@@ -119,9 +119,9 @@ export default function SignInScreen() {
 
       {phase === 'email' && (
         <View style={styles.form}>
-          {/* The field says WHOSE email, in its own words. A real couple hit this on 2026-09-13:
-              walking toward "share with my wife", they met a bare email field and typed an address
-              believing it was the share action; it silently became an account instead. The label
+          {/* The field says WHOSE email, in its own words. From a field report (2026-09-13): on the way
+              to sharing a list, somebody met a bare email field and typed an address believing it was
+              the share action. It silently became an account instead. The label
               is the cheapest honest fix: the field itself now answers the question the subtitle
               was answering three lines too early. */}
           <Text style={styles.fieldLabel}>{t('signIn.emailLabel')}</Text>
@@ -164,7 +164,7 @@ export default function SignInScreen() {
           />
           {/* The OTHER code, caught in the wrong box: the Ours invite code mixes letters, the
               emailed sign-in code never does. The number-pad blocks typed letters but not a paste,
-              and on web nothing blocks them. Same field report: the wife entered one code in the
+              and on web nothing blocks them. Same field report: one code went in the
               other code's place, and neither surface said a word about it. A hint, never an
               auto-correction. */}
           {/[a-z]/i.test(code) && <Text style={styles.crossHint}>{t('signIn.codeLooksLikeOurs')}</Text>}

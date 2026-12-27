@@ -178,7 +178,7 @@ The first 116 characters of the description hold the audience, what the app does
   - No ads. No third-party trackers. Nothing sold.
   - Everything on this page is free. Premium adds a few optional extras, and its free month needs no card, so there's nothing to cancel.
   - Download all your tasks any time. Delete your account and synced data in Settings.
-  - *Founder note, small and set apart (see Decision 3):* DoubleDone is made in Melbourne by Melroy. He built it for friends and colleagues with ADHD and OCD, including people he has managed.
+  - *Founder note, small and set apart (see Decision 3):* DoubleDone is made in Melbourne by Melroy. He built it for friends with ADHD and OCD.
 - **Visual:** none.
 - **Before it ships:** confirm the card-free month is offered on iOS and Android as well as the web.
 - **Height:** ~480px.
@@ -344,8 +344,8 @@ Parity spec:
 **3. Does the founder line carry your name, and what exactly does it say?**
 - **My pick: first name and city, naming ADHD and OCD only,** because that's what is true.
 - **Why:** with zero reviews, provenance is the only honest stand-in, and a name is something a visitor can check.
-- **Cost:** your name goes on a public consumer product while you're interviewing. I think that helps you.
-- **Either way:** the App Store description says it was built with "ADHD, autistic and OCD friends and colleagues" in mind. Decide which version is true and make both surfaces say it.
+- **Cost:** your name goes on a public consumer product.
+- **Either way:** the App Store description names a wider group. Decide which version is true and make both surfaces say it.
 
 ---
 
@@ -357,8 +357,8 @@ Parity spec:
   - **Fix:** Use the policy's own words: 'No ads. No advertising identifiers or cross-app tracking. Nothing sold.' Before saying anything stronger, self-host Newsreader and Atkinson Hyperlegible on the web. The .ttf files are already in client/assets/fonts. Then drop the @import, which also removes a render-blocking request above the fold. Make that a separate commit with a decision-log line.
 - **[must]** The hard target for the first phone screen fails. I measured the live export at 390x844 with the fonts loaded. The drawn card's top sits at 722px in English, 761px in German and 780px in French. The German H1 runs to 3 lines and its sub to 5. The proposed hero adds height: the new kicker is longer (66 characters against 53, so 3 lines), and on phones a store badge plus an 'Or start in your browser' link replaces the 52px button. By my estimate the greeting and the weight-of-day line land at about 690 to 740px in English and about 800px in de and fr. Safari's visible area on a 390x844 iPhone is only about 660px. A 375x667 phone is worse.
   - **Fix:** Restructure the hero, don't just restyle it. On phones the order should be: kicker, H1, then a compact card (greeting, weight line, three rows, about 220px), then the action and the trust line. Alternatively, cut the sub to one sentence and the trust line to one line ('Free. No account. Stays on your device.'). Make the acceptance check concrete: greeting and weight line visible at 375x667 and 390x844 in en, de and fr, measured with the fonts loaded.
-- **[must]** The founder note says he built it for colleagues with ADHD and OCD 'including people he has managed.' On a public page with his name on it, while he is interviewing, that clause narrows the group to a small, findable set of former direct reports. In effect it puts their health conditions on the open web. Once Google has crawled it, it is cached and hard to take back.
-  - **Fix:** Drop the clause: 'DoubleDone is made in Melbourne by Melroy. He built it for friends and colleagues with ADHD and OCD.' That still matches CLAUDE.md, never implies 'one of us', and names nobody. Move the note out of the privacy facts block and into the closing or the footer, where a story belongs.
+- **[must]** The founder note names a small, findable group on a public page with his name on it, and in effect puts their health conditions on the open web. Once Google has crawled it, it is cached and hard to take back.
+  - **Fix:** Use: 'DoubleDone is made in Melbourne by Melroy. He built it for friends with ADHD and OCD.' It never implies 'one of us', and names nobody. Move the note out of the privacy facts block and into the closing or the footer, where a story belongs.
 - **[should]** 'Rhythms. Gentle phone nudges for water or meds.' The one-tap meds preset was removed (decision-log 2026-09: only the Water suggestion remains). The app's own copy (routines.rhythmIntro) says 'like a glass of water or a stretch'. The app also tells Android users 'Nudges arriving late, or not at all?' (routines.batteryHint). Selling medication reminders from an app whose nudges can arrive late is exactly the 'medication adherence' framing the review bans in its own list. It also sits badly beside 'not a medical device' and Play's Health apps declaration.
   - **Fix:** Use the app's line: 'Rhythms. Gentle nudges through the day, like a glass of water or a stretch. They never land on your list.' Keep meds off the marketing page.
 - **[should]** The review misreads where Begin goes. Begin goes to /today (app/index.tsx), and Today sends a first-time visitor to /welcome (today.tsx around line 583). So a fresh visitor meets the nine-step onboarding, not Today v3. Its first screen has a banner photo and the tagline 'A calmer kind of to-do.', the phrase the review is retiring. Its later steps (safetynet, keep, finished, shared, premium) teach the same features again. So after 8 or more screens of features, the visitor sits through the same tour a second time. welcome.tsx also states the opposite design rule in its header: 'curate, don't catalogue.'

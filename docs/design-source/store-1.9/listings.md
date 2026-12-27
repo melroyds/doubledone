@@ -1,10 +1,10 @@
 
 # Items #3 (store keywords) and #6 (medical line): findings and drafts
 
-I changed nothing in the repo. The drafts and the two checking scripts are in the scratchpad:
-- `C:/Users/molte/AppData/Local/Temp/claude/C--Users-molte-Dropbox-Claude-Output-Product-Manager-Portfolio-DoubleDone/f22769e4-9c0a-44e4-a78a-01fb40b78a1a/scratchpad/drafts/appstore-desc-en.txt` (3,970 of 4,000)
-- `.../drafts/play-full-en.txt` (3,832 of 4,000. It passes a copy of `check-listings.mjs`'s forbidden and protected rules. I also added a "free trial" ban, because Google gives "Try Premium free" as its own example of a violation.)
-- `.../drafts/count.py` and `.../drafts/gate.mjs` count every field below.
+I changed nothing in the repo. The drafts and the two checking scripts were local and are not kept:
+- `appstore-desc-en.txt` (3,970 of 4,000)
+- `play-full-en.txt` (3,832 of 4,000. It passes a copy of `check-listings.mjs`'s forbidden and protected rules. I also added a "free trial" ban, because Google gives "Try Premium free" as its own example of a violation.)
+- `count.py` and `gate.mjs` count every field below.
 
 ## Summary
 1. **Two of the docs do not match what is live.** I read both store pages on 2026-10-19:
