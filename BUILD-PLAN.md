@@ -42,6 +42,16 @@ The product is complete. Grouped by theme; every commit and its reasoning is in 
 
 ## Now and next
 
+**ANYBODY'S OWN APP CAN SIGN IN TO THE TASK API, LIVE 2026-12-27** (Melroy: "It shouldn't just be for him but for everybody
+please", then his explicit permission to deploy, merge and start the clean-up). The first outside integrator asked, which
+was the trigger. Worker `121474a7` from `2aeec85` (the rollback is `81e7970f`, the same but for the new `API_LIMITER`).
+Checked live without signing anyone in: every refusal and header as built, OpenAPI 1.5.0, the browser links refused, and an
+AI connector made before the deploy listed Today on the new version without reconnecting. The hourly tick now deletes a
+connection's email and keys 31 days after its sign-in, which can't be undone. The guide is
+[`docs/api.md`](docs/api.md#sign-your-app-in), the reasons and two rounds of review are in the decision log (2026-12-27).
+**Next:** API-08 on a real account, two minutes with the guide's sample and an emailed code, then API-09 and API-10. The
+privacy page inside the phone apps keeps its older words until the next store build.
+
 **1.10.9 IS LIVE ON BOTH STORES (seen 2026-12-10).** Apple approved build 51 and released it automatically at 22:01
 UTC on 2026-12-07 (9:01am on the 8th in Melbourne), and Apple's lookup reads 1.10.9. The Play listing reads 1.10.9 in
 AU, US and GB, dated 7 Dec 2026 (versionCode 42 at 100%). The Finished fold, the active-device counts, the backup

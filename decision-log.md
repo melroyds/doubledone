@@ -12764,4 +12764,10 @@ OAuth `resource` parameter set to one surface is refused on the other.
 desktop app on a port nobody registered, 29 days of refreshing and the refusal on day 30, a token for the wrong surface,
 a store outage, Supabase busy, a sign-out, two devices, and a pasted token that never touches any of it. `api.test.ts` holds the
 new list, the limiter and the `503`, and `mcp-grants.test.ts` gone and later. Each fix was taken out in turn to see its test fail. Before the change, the same sign-in on `/api/v1` answered `401`. Manual: API-08, API-09, API-10, and API-03 and
-LEG-08 brought up to date. **Can be rolled back:** all of it, with a Worker rollback. No migration, no stored shape.
+LEG-08 brought up to date. **Can be rolled back:** all of the code, with a Worker rollback. No migration, no stored shape. **Can't be rolled back:** the
+rows the clean-up has deleted.
+
+**Shipped 2026-12-27.** Melroy asked to be told before anything merged, was told what the clean-up would delete, and gave
+explicit permission for the deploy and the merge ("Do what you think is right for part that can't be undone"). The Worker
+went first, `121474a7`, so the Allow page was fixed before this log was public. Then the merge, which brought the web's
+privacy page and the guide.
