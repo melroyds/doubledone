@@ -119,6 +119,10 @@ jobs:
           node scripts/check-landing-boot.mjs
           grep -q 'class="act-desktop"' client/dist/index.html
           test "$(ls client/dist/landing/*.webp | wc -l)" -eq 60
+          # The film (2026-12-27): both shapes, their pictures, and the words in every language.
+          for f in wide.mp4 tall.mp4 wide.webp tall.webp en.vtt de.vtt es.vtt fr.vtt it.vtt; do
+            test -s "client/dist/landing/film/$f"
+          done
           # Self-hosted fonts: the files ship, and nothing in the page asks Google for them.
           test -f client/dist/fonts/newsreader-600.woff2
           test -f client/dist/fonts/atkinson-400.woff2
