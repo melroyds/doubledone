@@ -12787,8 +12787,11 @@ is found exactly as expected.
 - **Required checks on `main`.** One person pushes to it, and the local hook runs the same checks before the commit exists.
 - **A code of conduct file.** There is no community here yet to hold to one.
 
-**Comes later.** The corrected wording inside `server/` (what the connector says when it removes a task, and the API page)
-reaches people with the next Worker deploy. Nothing in the app itself changed.
+**Live the same day.** The corrected wording inside `server/` (what the connector says when it removes a task, and the API
+page) went out as Worker `977e1a50`. A review before that deploy found one more thing: a create can fail after its rows are
+saved, and an app told to "try again" would add them twice. So after a `POST`, and after the three connector tools that add
+or tick something, the answer now says it may have gone through and to look at the list first. Making the retry itself
+harmless, with a key the app sends, waits until somebody needs it. Nothing in the app itself changed.
 
 **Checks.** Type-check, lint, all 3,650 tests, the store listing gate, every relative link in the docs, and a search for each
 detail that was taken out. **Can be rolled back:** all of it, though a page somebody has already read stays read.

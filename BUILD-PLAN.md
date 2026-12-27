@@ -50,9 +50,10 @@ The product is complete. Grouped by theme; every commit and its reasoning is in 
 against the code and the live product, and a second one checked what they found. The README, the guides, the store records,
 the test plan and this page now say what is true at 1.10.9. New: [`CONTRIBUTING.md`](CONTRIBUTING.md), a bug form, a
 GitHub release for every version the stores have carried, and patched build tools. What was decided, and what was left
-alone, is in the decision log. **Next:** (1) the corrected wording in `server/` (the connector's tool descriptions and the
-API page) goes live with the next Worker deploy, on Melroy's word, (2) the Spanish store name, subtitle and keywords, due
-since the December rank check ([`docs/store-search-ranks.md`](docs/store-search-ranks.md)).
+alone, is in the decision log. The corrected wording in `server/` (the connector's tool descriptions, the API page, and what
+an app is told after a lost reply) went live the same day as Worker `977e1a50` (rollback `121474a7`). **Next:** the Spanish
+store name, subtitle and keywords, due since the December rank check
+([`docs/store-search-ranks.md`](docs/store-search-ranks.md)).
 
 **ANYBODY'S OWN APP CAN SIGN IN TO THE TASK API, LIVE 2026-12-27** (Melroy's call: open to everybody, not to one
 person, then his explicit permission to deploy, merge and start the clean-up). The first request came in, which was the

@@ -17,8 +17,9 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
-_Live on the server and the web since 2026-12-27 (Worker `121474a7`, merged as `301c71c`), except where a line says
-otherwise. The privacy page inside the phone apps keeps its older words until the next store build._
+_Live on the server and the web since 2026-12-27: the sign-in as Worker `121474a7` (merged as `301c71c`), the wording
+under Changed as Worker `977e1a50`. The privacy page inside the phone apps keeps its older words until the next store
+build._
 
 ### Added
 
@@ -33,7 +34,7 @@ otherwise. The privacy page inside the phone apps keeps its older words until th
 ### Changed
 
 - The sign-in page's error lines, the API's `401` and both privacy copies now speak about apps as well as AI assistants.
-- **The task API's page and the connector's tools describe themselves more exactly** (with the next Worker deploy):
+- **The task API's page and the connector's tools describe themselves more exactly**:
   removing a task can't be undone, a monthly repeat takes its day from `start` or today, `?today=true` includes earlier
   days still open, and the `500` and `502` answers are listed. When our side fails after an app or an assistant adds
   something, the answer says it may have been saved, so look before trying again and nothing is added twice.
