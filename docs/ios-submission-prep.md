@@ -314,7 +314,7 @@ These are your answers. Everything is traced to code.
 | Contact Info, Name (the shared-list label, added 2026-10-19) | Yes | **Yes** | No | App Functionality |
 | User Content, Other User Content (task text) | Yes | **Yes** | No | App Functionality, Analytics |
 | User Content, **Photos or Videos** | **Yes** | **Yes** | No | App Functionality |
-| User Content, Customer Support | Yes | No | No | App Functionality |
+| User Content, Customer Support (linked since 2026-12-28) | Yes | **Yes** | No | App Functionality |
 | Identifiers, User ID | Yes | **Yes** | No | App Functionality |
 | Identifiers, Device ID | Yes | **Yes** | No | App Functionality |
 | Purchases, Purchase History | Yes | **Yes** | No | App Functionality |
@@ -325,7 +325,7 @@ These are your answers. Everything is traced to code.
 | Financial Info | No | | | |
 | Contacts, Browsing History, Search History, Sensitive Info, Audio Data | No | | | |
 
-**One answer to change (found 2026-12-28), at any time and without a new version.** Set **User Content, Customer Support** to **Linked: Yes**, then correct the row above. A note can be matched to an account already: when a month is given for one, our database keeps the account and the moment, and the note's email carries nearly the same time. A signed-in person's note also travels with their sign-in token, the reason Photos or Videos is linked. From the first iPhone build after 1.10.9 the note screen also says "Want a reply? Add your email to your note.", so a note can arrive with the writer's address in it. [Apple](https://developer.apple.com/app-store/app-privacy-details/) counts data as linked unless what identifies the person is taken out before it is collected, and lets the answers be updated without an app update. Email Address needs no change: it is already Yes, Linked, App Functionality, and Apple's App Functionality includes customer support.
+**Customer Support has been linked since 2026-12-28.** It was changed and published in the console that evening, which needs no new version. A note can be matched to an account: when a month is given for one, our database keeps the account and the moment, and the note's email carries nearly the same time. A signed-in person's note also travels with their sign-in token, the reason Photos or Videos is linked. From the first iPhone build after 1.10.9 the note screen also says "Want a reply? Add your email to your note.", so a note can arrive with the writer's address in it. [Apple](https://developer.apple.com/app-store/app-privacy-details/) counts data as linked unless what identifies the person is taken out before it is collected, and lets the answers be updated without an app update. Email Address needs no change: it is already Yes, Linked, App Functionality, and Apple's App Functionality includes customer support.
 
 **Tracking: No.** No IDFA, no ATT prompt, no ad SDK, no data broker, no cross-app linking. Do not add `NSUserTrackingUsageDescription`.
 

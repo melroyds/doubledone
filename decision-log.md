@@ -12984,8 +12984,9 @@ else about the person, because the privacy policy promises that. So nobody who w
 - Saying on the screen that Claude never sees the address: one more line on a screen that has to stay short. The policy
   says it.
 
-**The stores.** One answer on each store's privacy form has to change ([`docs/operations.md`](docs/operations.md),
-Cutting a release, step 8). The App Store's was due already: when a month is given for a note, our record keeps the
+**The stores.** One answer on each store's privacy form has to change. The App Store's did on 2026-12-28, and Google
+Play's does with the next Android build ([`docs/operations.md`](docs/operations.md), Cutting a release, step 8). The App
+Store's was due already: when a month is given for a note, our record keeps the
 account and the moment, and the note's email carries nearly the same time, so the two can be matched.
 
 **Tests.** `feedback-month.test.ts` holds what the check is sent in every way of typing an address we could think of, and
