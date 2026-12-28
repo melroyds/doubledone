@@ -13000,8 +13000,9 @@ that an address alone gives nothing and spends nothing. `note.test.ts` holds the
 `device-claims.test.ts` holds both copies of the policy, and the support page, to their words. The screen was measured in
 180 combinations of language, phone size, text size and state, and in 120 with a keyboard up: Send always clears it by 16,
 and the top of the box goes under the bar no more often than before. In 147 more, in Chrome's engine and in Safari's, the
-answer about a month lands after the keyboard, and Send clears it there too. No phone has been tried yet. Manual: MON-11,
-with MON-03 and MON-09 brought up to date.
+answer about a month lands after the keyboard, and Send clears it there too. That evening Melroy sent a real note by the
+steps for a phone, about 1,000 words with an address at the end, and all of it arrived. Manual: MON-11, with MON-03 and
+MON-09 brought up to date.
 
 ## 2026-12-28: a long note can be sent, because the box and the server now stop at the same place
 
@@ -13045,5 +13046,5 @@ how much the check reads. In the browser, with the real Worker code running on t
 characters, an old draft of 5,200 and a full 16,000 in Japanese were each sent in the engines of Chrome, Safari and
 Firefox, and every email came back whole. Japanese was also typed right at the limit, in Chrome's. The screen was compared
 with the one before in 60 combinations of phone size, language, text size and state, with the keyboard up: nothing
-moved, and Send clears the keyboard by 16. No phone has been tried. What an iPhone and an Android phone do at the limit
-was read in React Native's own code. Manual: MON-12.
+moved, and Send clears the keyboard by 16. The real note in the entry above proved this one too. What an iPhone and an
+Android phone do at the limit itself was only read in React Native's own code. Manual: MON-12.

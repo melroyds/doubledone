@@ -49,14 +49,16 @@ The product is complete. Grouped by theme; every commit and its reasoning is in 
 **A NOTE CAN ASK FOR A REPLY, LIVE ON THE WEB 2026-12-28.** A note reaches us with nothing that says who wrote it, so we
 could answer nobody. The note screen now says "Want a reply? Add your email to your note.", and its hint also asks how
 people found us. Claude is never sent the address, and the privacy policy says what we use it for. Reasons in the decision
-log. The Worker went live first (`b0123fe9`), because the one before it would send Claude the whole note. **Next:** MON-11
-on a phone's browser. The phone apps get the line with their next build. Both stores'
-privacy forms were compared with our own tables and corrected the same evening, and Google's gets one more answer with
-the next Android build ([`docs/operations.md`](docs/operations.md), Cutting a release, step 8).
+log. The Worker went live first (`b0123fe9`), because the one before it would send Claude the whole note. Melroy sent a
+real note that evening by the steps for a phone, about 1,000 words with an address at the end, and all of it arrived. The
+phone apps get the line with their next build. Both stores' privacy forms were compared with our own tables and corrected
+the same evening, and Google's gets one more answer with the next Android build
+([`docs/operations.md`](docs/operations.md), Cutting a release, step 8).
 
 **A LONG NOTE CAN BE SENT, LIVE 2026-12-28.** The server turned away a note over 4,000 characters, and the app only said
 to try again. The box and the server now both stop at 16,000, about 2,800 words. Reasons in the decision log. The Worker
-(`0d1de59d`) went first and fixed the phone apps people already have too. **Next:** MON-12, a long note sent from a phone.
+(`0d1de59d`) went first and fixed the phone apps people already have too. The same real note proved this one. What is left
+of MON-12 is a paste over the limit, and a Japanese or Chinese keyboard on an iPhone.
 
 **THE FILM ON THE FRONT PAGE, LIVE 2026-12-27, together with the Safari notice.** Melroy: "DoubleDone's web splash page
 should absolutely have the video in there explaining how it all works", and on the evening of the 27th, with the music and
