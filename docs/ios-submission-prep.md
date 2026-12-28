@@ -306,7 +306,9 @@ Only English is required to reach Ready to Submit. You have `es`, `fr` and `it` 
 
 These are your answers. Everything is traced to code.
 
-**Checked against the console on 2026-10-19:** until then App Privacy held only five of these (Email Address, Other User Content, User ID, Device ID, Purchase History). Product Interaction, Photos or Videos, Customer Support, Name and Other User Content's Analytics purpose were added at the 1.9.0 console run. Photos or Videos is **linked** because the scan request carries the user's sign-in token, even though the photo is never stored: Apple counts data as linked unless it is de-identified before it leaves the device.
+**Checked against the console on 2026-10-19:** until then App Privacy held only five of these (Email Address, Other User Content, User ID, Device ID, Purchase History). Product Interaction, Photos or Videos, Customer Support and Name were added at the 1.9.0 console run. **Compared line by line on 2026-12-28,** when Photos or Videos and Customer Support became linked and Other User Content gained its Analytics purpose, so the table is what the console holds since then. Photos or Videos is **linked** because the scan request carries the user's sign-in token, even though the photo is never stored: Apple counts data as linked unless it is de-identified before it leaves the device.
+
+**A trap in Apple's form (2026-12-28).** When you tick a new purpose for a data type, the next window shows the old "linked" answer as already chosen, but the new purpose is saved as **not linked** unless you click the answer yourself. Click No, then Yes, and publish. Then open See Details under Product Page Preview: a data type listed under both headings is the sign that it went wrong.
 
 | Apple data type | Collected | Linked to identity | Tracking | Purpose |
 |---|---|---|---|---|

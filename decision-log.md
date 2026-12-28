@@ -12987,7 +12987,10 @@ else about the person, because the privacy policy promises that. So nobody who w
 **The stores.** One answer on each store's privacy form has to change. The App Store's did on 2026-12-28, and Google
 Play's does with the next Android build ([`docs/operations.md`](docs/operations.md), Cutting a release, step 8). The App
 Store's was due already: when a month is given for a note, our record keeps the
-account and the moment, and the note's email carries nearly the same time, so the two can be matched.
+account and the moment, and the note's email carries nearly the same time, so the two can be matched. Comparing the
+whole of Apple's form with our own table that evening put two more answers right. Photos are linked to the person,
+because a scan is sent with their sign-in. And what people type is also used for analytics, because we keep a copy
+without their name to improve the app, as the privacy page says.
 
 **Tests.** `feedback-month.test.ts` holds what the check is sent in every way of typing an address we could think of, and
 that an address alone gives nothing and spends nothing. `note.test.ts` holds the same word count in the app, and
