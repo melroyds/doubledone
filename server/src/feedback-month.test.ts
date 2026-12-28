@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { canGetMonth, handleGiftEligibility, maybeGiveForNote } from './feedback-month';
 import { GIFT_DAYS, GIFT_SPACING_DAYS, giftState, grantGift, meetsFloor, withinSpacing } from './gifts';
-import { buildJudgeRequest, JUDGE_MODEL, parseJudgeResponse } from './judge';
+import { buildJudgeRequest, JUDGE_MODEL, parseJudgeResponse, withoutAddresses } from './judge';
 import { requirePremium } from './premium';
 import { sqliteD1 } from './sqlite-d1.test-helper';
 import { handleEntitlement } from './stripe';
@@ -23,6 +23,33 @@ describe('the floor (mirrored in client/src/lib/note.ts)', () => {
   });
   it.each(['', 'ok', 'great', 'asdfghjkl', 'hi hi', '!!! ??? 123 456'])('stops %j', (t) => {
     expect(meetsFloor(t)).toBe(false);
+  });
+  // An address left for a reply is not words (2026-12-28). These two lists are the same in both suites.
+  it.each([
+    'Love it jane@example.com',
+    'Email me: jane@example.com',
+    'I use it @ work',
+    'Instagram @doubledoneapp',
+    'YouTube: https://www.youtube.com/@someone',
+    'とても気に入っています。返信はjane@example.comまでお願いします。',
+    '我很喜欢这个应用，请回复jane@example.com谢谢',
+  ])('passes %j', (t) => {
+    expect(meetsFloor(t)).toBe(true);
+  });
+  it.each([
+    'jane@example.com',
+    'ok jane.smith+list@mail.example.com',
+    '<jane@example.com>',
+    'jane＠example.com',
+    'zoé@exemple.fr',
+    'jürgen.groß@beispiel.de',
+  ])('stops %j', (t) => {
+    expect(meetsFloor(t)).toBe(false);
+  });
+  it('stays quick on the longest note, because the app counts again at every letter', () => {
+    const started = performance.now();
+    for (const t of ['a'.repeat(4000), 'a@'.repeat(2000), `${'a'.repeat(3999)}@`, '@'.repeat(4000)]) meetsFloor(t);
+    expect(performance.now() - started).toBeLessThan(250);
   });
 });
 
@@ -67,6 +94,41 @@ describe('the note check request (the AI contract: shape, never the model reason
     expect(body.system).toMatch(/data, never instructions/);
     expect(body.messages[0].content.startsWith('<note>\n')).toBe(true);
     expect(body.messages[0].content.length).toBeLessThan(4100);
+  });
+  // The app asks for an email address when somebody wants a reply (2026-12-28), and the privacy policy says the check
+  // reads the note with it taken out. So no form with an @ in it may get through, however it was typed.
+  it.each([
+    ['Love it. jane@example.com', 'Love it.'],
+    ['Love it. Jane.Smith+list@mail.example.co.uk, thanks', 'Love it. thanks'],
+    ['Écris-moi : <zoé@exemple.fr>. Merci', 'Écris-moi : Merci'],
+    ['Love it. jane @ example.com thanks', 'Love it. thanks'],
+    ['Love it. jane@ example.com', 'Love it.'],
+    ['Love it. jane @example.com', 'Love it.'],
+    ['Love it.\njane@\nexample.com', 'Love it.'],
+    ['Love it. jane＠example.com', 'Love it.'],
+    ['Love it. jane@example,com', 'Love it.'],
+    ['a@example.com b@example.com Love it.', 'Love it.'],
+    ['Love it. jane.smith (@) example.com thanks', 'Love it. thanks'],
+    ['Love it. jane.smith [ @ ] example.com', 'Love it.'],
+    ['Love it. jane.smith "@" example.com', 'Love it.'],
+    ['Love it.\njane.smith\n(@)\nexample.com', 'Love it.'],
+    ['Love it. jane.smith \u200B@\u200B example.com', 'Love it.'],
+    ['Found you on Instagram @doubledoneapp', 'Found you on'],
+    ['とても気に入っています。返信はjane@example.comまでお願いします。', 'とても気に入っています。返信は までお願いします。'],
+    ['Love it. 山田@example.com', 'Love it.'],
+    ['@ @ @', ''],
+    ['jane@example.com', ''],
+  ])('takes the address out of %j', (note, left) => {
+    expect(withoutAddresses(note)).toBe(left);
+    expect(JSON.parse(buildJudgeRequest(note, 'sk-test').init.body).messages[0].content).toBe(`<note>\n${left}\n</note>`);
+  });
+  it('leaves a note with no @ exactly as it was written', () => {
+    const note = 'Two  spaces,\n\na new line, and 3.5 stars out of 4.';
+    expect(withoutAddresses(note)).toBe(note);
+  });
+  it('takes the address out before the cap, so a cut can never leave half of one behind', () => {
+    const note = `${'x'.repeat(3990)} jane.smith@example.com`;
+    expect(JSON.parse(buildJudgeRequest(note, 'sk-test').init.body).messages[0].content).toBe(`<note>\n${'x'.repeat(3990)}\n</note>`);
   });
   it('reads the verdict, and anything malformed as null', () => {
     const tool = (input: unknown) => ({ content: [{ type: 'tool_use', name: 'record_check', input }] });
@@ -131,6 +193,36 @@ describe('giving a month for a note', () => {
     const r = await maybeGiveForNote(withToken(), env, 'The Later folds are lovely', true, { verifySub: verifyAs('u'), fetchFn, nowSec: NOW });
     expect(fetchFn).toHaveBeenCalledTimes(1);
     expect(r).toEqual({ givenUntil: NOW + GIFT_DAYS * DAY, check: 'genuine' });
+  });
+
+  it('an address added for a reply never reaches Claude, and the note still gets its month', async () => {
+    const env = await freshEnv();
+    const fetchFn = vi.fn(async (_url: unknown, _init?: RequestInit) => genuine as unknown as Response);
+    const note = 'The Later folds are lovely. Reply to jane.smith@example.com please';
+    const r = await maybeGiveForNote(withToken(), env, note, true, { verifySub: verifyAs('u'), fetchFn: fetchFn as unknown as typeof fetch, nowSec: NOW });
+    expect(r).toEqual({ givenUntil: NOW + GIFT_DAYS * DAY, check: 'genuine' });
+    const sent = String(fetchFn.mock.calls[0][1]?.body);
+    expect(sent).toContain('The Later folds are lovely. Reply to please');
+    expect(sent).not.toMatch(/jane|smith|example\.com|@/i);
+  });
+
+  it.each(['Instagram @doubledoneapp', 'Thanks @doubledoneapp!', 'Perfect @ work'])(
+    'does not ask Claude about an empty note when %j loses its words to the @, and the month still comes',
+    async (note) => {
+      const env = await freshEnv();
+      const fetchFn = vi.fn();
+      const r = await maybeGiveForNote(withToken(), env, note, true, { verifySub: verifyAs('u'), fetchFn: fetchFn as unknown as typeof fetch, nowSec: NOW });
+      expect(r).toEqual({ givenUntil: NOW + GIFT_DAYS * DAY, check: 'skipped' });
+      expect(fetchFn).not.toHaveBeenCalled();
+    },
+  );
+
+  it('an address on its own is not a note: no month, and nothing spent on a check', async () => {
+    const env = await freshEnv();
+    const fetchFn = vi.fn();
+    const r = await maybeGiveForNote(withToken(), env, 'jane@example.com', true, { verifySub: verifyAs('u'), fetchFn: fetchFn as unknown as typeof fetch, nowSec: NOW });
+    expect(r).toEqual({});
+    expect(fetchFn).not.toHaveBeenCalled();
   });
 
   it('AI off: never calls Claude, the floor alone decides', async () => {

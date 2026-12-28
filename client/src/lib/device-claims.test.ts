@@ -56,6 +56,39 @@ describe('the privacy copies say what you write is never sent to us, and name An
   });
 });
 
+// The note screen asks for an email address when somebody wants a reply (2026-12-28). The promises that go with it are
+// kept elsewhere: the email says nothing else about who wrote (server/src/feedback.ts), the address is used only to
+// answer, and the note check never reads it (server/src/judge.ts, withoutAddresses).
+describe('the privacy copies say what happens to a note, and to an address added for a reply', () => {
+  const NOTE =
+    'When you write to us from the app, your note is emailed to us with the kind of device it came from (web, iPhone or ' +
+    'Android), and nothing else about you. So if you would like a reply, add your email address to the note itself. That is ' +
+    'always up to you, and we use the address only to answer you. The email stays in our inbox, and we will delete it if ' +
+    'you ask us to.';
+  const CHECK =
+    'With AI on, and only while a month is on offer, Claude reads the note once to check it is a real note, after we take ' +
+    'out anything with an @ in it, such as an email address. Anthropic does not train on it and deletes it within 30 days, ' +
+    'and from that check we keep only';
+  const CONTROL = 'A note you wrote to us stays in our inbox until you ask us to delete it (see A note to us).';
+  for (const file of [join('public', 'privacy.html'), join('src', 'app', 'privacy.tsx')]) {
+    it(`${file} says it word for word`, () => {
+      const copy = prose(readFileSync(join(CLIENT, file), 'utf8'));
+      expect(copy, file).toContain(NOTE);
+      expect(copy, file).toContain(CHECK);
+      expect(copy, file).toContain(CONTROL);
+    });
+  }
+  it('the note screen really asks, once: above the buttons, or under them on the shortest phones', () => {
+    const screen = readFileSync(join(CLIENT, 'src', 'app', 'note.tsx'), 'utf8');
+    expect(screen.match(/feedbackMonth\.noteReply/g)).toHaveLength(1);
+    expect(screen).toContain('{short ? null : reply}');
+    expect(screen).toContain('{short ? reply : null}');
+  });
+  it('the support page, which promises a reply, asks for an address in a note from the app', () => {
+    expect(prose(readFileSync(join(CLIENT, 'public', 'support.html'), 'utf8'))).toContain('If you would like a reply to that, add your email address to it.');
+  });
+});
+
 describe('the front page’s privacy line', () => {
   it('says what you write is never sent to us, and that an Android phone’s own Google backup can include it', () => {
     expect(translate('en', 'landing.priv1')).toContain(

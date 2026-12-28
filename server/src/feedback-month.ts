@@ -8,7 +8,7 @@
 
 import { isCompEmail } from './comp';
 import { giftState, grantGift, meetsFloor, withinSpacing } from './gifts';
-import { buildJudgeRequest, JUDGE_MODEL, parseJudgeResponse } from './judge';
+import { buildJudgeRequest, JUDGE_MODEL, parseJudgeResponse, withoutAddresses } from './judge';
 import { decodeJwtEmail } from './mcp';
 import { bearer, type D1LikeDatabase, readEntitlement } from './stripe';
 import { defaultVerifySub, type SubVerifier } from './verify';
@@ -78,6 +78,8 @@ const CHECK_TIMEOUT_MS = 8000;
  * Give a month for this note when it should be given. Never throws, and returns {} for every "no" (no token, a bad
  * token, not eligible, below the floor, a store error), so the caller's reply never depends on why. With AI on and
  * a key, Claude checks the note once: only a clear "spam" verdict stops it, and a timeout or an error passes.
+ * Claude never reads what has an @ in it. When too little is left without it ("Instagram @doubledoneapp"), it is not
+ * asked, because it would call an empty note spam. The floor alone decides then, as it does with AI off.
  */
 export async function maybeGiveForNote(
   request: Request,
@@ -95,7 +97,7 @@ export async function maybeGiveForNote(
     if ((await canGetMonth(env, userId, token, nowSec)) !== 'yes') return {};
     if (!meetsFloor(text)) return {};
     let check: NoteCheck = 'skipped';
-    if (aiAllowed && env.ANTHROPIC_API_KEY) {
+    if (aiAllowed && env.ANTHROPIC_API_KEY && meetsFloor(withoutAddresses(text))) {
       const started = Date.now();
       try {
         const { url, init } = buildJudgeRequest(text, env.ANTHROPIC_API_KEY);

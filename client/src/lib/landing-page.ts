@@ -25,7 +25,8 @@
 //   - English is in the DOM. The other four languages ride in <template> elements, which are inert and not page
 //     text, so a crawler reads one clean English page. A visitor whose browser language is one of ours gets theirs
 //     swapped in by a tiny inline script before the page is shown (the boot hides the English until then).
-//   - No email collection here, by Melroy's rule (2026-10-18): email is only ever used to sign in.
+//   - No email collection here, by Melroy's rule (2026-10-18): email is only ever used to sign in. The one other use
+//     is in the app: answering a note whose writer adds an address because they want a reply (2026-12-28).
 //   - No price figure, no social proof, and nothing that moves by itself (decided for the redesign, 2026-10-18).
 //   - The film (2026-12-27, Melroy: "the video explaining how it all works") keeps to that: it is a still picture and
 //     a play button until somebody asks for it. Nothing of it but the picture loads before then, it is served from

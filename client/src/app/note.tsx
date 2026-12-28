@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Keyboard, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, Dimensions, Keyboard, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/PrimaryButton';
@@ -16,6 +16,9 @@ import { useReducedMotion, useSettings, useTheme, useThemedStyles } from '@/lib/
 
 const NATIVE_DRIVER = Platform.OS !== 'web';
 const SEND_CLEARANCE = 16; // Send's bottom stays at least this far above the keyboard's top
+// At this much height or less there is no room for one more line between the box and Send while the keyboard is up:
+// Send would still clear it, but the top of the box would go under the bar, and with it what you are typing.
+const SHORT_SCREEN = 640;
 
 type Phase = 'form' | 'sending' | 'error' | 'given' | 'sent';
 
@@ -28,6 +31,9 @@ type Phase = 'form' | 'sending' | 'error' | 'given' | 'sent';
 export default function NoteScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  // Read once, as the screen opens: in a browser this height shrinks with the keyboard, and the line would hop.
+  const [windowHeight] = useState(() => Dimensions.get('window').height);
+  const short = windowHeight - insets.top - insets.bottom <= SHORT_SCREEN;
   const styles = useThemedStyles(makeStyles);
   const theme = useTheme();
   const reduced = useReducedMotion();
@@ -203,6 +209,9 @@ export default function NoteScreen() {
   const backLabel = fromSettings ? t('settings.title') : t('common.today');
   const done = phase === 'given' || phase === 'sent';
   const date = periodLabel(givenUntil);
+  // In every state: a note carries nothing that says who sent it, so an address typed into it is the only way we can
+  // answer. Just above the buttons, or just below them on the shortest phones.
+  const reply = <Text style={short ? styles.helper : styles.egress}>{t('feedbackMonth.noteReply')}</Text>;
 
   return (
     <View style={styles.screen}>
@@ -307,6 +316,7 @@ export default function NoteScreen() {
               <Text style={[styles.egress, phase !== 'error' && !offering ? styles.egressNoHelper : null]}>
                 {offering && ai ? t('feedbackMonth.noteEgressClaude') : t('feedbackMonth.noteEgressStraight')}
               </Text>
+              {short ? null : reply}
               <View style={styles.actions}>
                 <Pressable
                   onPress={leave}
@@ -326,6 +336,7 @@ export default function NoteScreen() {
                   />
                 </View>
               </View>
+              {short ? reply : null}
             </>
           )}
         </Animated.View>

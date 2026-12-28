@@ -23,7 +23,7 @@ export default function PrivacyScreen() {
         <BackLink fallback="/settings" />
 
         <Text style={styles.title}>Privacy</Text>
-        <Text style={styles.updated}>Last updated 27 December 2026.</Text>
+        <Text style={styles.updated}>Last updated 28 December 2026.</Text>
 
         <Text style={styles.lead}>
           DoubleDone is built to need almost nothing from you. It runs on your device, and the main things that ever
@@ -96,12 +96,15 @@ export default function PrivacyScreen() {
 
         <Section styles={styles} heading="A note to us">
           When you write to us from the app, your note is emailed to us with the kind of device it came from (web,
-          iPhone or Android), and nothing else about you. If a month of Premium is given for your note, we keep a record
+          iPhone or Android), and nothing else about you. So if you would like a reply, add your email address to the
+          note itself. That is always up to you, and we use the address only to answer you. The email stays in our
+          inbox, and we will delete it if you ask us to. If a month of Premium is given for your note, we keep a record
           of it (an internal number and two dates, nothing you wrote), so a month is given at most once in 180 days.
-          With AI on, and only while a month is on offer, Claude reads the note once to check it is a real note.
-          Anthropic does not train on it and deletes it within 30 days, and we keep only the note&apos;s length and that a
-          check ran, never its words. With AI off, a note never goes to an AI. After a note you can book a call on a
-          Google Calendar booking page, which is Google&apos;s and works under Google&apos;s privacy policy.
+          With AI on, and only while a month is on offer, Claude reads the note once to check it is a real note, after
+          we take out anything with an @ in it, such as an email address. Anthropic does not train on it and deletes it
+          within 30 days, and from that check we keep only the note&apos;s length and that it ran, never its words. With AI
+          off, a note never goes to an AI. After a note you can book a call on a Google Calendar booking page, which is
+          Google&apos;s and works under Google&apos;s privacy policy.
         </Section>
 
         <Section styles={styles} heading="Speaking instead of typing">
@@ -251,7 +254,7 @@ export default function PrivacyScreen() {
           export your tasks and what you&apos;ve finished as a file at any time. And if you sync, you can permanently delete your account and
           everything synced to it from Settings. Three small records are kept: a billing record, if you ever subscribed (see Payment events); if you
           ever started the free trial, a note that you did (an internal number and two dates, nothing you
-          wrote), so a trial is used once; and, if a month of Premium was ever given for a note, its record (see A note to us), so a month is given at most once in 180 days. What you added to a shared list stays on that list for the other person (see Shared lists).
+          wrote), so a trial is used once; and, if a month of Premium was ever given for a note, its record (see A note to us), so a month is given at most once in 180 days. What you added to a shared list stays on that list for the other person (see Shared lists). A note you wrote to us stays in our inbox until you ask us to delete it (see A note to us).
         </Section>
 
         <Section styles={styles} heading="Your privacy under Australian law">

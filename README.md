@@ -162,12 +162,12 @@ Every `EXPO_PUBLIC_` value is bundled into the app, so none of them is a secret.
 
 ## Testing and quality gates
 
-- **3,659 automated tests in 151 files**, all passing on 27 December 2026: 2,425 client tests in 108 files and 1,234 server tests in 43 files, run with Vitest. Client tests cover pure logic, and the AI request contract is tested against mocked calls, so CI never calls a live model.
+- **3,766 automated tests in 152 files**, all passing on 28 December 2026: 2,491 client tests in 109 files and 1,275 server tests in 43 files, run with Vitest. Client tests cover pure logic, and the AI request contract is tested against mocked calls, so CI never calls a live model.
 - **Coverage floors**, enforced in CI: 90% lines, functions and statements and 85% branches on `client/src/lib`, and 70% lines and statements, 85% functions and 73% branches on the server ([client config](client/vitest.config.ts), [server config](server/vitest.config.ts)).
 - **Typecheck is a hard gate** for both workspaces. [`platform-split.contract.ts`](client/src/lib/platform-split.contract.ts) fails it when an iOS or Android file drifts from its base, and [`schema-drift.test.ts`](client/src/lib/schema-drift.test.ts) keeps the SQL that lives in two files in step.
 - **The pre-commit Inspector** ([`.githooks/pre-commit`](.githooks/pre-commit)) runs lint, typecheck, the tests and a secret scan, plus gitleaks when it is installed. The house rule is never to skip it with `--no-verify`.
 - **CI** ([`ci.yml`](.github/workflows/ci.yml)) runs on every push and pull request to `main`: lint, typecheck, tests with coverage, a check of the store listing copy, a full-history gitleaks scan, and a web export that checks the injected page meta, the static front page and the stamped version. GitHub's CodeQL reads the code on every push too.
-- **A manual end-to-end suite of 670 cases** (298 P1, 317 P2, 55 P3) in [`docs/qa/`](docs/qa), generated from [`scripts/gen-test-suite.py`](scripts/gen-test-suite.py). The house rule is that every user-facing feature adds its cases there in the same commit.
+- **A manual end-to-end suite of 673 cases** (299 P1, 319 P2, 55 P3) in [`docs/qa/`](docs/qa), generated from [`scripts/gen-test-suite.py`](scripts/gen-test-suite.py). The house rule is that every user-facing feature adds its cases there in the same commit.
 
 What is tested and why is in [docs/testing.md](docs/testing.md). The build discipline behind all this is in [PLAYBOOK.md](PLAYBOOK.md).
 

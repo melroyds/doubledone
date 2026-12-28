@@ -12940,3 +12940,48 @@ localStorage, so it goes too, and doubledone.app warned nobody. The phone apps a
 **Tests.** `safari-storage.test.ts` covers Safari on each device, the Home Screen copy, fourteen other user agents and
 the words in all five languages. Manual: WEB-08, which needs a real Safari, because Chrome with Safari's user agent
 proves the words and the layout only.
+
+## 2026-12-28: a note can ask for a reply, by carrying the writer's own email address
+
+**The problem.** A note from "Write to us" reaches us with its words and the kind of device it came from, and nothing
+else about the person, because the privacy policy promises that. So nobody who writes can be answered.
+
+**Decided.** One quiet line asks, and the promise stays as it was:
+- "Want a reply? Add your email to your note." It is there in every state and in all five languages. The address goes in
+  the note itself, so there is no new field, and Send never waits for one.
+- The line sits just above the buttons. On a screen of 640 points or less it sits just under them, because with the
+  keyboard up there is no room for it above, and the top of the writing box would slide under the bar. The height is
+  read once, as the screen opens: a browser's window shrinks with the keyboard, and the line would hop.
+- The hint in the empty box also ends with "how you found us", because a note never says that by itself.
+- Claude never reads the address. While a month is on offer it reads a note once to check it is a real one, and
+  `withoutAddresses` (`server/src/judge.ts`) first takes out everything with an @ in it, and the nearest word where the @
+  stands alone, as in "jane (@) example.com". That happens inside `buildJudgeRequest`, so no caller can forget.
+- When too little is left to read, as with "Instagram @doubledoneapp", Claude is not asked, because it would call an
+  empty note spam. The word count alone decides then, as it does with AI off.
+- An address alone is not a note. `meetsFloor` cuts addresses out before it counts, in the app and on the server. It cuts
+  the address and nothing that touches it, because Japanese, Chinese and Thai put no space around one, and Send would
+  have gone off for a whole note.
+- The privacy policy says all of this in both copies: adding an address is up to the person, we use it only to answer
+  them, and the email stays in our inbox until they ask us to delete it. The support page asks for an address too. It is
+  the one exception to the rule of 2026-10-18 that email is only for signing in (Melroy, 2026-12-28).
+- The Worker goes live before the web. The old one would send Claude the whole note, address and all.
+
+**Decided against.**
+- A field of its own for the address: the note becomes a form, with something more to skip, get wrong and explain.
+- A switch that sends the account's own address: one tap instead of typing, and it would tie notes to accounts, which is
+  what the policy says never happens.
+- Setting Reply-To on the email we get: it can only be tried by sending real mail through the live route. Answer to the
+  address in the note, because Reply goes to our own sending address.
+- Taking out an address written without an @, as in "jane at example dot com": there is no end to the ways to write one.
+  The policy says what is taken out, "anything with an @ in it".
+- Saying on the screen that Claude never sees the address: one more line on a screen that has to stay short. The policy
+  says it.
+
+**The stores.** One answer on each store's privacy form has to change ([`docs/operations.md`](docs/operations.md),
+Cutting a release, step 8). The App Store's was due already: a signed-in person's note travels with their sign-in token.
+
+**Tests.** `feedback-month.test.ts` holds what the check is sent in every way of typing an address we could think of, and
+that an address alone gives nothing and spends nothing. `note.test.ts` holds the same word count in the app, and
+`device-claims.test.ts` holds both copies of the policy, and the support page, to their words. The screen was measured in
+180 combinations of language, phone size, text size and state, and in 120 with a keyboard up: Send always clears it by 16,
+and the box is never pushed further up than it was before. Manual: MON-11, with MON-03 and MON-09 brought up to date.

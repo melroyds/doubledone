@@ -78,10 +78,12 @@ export async function grantGift(
  * The floor a note must meet before a month can follow it (the design's rule, mirrored in the client's
  * lib/note.ts and held equal by both test suites): two or more words with at least six letters between them, or
  * one word of twelve letters or more. A word is a run of letters in any script; spaces and punctuation are not
- * letters. "Love it" and "Tagesübersicht" pass; "ok", "great" and "hi hi" do not.
+ * letters. "Love it" and "Tagesübersicht" pass; "ok", "great" and "hi hi" do not. An email address left for a
+ * reply is not words, so only what is written around it counts.
  */
 export function meetsFloor(text: string): boolean {
-  const words = text.match(/\p{L}+/gu) ?? [];
+  const said = text.replace(/[\w.%+'\u00C0-\u024F-]{1,64}[@\uFF20\uFE6B][\w.,\u00C0-\u024F-]+/g, ' ');
+  const words = said.match(/\p{L}+/gu) ?? [];
   const letters = words.reduce((n, w) => n + [...w].length, 0);
   if (words.length >= 2 && letters >= 6) return true;
   return words.some((w) => [...w].length >= 12);

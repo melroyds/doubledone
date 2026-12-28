@@ -454,7 +454,8 @@ const router = {
         return Response.json({ error: 'could not send just now' }, { status: 502, headers: cors });
       }
       // The note reached the inbox. Now, and only now, a month may follow it ("A month on us"). Every "no" comes
-      // back as {}, so the reply never says why, and the note check never sees the sender's identity.
+      // back as {}, so the reply never says why, and the note check never sees the sender's identity: it is sent no
+      // account, and an email address they add for a reply is taken out first (judge.ts, withoutAddresses).
       const give = await maybeGiveForNote(request, env, parsed.text, parsed.aiAllowed, {
         logCheck: (e) =>
           ctx.waitUntil(

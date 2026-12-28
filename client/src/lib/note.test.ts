@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { meetsFloor, readMonthAnswer, readNoteReply, RECEIPT_FRESH_MS, setLastNoteOutcome, takeLastNoteOutcome } from './note';
+import { meetsFloor, readMonthAnswer, readNoteReply, RECEIPT_FRESH_MS, sendNote, setLastNoteOutcome, takeLastNoteOutcome } from './note';
 
 vi.mock('./supabase', () => ({ authHeader: async () => null })); // hoisted above the import by vitest
 
@@ -10,6 +10,33 @@ describe('the floor (mirrored in server/src/gifts.ts, same vectors)', () => {
   });
   it.each(['', 'ok', 'great', 'asdfghjkl', 'hi hi', '!!! ??? 123 456'])('stops %j', (t) => {
     expect(meetsFloor(t)).toBe(false);
+  });
+  // An address left for a reply is not words (2026-12-28). These two lists are the same in both suites.
+  it.each([
+    'Love it jane@example.com',
+    'Email me: jane@example.com',
+    'I use it @ work',
+    'Instagram @doubledoneapp',
+    'YouTube: https://www.youtube.com/@someone',
+    'とても気に入っています。返信はjane@example.comまでお願いします。',
+    '我很喜欢这个应用，请回复jane@example.com谢谢',
+  ])('passes %j', (t) => {
+    expect(meetsFloor(t)).toBe(true);
+  });
+  it.each([
+    'jane@example.com',
+    'ok jane.smith+list@mail.example.com',
+    '<jane@example.com>',
+    'jane＠example.com',
+    'zoé@exemple.fr',
+    'jürgen.groß@beispiel.de',
+  ])('stops %j', (t) => {
+    expect(meetsFloor(t)).toBe(false);
+  });
+  it('stays quick on the longest note, because the app counts again at every letter', () => {
+    const started = performance.now();
+    for (const t of ['a'.repeat(4000), 'a@'.repeat(2000), `${'a'.repeat(3999)}@`, '@'.repeat(4000)]) meetsFloor(t);
+    expect(performance.now() - started).toBeLessThan(250);
   });
 });
 
@@ -29,6 +56,21 @@ describe('reading the send reply', () => {
     expect(readNoteReply(200, { ok: true, givenUntil: 1_800_000_000 })).toEqual({ ok: true, givenUntil: 1_800_000_000 });
     expect(readNoteReply(200, 'doubledone-ai')).toEqual({ ok: false });
     expect(readNoteReply(502, { error: 'could not send just now' })).toEqual({ ok: false });
+  });
+});
+
+describe('sending a note', () => {
+  it('sends the words, the kind of device and the AI setting, and nothing that says who wrote', async () => {
+    const fetchFn = vi.fn(async (_url: unknown, _init?: RequestInit) => new Response('{"ok":true}', { status: 200 }));
+    vi.stubGlobal('fetch', fetchFn);
+    try {
+      await sendNote('Love it. jane@example.com', 'web', false, false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    const init = fetchFn.mock.calls[0][1];
+    expect(init?.headers).toEqual({ 'content-type': 'application/json' });
+    expect(JSON.parse(String(init?.body))).toEqual({ text: 'Love it. jane@example.com', context: 'web', ai: false });
   });
 });
 

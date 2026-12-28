@@ -46,6 +46,13 @@ The product is complete. Grouped by theme; every commit and its reasoning is in 
 
 ## Now and next
 
+**A NOTE CAN ASK FOR A REPLY (2026-12-28).** A note reaches us with nothing that says who wrote it, so we could answer
+nobody. The note screen now says "Want a reply? Add your email to your note.", and its hint also asks how people found
+us. Claude is never sent the address, and the privacy policy says what we use it for. Reasons in the decision log. The
+Worker goes live before the web, because the old one would send Claude the whole note. **Next:** MON-11, on the web first.
+The phones get the line with their next build. One answer on each store's privacy form has to change
+([`docs/operations.md`](docs/operations.md), Cutting a release, step 8).
+
 **THE FILM ON THE FRONT PAGE, LIVE 2026-12-27, together with the Safari notice.** Melroy: "DoubleDone's web splash page
 should absolutely have the video in there explaining how it all works", and on the evening of the 27th, with the music and
 both voices settled by his ear: "Put it live". The 1:50 walkthrough sits under the hero as a picture with a play button, tall
@@ -1450,10 +1457,10 @@ The one deliberate exception is the Settings page, scoped strictly to comfort an
 
 ## Privacy
 
-Privacy by architecture, not by policy promises. The app runs fully without an account; the only PII it ever holds is an email, and only if you choose to sync.
+Privacy by architecture, not by policy promises. The app runs fully without an account; the only PII it ever holds is an email, and only if you choose to sync or add yours to a note because you want a reply.
 
 - **Local-first, anonymous-first.** Every feature works on-device; nothing leaves unless you sync or use an AI feature.
-- **The only PII is an email**, for a passwordless one-time sign-in code. No name, phone, location, contacts, ads, third-party trackers, or data selling.
+- **The only PII is an email**, for a passwordless one-time sign-in code, or for our reply when somebody adds theirs to a note. No name, phone, location, contacts, ads, third-party trackers, or data selling.
 - **Isolated by RLS.** Supabase scopes every row to its owner.
 - **Secrets stay server-side.** The Anthropic key lives only in the Worker; the client ships only the public Supabase key; the service_role key is never used.
 - **AI egress is disclosed.** Break-it-down, Combine, Strategise, and Sort send the typed text to Anthropic and the Worker keeps a pseudonymous copy (no identity) to improve the features. Stated plainly in the policy and at the point of use.

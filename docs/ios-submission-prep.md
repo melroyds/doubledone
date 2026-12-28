@@ -325,6 +325,8 @@ These are your answers. Everything is traced to code.
 | Financial Info | No | | | |
 | Contacts, Browsing History, Search History, Sensitive Info, Audio Data | No | | | |
 
+**One answer to change (found 2026-12-28), at any time and without a new version.** Set **User Content, Customer Support** to **Linked: Yes**, then correct the row above. A signed-in person's note travels with their sign-in token, which is the reason Photos or Videos is linked. From the first iPhone build after 1.10.9 the note screen also says "Want a reply? Add your email to your note.", so a note can arrive with the writer's address in it. [Apple](https://developer.apple.com/app-store/app-privacy-details/) counts data as linked unless what identifies the person is taken out before it is collected, and lets the answers be updated without an app update. Email Address needs no change: it is already Yes, Linked, App Functionality, and Apple's App Functionality includes customer support.
+
 **Tracking: No.** No IDFA, no ATT prompt, no ad SDK, no data broker, no cross-app linking. Do not add `NSUserTrackingUsageDescription`.
 
 **Location stays No with the assistant's time zone (2026-11-02, #24).** An account that connects an AI assistant keeps the NAME of the device's time zone (such as Australia/Melbourne, in Supabase `user_metadata.tz`), so the agent works on the same day as Today. It is read from the device's clock settings through expo-localization, never from Location Services or any location permission, it is kept only for people who connect an assistant, and it goes on disconnect or account deletion. A time-zone name from the clock settings is not a position, so it is neither Precise nor Coarse Location. The policy's "Connecting an AI assistant" says so.

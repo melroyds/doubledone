@@ -138,6 +138,11 @@ data-deletion URL. No ads, no third-party analytics/trackers, no advertising ID.
 | Device or other IDs (RevenueCat install id; push endpoint; rate-limit IP) | Yes | No | **Required** (from 1.7.0) | App functionality; deliver reminders; **security/anti-fraud** | From 1.7.0, RevenueCat is configured at launch for EVERY user, so its anonymous install id makes this row Required (it was Optional when it was only the push subscription). Push subscription only if reminders enabled (no user_id, no task text). The scrapbook rate-limit IP is the item in to-do #1. Declare the security use, not silence. |
 | Location / Contacts / Health / Messages / Calendar / Audio / Files / Web history / Installed apps / Crash logs | **No** | No | n/a | n/a | Explicitly NOT collected. The audience is ADHD/autism/OCD, but the app collects no health data. **Location stays No with the assistant's time zone (2026-11-02, #24):** an account that connects an AI assistant keeps the NAME of the device's time zone (such as Australia/Melbourne, in Supabase `user_metadata.tz`) so the agent works on the same day as Today. It is read from the device's clock settings, not from any location permission or service, it is kept only for people who connect an assistant, and it goes on disconnect or account deletion. A time-zone name from the clock settings is not a position, so it is not Approximate location. Disclosed in the policy's "Connecting an AI assistant". |
 
+> **One answer changes with the first Android build after 1.10.9 (2026-12-28).** From that build the note screen says
+> "Want a reply? Add your email to your note." On **Personal info > Email address** add the purpose **App
+> functionality** beside Account management, and keep it **Optional**, since the person chooses each time. The note
+> itself is Other user-generated content, already declared. Nothing changes on the form before that build is out.
+
 > **Android's own backup is not collection by us (2026-11-27).** The app leaves `allowBackup` at Expo's default
 > (true) with no backup rules, so Android's backup copies its local data, tasks included, into the user's own Google
 > account backup. Our code sends nothing for it and we never receive it, and from Android 9 with a screen lock set it

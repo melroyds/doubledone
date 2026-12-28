@@ -29,8 +29,36 @@ const JUDGE_TOOL = {
 
 export type JudgeRequest = { url: string; init: { method: string; headers: Record<string, string>; body: string } };
 
+const LETTER_OR_DIGIT = /[\p{L}\p{N}]/u;
+// Thai to Burmese, Khmer, and Japanese, Chinese and Korean: writing that puts no space around an address.
+const UNSPACED_SCRIPTS = /[\u0E00-\u109F\u1780-\u17FF\u3000-\uD7FF\uF900-\uFAFF]+/g;
+
+/** The note as the check may read it. The app tells people to add their email address if they want a reply, and the
+ *  check must never learn who is writing (the privacy policy says so), so everything with an @ in it goes. Where the
+ *  @ has no name or no domain attached, as in "jane @ example.com" and "jane (@) example.com", the nearest word on
+ *  that side goes too. Losing an innocent word costs nothing here, and letting an address through would. */
+export function withoutAddresses(note: string): string {
+  if (!/[@＠﹫]/.test(note)) return note;
+  const runs = note.replace(/[＠﹫]/g, '@').replace(UNSPACED_SCRIPTS, ' $& ').split(/\s+/);
+  const gone = new Set<number>();
+  const takeNearestWord = (from: number, step: 1 | -1) => {
+    for (let i = from + step; runs[i] !== undefined && !runs[i].includes('@'); i += step) {
+      gone.add(i);
+      if (LETTER_OR_DIGIT.test(runs[i])) return;
+    }
+  };
+  runs.forEach((run, i) => {
+    if (!run.includes('@')) return;
+    gone.add(i);
+    if (!LETTER_OR_DIGIT.test(run.slice(0, run.indexOf('@')))) takeNearestWord(i, -1);
+    if (!LETTER_OR_DIGIT.test(run.slice(run.lastIndexOf('@') + 1))) takeNearestWord(i, 1);
+  });
+  return runs.filter((_, i) => !gone.has(i)).join(' ').trim();
+}
+
 /** Build the Anthropic Messages API request that checks one note. The note rides inside a tagged block so it reads as
- *  data. Capped at the feedback route's own 4000-character limit. */
+ *  data, with any email address taken out here, so no caller can forget to. Capped at the feedback route's own
+ *  4000-character limit. */
 export function buildJudgeRequest(note: string, apiKey: string): JudgeRequest {
   const body = {
     model: JUDGE_MODEL,
@@ -38,7 +66,7 @@ export function buildJudgeRequest(note: string, apiKey: string): JudgeRequest {
     system: JUDGE_SYSTEM,
     tools: [JUDGE_TOOL],
     tool_choice: { type: 'tool', name: 'record_check' },
-    messages: [{ role: 'user', content: `<note>\n${note.slice(0, 4000)}\n</note>` }],
+    messages: [{ role: 'user', content: `<note>\n${withoutAddresses(note).slice(0, 4000)}\n</note>` }],
   };
   return {
     url: 'https://api.anthropic.com/v1/messages',
