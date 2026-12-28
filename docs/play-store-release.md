@@ -217,8 +217,10 @@ doubledone.app/privacy** (do not invent retention periods, use whatever your pol
 1. **Task text -> Anthropic (Claude).** Sent only when the user uses an AI feature (Break it down, Combine,
    Strategise, Sort, energy matching ("What fits right now?" inside Focus, which sends today's open task
    titles), and the premium Chart a course / Plan my day / Lookback insights / photo scan, which
-   also send task titles or a photo). Disclose it as collected + shared with a service provider (Anthropic)
-   for app functionality. Before submitting, re-check Anthropic's current data-handling terms and make sure
+   also send task titles or a photo). Disclose it as collected and not as shared, because Google does not count
+   a company that processes data for us and on our instructions. The purposes are app functionality and, since
+   we keep a copy without the name to improve the app, analytics. A photo is not "processed ephemerally",
+   because Anthropic keeps what it gets for up to 30 days. Before submitting, re-check Anthropic's current data-handling terms and make sure
    your privacy policy's wording still matches them.
 2. **Email -> Supabase.** Collected only if the user turns on sync. For account/authentication.
 3. **Pseudonymous completion telemetry -> the Worker's D1.** No user id, IP, or task text. For improving
@@ -583,7 +585,7 @@ latest code, so two reviews at once never hand anyone the other account's code. 
 
 | Data type | Collected | Shared | Required? | Purposes |
 |---|---|---|---|---|
-| Financial info > Purchase history | Yes | No | Required | App functionality, Account management |
+| Financial info > Purchase history | Yes | No | Optional (nobody has to buy) | App functionality, Account management |
 | Personal info > User IDs | Yes | No | Optional | Account management, App functionality |
 | Device or other IDs | Yes (RevenueCat's install id) | No | **Required** | App functionality |
 | Financial info > Payment info | No | n/a | n/a | n/a |
