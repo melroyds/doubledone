@@ -56,6 +56,11 @@ The custom alarms only protect you while the cron is firing. If the cron silentl
 
 The D1 schema (the `alerts_sent` dedup table) is additive and safe. Key rotations and any deletion of telemetry cannot be undone. The :00 tick also deletes the text and replies of AI calls after 90 days, and the rows of MCP and app sign-ins after 31 days. No rollback brings either back. The sweep itself is best-effort and fails open everywhere, so it can never break the app or the daily nudge it shares the tick with; the worst case is a missed alarm, not an outage.
 
+**The Worker from before `b0123fe9` (28 December 2026) goes back only together with the website.** Since that day the note
+screen says "Add your email to your note", and while a month is on offer the older Worker sends Claude the whole note,
+address included, which the privacy policy says never happens. Phone apps built after 1.10.9 say it too, and an app can't
+be taken back, so once one is out, fix forward.
+
 ---
 
 *Everything above is the monitor. The notes below are the rest of the operator's picture, first added after the 2026-07-12 Android cut (versionCode 11, which went to closed testing only. The first public Android release was versionCode 20, on 2026-07-31).*

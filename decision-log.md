@@ -12970,7 +12970,8 @@ else about the person, because the privacy policy promises that. So nobody who w
 - The privacy policy says all of this in both copies: adding an address is up to the person, we use it only to answer
   them, and the email stays in our inbox until they ask us to delete it. The support page asks for an address too. It is
   the one exception to the rule of 2026-10-18 that email is only for signing in (Melroy, 2026-12-28).
-- The Worker goes live before the web. The old one would send Claude the whole note, address and all.
+- The Worker goes live before the web, because the old one would send Claude the whole note, address and all. Both went
+  live on 2026-12-28, in that order, on Melroy's word.
 
 **Decided against.**
 - A field of its own for the address: the note becomes a form, with something more to skip, get wrong and explain.

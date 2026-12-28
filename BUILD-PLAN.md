@@ -46,11 +46,11 @@ The product is complete. Grouped by theme; every commit and its reasoning is in 
 
 ## Now and next
 
-**A NOTE CAN ASK FOR A REPLY (2026-12-28).** A note reaches us with nothing that says who wrote it, so we could answer
-nobody. The note screen now says "Want a reply? Add your email to your note.", and its hint also asks how people found
-us. Claude is never sent the address, and the privacy policy says what we use it for. Reasons in the decision log. The
-Worker goes live before the web, because the old one would send Claude the whole note. **Next:** MON-11, on the web first.
-The phones get the line with their next build. One answer on each store's privacy form has to change
+**A NOTE CAN ASK FOR A REPLY, LIVE ON THE WEB 2026-12-28.** A note reaches us with nothing that says who wrote it, so we
+could answer nobody. The note screen now says "Want a reply? Add your email to your note.", and its hint also asks how
+people found us. Claude is never sent the address, and the privacy policy says what we use it for. Reasons in the decision
+log. The Worker went live first (`b0123fe9`), because the one before it would send Claude the whole note. **Next:** MON-11
+on a phone's browser. The phone apps get the line with their next build. One answer on each store's privacy form has to change
 ([`docs/operations.md`](docs/operations.md), Cutting a release, step 8).
 
 **THE FILM ON THE FRONT PAGE, LIVE 2026-12-27, together with the Safari notice.** Melroy: "DoubleDone's web splash page
