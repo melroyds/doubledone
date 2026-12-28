@@ -54,6 +54,10 @@ on a phone's browser. The phone apps get the line with their next build. Both st
 privacy forms were compared with our own tables and corrected the same evening, and Google's gets one more answer with
 the next Android build ([`docs/operations.md`](docs/operations.md), Cutting a release, step 8).
 
+**A LONG NOTE CAN BE SENT, LIVE 2026-12-28.** The server turned away a note over 4,000 characters, and the app only said
+to try again. The box and the server now both stop at 16,000, about 2,800 words. Reasons in the decision log. The Worker
+(`0d1de59d`) went first and fixed the phone apps people already have too. **Next:** MON-12, a long note sent from a phone.
+
 **THE FILM ON THE FRONT PAGE, LIVE 2026-12-27, together with the Safari notice.** Melroy: "DoubleDone's web splash page
 should absolutely have the video in there explaining how it all works", and on the evening of the 27th, with the music and
 both voices settled by his ear: "Put it live". The 1:50 walkthrough sits under the hero as a picture with a play button, tall

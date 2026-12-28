@@ -19,10 +19,13 @@ versioning: [SemVer](https://semver.org/).
 
 _Live on the server and the web since 2026-12-27: the sign-in as Worker `121474a7` (merged as `301c71c`), the wording
 under Changed as Worker `977e1a50`. The privacy page inside the phone apps keeps its older words until the next store
-build._
+build. Since 2026-12-28: the line about a reply as Worker `b0123fe9`, on phones with the next store build, and long notes
+as Worker `0d1de59d`, which is all the phone apps needed._
 
 ### Added
 
+- **A note can ask for a reply.** The note screen says "Want a reply? Add your email to your note.", because a note reaches
+  us with nothing that says who wrote it. The AI that checks a note is never sent the address.
 - **Your own app can sign in to the task API.** The [REST API](docs/api.md#sign-your-app-in) now takes the browser
   sign-in the AI connectors use, so an app, a board or a script of your own stays signed in for 30 days at a time
   instead of an hour. It is open to everybody with a DoubleDone account, with nothing to ask for. OpenAPI 1.5.0.

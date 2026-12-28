@@ -59,7 +59,8 @@ The D1 schema (the `alerts_sent` dedup table) is additive and safe. Key rotation
 **The Worker from before `b0123fe9` (28 December 2026) goes back only together with the website.** Since that day the note
 screen says "Add your email to your note", and while a month is on offer the older Worker sends Claude the whole note,
 address included, which the privacy policy says never happens. Phone apps built after 1.10.9 say it too, and an app can't
-be taken back, so once one is out, fix forward.
+be taken back, so once one is out, fix forward. `b0123fe9` itself can go back alone: all that is lost is that a note over
+4,000 characters is turned away again, as it was before `0d1de59d`.
 
 ---
 

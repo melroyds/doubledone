@@ -13022,7 +13022,8 @@ who writes that much is somebody we want to hear from.
 - Claude's check still reads only the first 4,000 characters. That is plenty to tell a real note from spam, and a long
   note costs no more to check.
 - The Worker is the part that fixes it, so it goes live before the web. It fixes the phone apps people already have as
-  well. Their box has no limit, so from that moment they can send a long note with no store build.
+  well. Their box has no limit, so from that moment they can send a long note with no store build. Both went live on
+  2026-12-28, in that order, on Melroy's word.
 
 **Decided against.**
 - A limit of 4,000 on the box and nothing else, which was the simplest fix. Every platform cuts a longer paste without a
