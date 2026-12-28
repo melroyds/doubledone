@@ -31,6 +31,7 @@ describe('the floor (mirrored in client/src/lib/note.ts)', () => {
     'I use it @ work',
     'Instagram @doubledoneapp',
     'Love @doubledone.app',
+    'Mastodon @jane@mastodon.social',
     'jane@example.com,love it',
     'YouTube: https://www.youtube.com/@someone',
     'Gracias amig@s',
@@ -218,7 +219,7 @@ describe('giving a month for a note', () => {
     expect(sent).not.toMatch(/jane|smith|example\.com|@/i);
   });
 
-  it.each(['Instagram @doubledoneapp', 'Love @doubledone.app', 'Thanks @doubledoneapp!', 'Perfect @ work', 'Gracias amig@s'])(
+  it.each(['Instagram @doubledoneapp', 'Love @doubledone.app', 'Thanks @doubledoneapp!', 'Perfect @ work', 'Gracias amig@s', 'Mastodon @jane@mastodon.social'])(
     'does not ask Claude about an empty note when %j loses its words to the @, and the month still comes',
     async (note) => {
       const env = await freshEnv();

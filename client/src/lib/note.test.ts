@@ -18,6 +18,7 @@ describe('the floor (mirrored in server/src/gifts.ts, same vectors)', () => {
     'I use it @ work',
     'Instagram @doubledoneapp',
     'Love @doubledone.app',
+    'Mastodon @jane@mastodon.social',
     'jane@example.com,love it',
     'YouTube: https://www.youtube.com/@someone',
     'Gracias amig@s',

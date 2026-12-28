@@ -12964,8 +12964,9 @@ else about the person, because the privacy policy promises that. So nobody who w
 - An address alone is not a note. `meetsFloor` cuts addresses out before it counts, in the app and on the server. It cuts
   the address and nothing else, or Send would go off for a real note: Japanese, Chinese and Thai put no space around an
   address, and in Spanish the @ in "amig@s" stands for everybody. So an address needs a dot after its @, and no space
-  before it. That leaves one gap on purpose: "jane @ example.com" on its own still counts as words, because "Love
-  @doubledone.app" has to. It costs us a month at most, and Claude is not sent it.
+  before it. With another @ in front it is a Mastodon handle, "@jane@mastodon.social", and that counts, because it
+  answers "how you found us". One gap is left on purpose: "jane @ example.com" on its own still counts as words,
+  because "Love @doubledone.app" has to. It costs us a month at most, and Claude is not sent it.
 - The privacy policy says all of this in both copies: adding an address is up to the person, we use it only to answer
   them, and the email stays in our inbox until they ask us to delete it. The support page asks for an address too. It is
   the one exception to the rule of 2026-10-18 that email is only for signing in (Melroy, 2026-12-28).

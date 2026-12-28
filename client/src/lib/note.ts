@@ -11,11 +11,13 @@ const API_URL = process.env.EXPO_PUBLIC_AI_URL ?? 'https://api.doubledone.app';
  * The floor a note must meet while a month is on offer, the same rule the server applies (server/src/gifts.ts,
  * held equal by both test suites): two or more words with at least six letters between them, or one word of twelve
  * letters or more. A word is a run of letters in any script. "Love it" and "Tagesübersicht" pass; "ok" does not.
- * An email address left for a reply is not words, so only what is written around it counts. It has a dot after the @,
- * which "amig@s" (Spanish for everybody) and "Instagram @doubledoneapp" do not.
+ * An email address left for a reply is not words, so only what is written around it counts. It has a dot after its @
+ * and none before its name, unlike "amig@s" (Spanish for everybody), "Instagram @doubledoneapp" and a Mastodon handle
+ * ("@jane@mastodon.social"), which are part of the note.
  */
 export function meetsFloor(text: string): boolean {
-  const said = text.replace(/[\w.%+'\u00C0-\u024F-]{1,64}[@\uFF20\uFE6B][\w\u00C0-\u024F-]+(?:\.[\w\u00C0-\u024F-]+)+/g, ' ');
+  const address = /([@\uFF20\uFE6B]?)[\w.%+'\u00C0-\u024F-]{1,64}[@\uFF20\uFE6B][\w\u00C0-\u024F-]+(?:\.[\w\u00C0-\u024F-]+)+/g;
+  const said = text.replace(address, (found: string, handle: string) => (handle ? found : ' '));
   const words = said.match(/\p{L}+/gu) ?? [];
   const letters = words.reduce((n, w) => n + [...w].length, 0);
   if (words.length >= 2 && letters >= 6) return true;
