@@ -12999,3 +12999,47 @@ that an address alone gives nothing and spends nothing. `note.test.ts` holds the
 and the top of the box goes under the bar no more often than before. In 147 more, in Chrome's engine and in Safari's, the
 answer about a month lands after the keyboard, and Send clears it there too. No phone has been tried yet. Manual: MON-11,
 with MON-03 and MON-09 brought up to date.
+
+## 2026-12-28: a long note can be sent, because the box and the server now stop at the same place
+
+**The problem.** The server turned away any note longer than 4,000 characters, about 700 words, and the box on the note
+screen had no limit. Such a note could never be sent, and the app did not say why. It said "It did not send just now.
+Your note is still here, so try again when you're ready.", and trying again could never work. It is rare, but somebody
+who writes that much is somebody we want to hear from.
+
+**Decided.**
+- The server takes 16,000 characters, about 2,800 words, and the box stops at the same number. A test holds `NOTE_MAX` in
+  `client/src/lib/note.ts` equal to `FEEDBACK_MAX` in `server/src/feedback.ts`. There are no new words on the screen, and
+  nothing on it moves.
+- 16,000 is close to as high as it can go without changing more. The server also stops any request at 100,000 bytes, and
+  16,000 characters of the most wasteful text there is (control characters, six bytes each) come to 96,042.
+- The app also cuts the text to the limit itself, because the box's own limit misses two cases. A draft saved before
+  there was a limit can come back longer than it, and a Japanese or Chinese keyboard can go past it when a word is
+  picked. An iPhone then refuses even Backspace, because the text is still over.
+- Claude's check still reads only the first 4,000 characters. That is plenty to tell a real note from spam, and a long
+  note costs no more to check.
+- The Worker is the part that fixes it, so it goes live before the web. It fixes the phone apps people already have as
+  well. Their box has no limit, so from that moment they can send a long note with no store build.
+
+**Decided against.**
+- A limit of 4,000 on the box and nothing else, which was the simplest fix. Every platform cuts a longer paste without a
+  word, so somebody who wrote 900 words somewhere else would send us 700 of them and never know. Somebody with a long
+  note already saved would still be stuck, and the phone apps would wait for a store build.
+- A line that says the note is too long. It is new words in five languages, on the screen with the least room, and it
+  asks somebody to cut what they took the trouble to write.
+- Sending a long note as several emails. Some could arrive and some not, and trying again would send some of them twice.
+- A much higher limit, or none. The cap is what stops somebody filling the inbox, and past 16,000 the cap on the whole
+  request would have to go up with it.
+
+**Accepted.** A paste of more than 16,000 characters is still cut without a word. That is about five pages of print, so it
+waits until somebody meets it.
+
+**Tests.** `note.test.ts` reads the server's number from its source and holds both ways into the box to the limit: what is
+typed or pasted, and a draft that comes back. It never cuts through the middle of an emoji. `index.test.ts` sends the
+longest note through the whole Worker in six kinds of writing and reads each email back. `feedback-month.test.ts` holds
+how much the check reads. In the browser, with the real Worker code running on the same computer, a note of 6,000
+characters, an old draft of 5,200 and a full 16,000 in Japanese were each sent in the engines of Chrome, Safari and
+Firefox, and every email came back whole. Japanese was also typed right at the limit, in Chrome's. The screen was compared
+with the one before in 60 combinations of phone size, language, text size and state, with the keyboard up: nothing
+moved, and Send clears the keyboard by 16. No phone has been tried. What an iPhone and an Android phone do at the limit
+was read in React Native's own code. Manual: MON-12.

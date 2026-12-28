@@ -7,7 +7,7 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { border, fonts, layout, PRESSED_OPACITY, radius, spacing, type Theme } from '@/constants/theme';
 import { useSessionState } from '@/lib/auth';
 import { t } from '@/lib/locale';
-import { BOOKING_URL, fetchMonthAnswer, meetsFloor, type MonthAnswer, retireOfferNow, sendNote, setLastNoteOutcome } from '@/lib/note';
+import { BOOKING_URL, fetchMonthAnswer, fitNote, meetsFloor, type MonthAnswer, NOTE_MAX, retireOfferNow, sendNote, setLastNoteOutcome } from '@/lib/note';
 import { usePremium } from '@/lib/premium-provider';
 import { periodLabel } from '@/lib/premium-ui';
 import { loadNoteDraft, saveGiftOffer, saveNoteDraft } from '@/lib/storage';
@@ -72,7 +72,7 @@ export default function NoteScreen() {
     void loadNoteDraft().then((d) => {
       if (!active) return;
       draftLoaded.current = true;
-      setText((now) => (now ? now : d)); // a word typed before the draft loaded wins
+      setText((now) => (now ? now : fitNote(d))); // a word typed before the draft loaded wins
     });
     return () => {
       active = false;
@@ -101,7 +101,8 @@ export default function NoteScreen() {
     }, [known, uid, refresh]),
   );
 
-  function changeText(next: string) {
+  function changeText(typed: string) {
+    const next = fitNote(typed);
     setText(next);
     if (phase === 'error') setPhase('form');
     if (draftLoaded.current) void saveNoteDraft(next);
@@ -312,6 +313,7 @@ export default function NoteScreen() {
                 onChangeText={changeText}
                 editable={!sending}
                 multiline
+                maxLength={NOTE_MAX}
                 scrollEnabled
                 textAlignVertical="top"
                 placeholder={t('feedbackMonth.notePlaceholder')}

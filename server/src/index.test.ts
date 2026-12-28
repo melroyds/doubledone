@@ -2,6 +2,7 @@ import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { writeEntitlement } from './entitlements';
+import { FEEDBACK_MAX } from './feedback';
 import worker, { type Env } from './index';
 import { sqliteD1 } from './sqlite-d1.test-helper';
 import type { D1LikeDatabase } from './telemetry';
@@ -388,6 +389,25 @@ describe('feedback', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
     expect(sent).toHaveLength(1);
+  });
+
+  // Two caps stand in front of a note: its own length, and the size of the whole request in bytes. The longest note has to
+  // clear both in every kind of writing, or the app would hold a note that can never be sent.
+  it.each([
+    ['plain letters', 'a'],
+    ['accented letters', 'é'],
+    ['Japanese', '字'],
+    ['emoji', '😀'],
+    ['quote marks', '"'],
+    ['control characters, six bytes each, the most there is', '\u0001'],
+  ])('the longest note arrives whole, in %s', async (_kind, char) => {
+    const sent: { raw: string }[] = [];
+    const env = makeEnv({ SEND_EMAIL: { send: async (m: { raw: string }) => void sent.push(m) }, FEEDBACK_TO: 'inbox@example.com' } as never);
+    const text = char.repeat(FEEDBACK_MAX / char.length);
+    const res = await worker.fetch(req('POST', '/feedback', { origin: 'https://doubledone.app', body: { text, context: 'android', ai: false } }), env, ctx);
+    expect(res.status).toBe(200);
+    expect(sent).toHaveLength(1);
+    expect(Buffer.from(sent[0].raw.split('\r\n\r\n')[1], 'base64').toString('utf8')).toBe(`${text}\r\n\r\n--\r\nSent from android`);
   });
 
   it('the eligibility route answers 401 JSON without a token, never the catch-all', async () => {

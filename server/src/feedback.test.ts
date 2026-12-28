@@ -13,8 +13,10 @@ describe('parseFeedback', () => {
     expect(parseFeedback({ text: '   ' }).ok).toBe(false);
   });
 
-  it('rejects text over the cap', () => {
-    expect(parseFeedback({ text: 'a'.repeat(FEEDBACK_MAX + 1) })).toEqual({ ok: false, error: 'text is too long' });
+  it('takes a note right up to the cap, spaces around it aside, and nothing past it', () => {
+    const longest = 'a'.repeat(FEEDBACK_MAX);
+    expect(parseFeedback({ text: `  ${longest}\n` })).toEqual({ ok: true, text: longest, context: undefined, aiAllowed: false });
+    expect(parseFeedback({ text: `${longest}a` })).toEqual({ ok: false, error: 'text is too long' });
   });
 
   it('trims and accepts valid text', () => {

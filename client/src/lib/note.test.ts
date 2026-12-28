@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, it, vi } from 'vitest';
 
-import { meetsFloor, readMonthAnswer, readNoteReply, RECEIPT_FRESH_MS, sendNote, setLastNoteOutcome, takeLastNoteOutcome } from './note';
+import { fitNote, meetsFloor, NOTE_MAX, readMonthAnswer, readNoteReply, RECEIPT_FRESH_MS, sendNote, setLastNoteOutcome, takeLastNoteOutcome } from './note';
 
 vi.mock('./supabase', () => ({ authHeader: async () => null })); // hoisted above the import by vitest
 
@@ -41,12 +44,42 @@ describe('the floor (mirrored in server/src/gifts.ts, same vectors)', () => {
   ])('stops %j', (t) => {
     expect(meetsFloor(t)).toBe(false);
   });
-  // The app counts again at every letter. Fifteen times the longest note, so a count whose time grows with the square of
-  // the length (the {1,64} gone, say) takes seconds here instead of hiding in a few milliseconds.
+  // The app counts again at every letter. Nearly four times the longest note, so a count whose time grows with the
+  // square of the length (the {1,64} gone, say) takes seconds here instead of hiding in a few milliseconds.
   it('takes time in step with the length of the note', () => {
     const started = performance.now();
     for (const t of ['a'.repeat(60_000), 'a@'.repeat(30_000), 'a@b.'.repeat(15_000), '@'.repeat(60_000)]) meetsFloor(t);
     expect(performance.now() - started).toBeLessThan(500);
+  });
+});
+
+// Until 2026-12-28 the box had no limit and the server stopped at 4,000, so a long note could never be sent and the app
+// said to try again.
+describe('the longest note', () => {
+  const read = (path: string) => readFileSync(join(__dirname, path), 'utf8');
+
+  it('is one number in the app and on the server, so a note the box holds is never turned away', () => {
+    const server = read('../../../server/src/feedback.ts').match(/export const FEEDBACK_MAX = ([\d_]+);/);
+    expect(Number(server?.[1].replace(/_/g, ''))).toBe(NOTE_MAX);
+  });
+
+  it('leaves a note that fits exactly as it was written', () => {
+    for (const t of ['', 'Love it', '  two  spaces \n', 'a'.repeat(NOTE_MAX), `${'a'.repeat(NOTE_MAX - 2)}😀`]) expect(fitNote(t)).toBe(t);
+  });
+
+  it('stops a longer one there, and never through the middle of an emoji', () => {
+    expect(fitNote('a'.repeat(NOTE_MAX + 1))).toBe('a'.repeat(NOTE_MAX));
+    expect(fitNote(`${'a'.repeat(NOTE_MAX - 1)}😀`)).toBe('a'.repeat(NOTE_MAX - 1));
+  });
+
+  // Read from the source, because the suite renders no screens. Both ways into the box: what is typed or pasted, and a
+  // saved draft, which a limit on the box itself does not touch.
+  it('holds on the note screen, for what is typed or pasted and for a draft that comes back', () => {
+    const screen = read('../app/note.tsx');
+    expect(screen).toContain('maxLength={NOTE_MAX}');
+    expect(screen).toContain('const next = fitNote(typed);\n    setText(next);');
+    expect(screen).toContain('setText((now) => (now ? now : fitNote(d)))');
+    expect(screen.match(/setText\(/g)).toHaveLength(2);
   });
 });
 

@@ -24,6 +24,18 @@ export function meetsFloor(text: string): boolean {
   return words.some((w) => [...w].length >= 12);
 }
 
+/** The longest note the server takes (FEEDBACK_MAX in server/src/feedback.ts, held equal by note.test.ts), so whatever
+ *  the box holds can be sent. About 2,800 words, far past a real note on purpose: a box cuts a longer paste without a
+ *  word, on every platform. */
+export const NOTE_MAX = 16_000;
+
+/** The text as the box may hold it: nothing past NOTE_MAX, and never half an emoji. The box stops there by itself, but a
+ *  draft saved before it had a limit can come back longer, and a Japanese or Chinese keyboard can go past a limit when a
+ *  word is picked. An iPhone then refuses even Backspace, because the text is still over. */
+export function fitNote(text: string): string {
+  return text.length <= NOTE_MAX ? text : text.slice(0, NOTE_MAX).replace(/[\uD800-\uDBFF]$/, '');
+}
+
 export type MonthAnswer = 'yes' | 'no' | 'signedOut' | 'unknown';
 
 /** Read GET /gift/eligibility's reply. Only a 200 with a boolean `canGet` is an answer: anything else (a 503, the

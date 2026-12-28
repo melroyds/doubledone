@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { FEEDBACK_MAX } from './feedback';
 import { canGetMonth, handleGiftEligibility, maybeGiveForNote } from './feedback-month';
 import { GIFT_DAYS, GIFT_SPACING_DAYS, giftState, grantGift, meetsFloor, withinSpacing } from './gifts';
 import { buildJudgeRequest, JUDGE_MODEL, parseJudgeResponse, withoutAddresses } from './judge';
@@ -54,8 +55,8 @@ describe('the floor (mirrored in client/src/lib/note.ts)', () => {
   ])('stops %j', (t) => {
     expect(meetsFloor(t)).toBe(false);
   });
-  // The app counts again at every letter. Fifteen times the longest note, so a count whose time grows with the square of
-  // the length (the {1,64} gone, say) takes seconds here instead of hiding in a few milliseconds.
+  // The app counts again at every letter. Nearly four times the longest note, so a count whose time grows with the
+  // square of the length (the {1,64} gone, say) takes seconds here instead of hiding in a few milliseconds.
   it('takes time in step with the length of the note', () => {
     const started = performance.now();
     for (const t of ['a'.repeat(60_000), 'a@'.repeat(30_000), 'a@b.'.repeat(15_000), '@'.repeat(60_000)]) meetsFloor(t);
@@ -142,6 +143,12 @@ describe('the note check request (the AI contract: shape, never the model reason
   it('takes the address out before the cap, so a cut can never leave half of one behind', () => {
     const note = `${'x'.repeat(3990)} jane.smith@example.com`;
     expect(JSON.parse(buildJudgeRequest(note, 'sk-test').init.body).messages[0].content).toBe(`<note>\n${'x'.repeat(3990)}\n</note>`);
+  });
+  it('reads only the start of a long note, and never half an emoji', () => {
+    const read = (note: string) => JSON.parse(buildJudgeRequest(note, 'sk-test').init.body).messages[0].content;
+    expect(read('x'.repeat(FEEDBACK_MAX))).toBe(`<note>\n${'x'.repeat(4000)}\n</note>`);
+    expect(read(`${'x'.repeat(3998)}😀😀`)).toBe(`<note>\n${'x'.repeat(3998)}😀\n</note>`);
+    expect(read(`${'x'.repeat(3999)}😀😀`)).toBe(`<note>\n${'x'.repeat(3999)}\n</note>`);
   });
   it('reads the verdict, and anything malformed as null', () => {
     const tool = (input: unknown) => ({ content: [{ type: 'tool_use', name: 'record_check', input }] });

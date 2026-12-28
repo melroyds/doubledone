@@ -3,7 +3,11 @@
 // holds the pure, testable parts (validation + the RFC 5322 MIME builder); the send
 // itself (cloudflare:email + the binding) lives in the route handler in index.ts.
 
-export const FEEDBACK_MAX = 4000; // generous for a note; caps abuse + email size
+// The longest note we take, about 2,800 words. The app's box stops at the same number (NOTE_MAX in
+// client/src/lib/note.ts, held equal by its test), so a note the box holds is never turned away here. It is also about
+// as high as it can go: the route caps the whole request in bytes too (MAX_TEXT_AI_BODY in index.ts), and one character
+// can take six of them.
+export const FEEDBACK_MAX = 16_000;
 
 export type FeedbackParse = { ok: true; text: string; context?: string; aiAllowed: boolean } | { ok: false; error: string };
 

@@ -45,6 +45,8 @@ build._
 
 ### Fixed
 
+- **A long note can be sent.** The note screen took any length, but the server stopped at 4,000 characters, so a longer
+  note could never arrive and the app only said to try again. Both now stop at 16,000, about 2,800 words.
 - **The page where you allow an assistant now always says where access is really going.** An address made for an app could
   be written to read as a well-known website. It is now named as an app, with its whole address, links that only open a
   browser are refused, a long address wraps instead of running off a phone, and no other site can put the page in a frame.

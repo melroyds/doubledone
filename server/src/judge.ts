@@ -29,6 +29,8 @@ const JUDGE_TOOL = {
 
 export type JudgeRequest = { url: string; init: { method: string; headers: Record<string, string>; body: string } };
 
+// How much of a note the check reads: plenty to tell a real one from spam, and a long note costs no more to check.
+const CHECK_MAX = 4000;
 const LETTER_OR_DIGIT = /[\p{L}\p{N}]/u;
 // Thai to Burmese, Khmer, and Japanese, Chinese and Korean: writing that puts no space around an address.
 const UNSPACED_SCRIPTS = /[\u0E00-\u109F\u1780-\u17FF\u3000-\uD7FF\uF900-\uFAFF]+/g;
@@ -57,16 +59,17 @@ export function withoutAddresses(note: string): string {
 }
 
 /** Build the Anthropic Messages API request that checks one note. The note rides inside a tagged block so it reads as
- *  data, with any email address taken out here, so no caller can forget to. Capped at the feedback route's own
- *  4000-character limit. */
+ *  data, with any email address taken out here, so no caller can forget to. Only the start of a long note is read, cut
+ *  after the address is gone and never through the middle of an emoji. */
 export function buildJudgeRequest(note: string, apiKey: string): JudgeRequest {
+  const start = withoutAddresses(note).slice(0, CHECK_MAX).replace(/[\uD800-\uDBFF]$/, '');
   const body = {
     model: JUDGE_MODEL,
     max_tokens: 64,
     system: JUDGE_SYSTEM,
     tools: [JUDGE_TOOL],
     tool_choice: { type: 'tool', name: 'record_check' },
-    messages: [{ role: 'user', content: `<note>\n${withoutAddresses(note).slice(0, 4000)}\n</note>` }],
+    messages: [{ role: 'user', content: `<note>\n${start}\n</note>` }],
   };
   return {
     url: 'https://api.anthropic.com/v1/messages',

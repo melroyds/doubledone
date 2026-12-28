@@ -39,11 +39,11 @@ As of 2026-12-28, on release 1.10.9:
 
 | Suite | Files | Tests |
 |---|---|---|
-| Client, [`client/src`](../client/src) (103 in `lib/`, 2 each in `widget/`, `components/` and `constants/`) | 109 | 2,500 |
-| Server, [`server/src`](../server/src) | 43 | 1,289 |
-| **Total** | **152** | **3,789** |
+| Client, [`client/src`](../client/src) (103 in `lib/`, 2 each in `widget/`, `components/` and `constants/`) | 109 | 2,504 |
+| Server, [`server/src`](../server/src) | 43 | 1,296 |
+| **Total** | **152** | **3,800** |
 
-The tests in each suite take about three seconds. The manual suite holds **673 cases**.
+The tests in each suite take about three seconds. The manual suite holds **674 cases**.
 
 Coverage floors, which fail CI when crossed:
 
@@ -198,9 +198,9 @@ account (sign-in and sync, account deletion, purchases on each store, shared lis
 the MCP round trip and the REST API, reminders, the widget, the keyboard, fonts and screen readers)
 lives in a fillable suite in [`qa/`](qa).
 
-- **673 cases.** P1 must pass before a release (299), P2 is important polish (319), P3 is edge cases
-  (55).
-- **Platform tags:** Both 406, Android 73, Web 72, iOS + Android + Web 23, Desktop 21, iOS 19,
+- **674 cases.** P1 must pass before a release (299), P2 is important polish (319), P3 is edge cases
+  (56).
+- **Platform tags:** Both 407, Android 73, Web 72, iOS + Android + Web 23, Desktop 21, iOS 19,
   iOS + Android 17, Worker 15, API 10, OAuth 9, Setup 3, Device 2, iOS + Web 2, Inspector 1.
 - **Largest areas:** Ours (133), Premium (82), Today (54), MCP (33), Settings (29), Android (24),
   Accessibility (23), Capture (21). The newest are API-08 to API-10, for signing your own app in to the

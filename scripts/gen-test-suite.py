@@ -1917,6 +1917,9 @@ CASES = [
     ("MON-11", "A month on us", "P2", "A note can ask for a reply",
      "Open the note screen signed out, signed in with a month on offer, and as a Premium member. Send a note that ends with an email address of yours. Then, while a month is on offer, type only an email address.",
      "'Want a reply? Add your email to your note.' is there every time, and it is only an offer: Send never waits for an address. The note arrives in the support inbox with the address in it. Answer to that address, because Reply goes to our own sending address. With only an address typed and a month on offer, Send stays dimmed, since an address is not a note. Claude is never sent an address (server tests hold this). Prerequisite: the Worker deployed with withoutAddresses.", "Both"),
+    ("MON-12", "A month on us", "P3", "A long note is sent, not turned away",
+     "PREREQ: the Worker deployed with the 16,000-character limit. Copy about 1,000 words from anywhere, open the note screen, paste them and tap Send. Then paste about 3,500 words, look at the end of the text, type a letter and tap Backspace. If you have a Japanese or Chinese keyboard on an iPhone, pick a word there too, then tap Backspace.",
+     "The first note is sent, and the email in the support inbox has all of it, to the last word. The second stops at 16,000 characters (about 2,800 words) with no message: one more letter does nothing, Backspace works, and it sends. Nothing on the screen moves or looks different.", "Both"),
     # --- The 1 Nov 2026 bug sweep ------------------------------------------
     ("WEB-04",
      "Web",
