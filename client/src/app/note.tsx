@@ -60,6 +60,7 @@ export default function NoteScreen() {
   const scrollY = useRef(0);
   const sendRef = useRef<View>(null);
   const fieldRef = useRef<TextInput>(null);
+  const keyboardTop = useRef<(() => number) | null>(null); // set while the keyboard is up; asked afresh, because a browser can pan
   const draftLoaded = useRef(false);
   // Seen signed out on this visit: if a session then arrives, they came back from signing in, and a paying member
   // who was promised "a month once you sign in" is told plainly that they already have Premium.
@@ -110,23 +111,23 @@ export default function NoteScreen() {
   // when it cannot (signed out, German, Large text), scroll up just enough that Send's bottom clears the
   // keyboard's top by 16. No KeyboardAvoidingView and no resize, so it holds under Android edge-to-edge. While the
   // keyboard is up the content carries a spacer of its height, so the scroll has room to land.
-  const nudgeAboveKeyboard = useCallback(
-    (keyboardTop: number) => {
-      const node = sendRef.current;
-      if (!node) return;
-      const apply = (sendBottom: number) => {
-        const over = sendBottom + SEND_CLEARANCE - keyboardTop;
-        if (over > 0) scrollRef.current?.scrollTo({ y: scrollY.current + over, animated: !reduced });
-      };
-      if (Platform.OS === 'web') {
-        const el = node as unknown as HTMLElement;
-        if (typeof el.getBoundingClientRect === 'function') apply(el.getBoundingClientRect().bottom);
-      } else {
-        node.measureInWindow((_x, y, _w, h) => apply(y + h));
-      }
-    },
-    [reduced],
-  );
+  const nudgeAboveKeyboard = useCallback(() => {
+    const node = sendRef.current;
+    if (!node) return;
+    const apply = (sendBottom: number, scrolled: number) => {
+      if (!keyboardTop.current) return;
+      const over = Math.ceil(sendBottom + SEND_CLEARANCE - keyboardTop.current());
+      if (over > 0) scrollRef.current?.scrollTo({ y: scrolled + over, animated: !reduced });
+    };
+    if (Platform.OS === 'web') {
+      const el = node as unknown as HTMLElement;
+      // The scroller's own offset, because a busy browser reports a scroll late and scrollY is then behind.
+      const scroller = scrollRef.current?.getScrollableNode() as HTMLElement | undefined;
+      if (typeof el.getBoundingClientRect === 'function') apply(el.getBoundingClientRect().bottom, scroller?.scrollTop ?? scrollY.current);
+    } else {
+      node.measureInWindow((_x, y, _w, h) => apply(y + h, scrollY.current));
+    }
+  }, [reduced]);
 
   useEffect(() => {
     if (Platform.OS === 'web') {
@@ -138,7 +139,8 @@ export default function NoteScreen() {
         // iOS Safari keeps the layout viewport and shrinks the visual one; Chrome resizes the content instead.
         const covered = Math.max(0, window.innerHeight - (vv.height + vv.offsetTop));
         setKbHeight(focused ? covered : 0);
-        if (focused) setTimeout(() => nudgeAboveKeyboard(vv.offsetTop + vv.height), 0);
+        keyboardTop.current = focused ? () => vv.offsetTop + vv.height : null;
+        setTimeout(nudgeAboveKeyboard, 0);
       };
       vv.addEventListener('resize', onResize);
       return () => vv.removeEventListener('resize', onResize);
@@ -146,9 +148,13 @@ export default function NoteScreen() {
     const show = Keyboard.addListener('keyboardDidShow', (e) => {
       setKbHeight(e.endCoordinates.height);
       const top = e.endCoordinates.screenY;
-      setTimeout(() => nudgeAboveKeyboard(top), Platform.OS === 'android' ? 80 : 0);
+      keyboardTop.current = () => top;
+      setTimeout(nudgeAboveKeyboard, Platform.OS === 'android' ? 80 : 0);
     });
-    const hide = Keyboard.addListener('keyboardDidHide', () => setKbHeight(0));
+    const hide = Keyboard.addListener('keyboardDidHide', () => {
+      setKbHeight(0);
+      keyboardTop.current = null;
+    });
     return () => {
       show.remove();
       hide.remove();
@@ -161,6 +167,13 @@ export default function NoteScreen() {
   const trimmed = text.trim();
   const sendLive = trimmed.length > 0 && (!offering || meetsFloor(trimmed));
   const sending = phase === 'sending';
+
+  // Who is signed in, and whether a month is on offer, can come back with the keyboard already up. The lines that adds
+  // push Send down, so check its clearance again: now, and once any scroll already under way has landed.
+  useEffect(() => {
+    const looks = [0, 400].map((ms) => setTimeout(nudgeAboveKeyboard, ms));
+    return () => looks.forEach(clearTimeout);
+  }, [known, signedIn, offering, alreadyPremium, nudgeAboveKeyboard]);
 
   function leave() {
     if (router.canGoBack()) router.back();

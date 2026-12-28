@@ -12952,6 +12952,9 @@ else about the person, because the privacy policy promises that. So nobody who w
 - The line sits just above the buttons. On a screen of 640 points or less it sits just under them, because with the
   keyboard up there is no room for it above, and the top of the writing box would slide under the bar. The height is
   read once, as the screen opens: a browser's window shrinks with the keyboard, and the line would hop.
+- The answer about a month can come back with the keyboard already up. The lines it adds pushed Send behind the keyboard
+  on short phones, before this change too, and one more line made it likelier. So the screen now checks Send's clearance
+  again when that answer lands, and in a browser it reads the scroll position itself, which a busy one reports late.
 - The hint in the empty box also ends with "how you found us", because a note never says that by itself.
 - Claude never reads the address. While a month is on offer it reads a note once to check it is a real one, and
   `withoutAddresses` (`server/src/judge.ts`) first takes out everything with an @ in it, and the nearest word where the @
@@ -12959,8 +12962,10 @@ else about the person, because the privacy policy promises that. So nobody who w
 - When too little is left to read, as with "Instagram @doubledoneapp", Claude is not asked, because it would call an
   empty note spam. The word count alone decides then, as it does with AI off.
 - An address alone is not a note. `meetsFloor` cuts addresses out before it counts, in the app and on the server. It cuts
-  the address and nothing that touches it, because Japanese, Chinese and Thai put no space around one, and Send would
-  have gone off for a whole note.
+  the address and nothing else, or Send would go off for a real note: Japanese, Chinese and Thai put no space around an
+  address, and in Spanish the @ in "amig@s" stands for everybody. So an address needs a dot after its @, and no space
+  before it. That leaves one gap on purpose: "jane @ example.com" on its own still counts as words, because "Love
+  @doubledone.app" has to. It costs us a month at most, and Claude is not sent it.
 - The privacy policy says all of this in both copies: adding an address is up to the person, we use it only to answer
   them, and the email stays in our inbox until they ask us to delete it. The support page asks for an address too. It is
   the one exception to the rule of 2026-10-18 that email is only for signing in (Melroy, 2026-12-28).
@@ -12968,8 +12973,8 @@ else about the person, because the privacy policy promises that. So nobody who w
 
 **Decided against.**
 - A field of its own for the address: the note becomes a form, with something more to skip, get wrong and explain.
-- A switch that sends the account's own address: one tap instead of typing, and it would tie notes to accounts, which is
-  what the policy says never happens.
+- A switch that sends the account's own address: one tap instead of typing, but the app would then be the one saying who
+  wrote, and the policy says it never does. Typed into the note, it is the person's own choice.
 - Setting Reply-To on the email we get: it can only be tried by sending real mail through the live route. Answer to the
   address in the note, because Reply goes to our own sending address.
 - Taking out an address written without an @, as in "jane at example dot com": there is no end to the ways to write one.
@@ -12978,10 +12983,13 @@ else about the person, because the privacy policy promises that. So nobody who w
   says it.
 
 **The stores.** One answer on each store's privacy form has to change ([`docs/operations.md`](docs/operations.md),
-Cutting a release, step 8). The App Store's was due already: a signed-in person's note travels with their sign-in token.
+Cutting a release, step 8). The App Store's was due already: when a month is given for a note, our record keeps the
+account and the moment, and the note's email carries nearly the same time, so the two can be matched.
 
 **Tests.** `feedback-month.test.ts` holds what the check is sent in every way of typing an address we could think of, and
 that an address alone gives nothing and spends nothing. `note.test.ts` holds the same word count in the app, and
 `device-claims.test.ts` holds both copies of the policy, and the support page, to their words. The screen was measured in
 180 combinations of language, phone size, text size and state, and in 120 with a keyboard up: Send always clears it by 16,
-and the box is never pushed further up than it was before. Manual: MON-11, with MON-03 and MON-09 brought up to date.
+and the top of the box goes under the bar no more often than before. In 147 more, in Chrome's engine and in Safari's, the
+answer about a month lands after the keyboard, and Send clears it there too. No phone has been tried yet. Manual: MON-11,
+with MON-03 and MON-09 brought up to date.

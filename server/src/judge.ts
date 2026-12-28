@@ -38,8 +38,8 @@ const UNSPACED_SCRIPTS = /[\u0E00-\u109F\u1780-\u17FF\u3000-\uD7FF\uF900-\uFAFF]
  *  @ has no name or no domain attached, as in "jane @ example.com" and "jane (@) example.com", the nearest word on
  *  that side goes too. Losing an innocent word costs nothing here, and letting an address through would. */
 export function withoutAddresses(note: string): string {
-  if (!/[@＠﹫]/.test(note)) return note;
-  const runs = note.replace(/[＠﹫]/g, '@').replace(UNSPACED_SCRIPTS, ' $& ').split(/\s+/);
+  if (!/[@\uFF20\uFE6B]/.test(note)) return note;
+  const runs = note.replace(/[\uFF20\uFE6B]/g, '@').replace(UNSPACED_SCRIPTS, ' $& ').split(/\s+/);
   const gone = new Set<number>();
   const takeNearestWord = (from: number, step: 1 | -1) => {
     for (let i = from + step; runs[i] !== undefined && !runs[i].includes('@'); i += step) {

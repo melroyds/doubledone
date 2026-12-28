@@ -78,11 +78,20 @@ describe('the privacy copies say what happens to a note, and to an address added
       expect(copy, file).toContain(CONTROL);
     });
   }
+  // Read from the source, because the suite renders no screens: the ways a check broke it that nothing else noticed.
   it('the note screen really asks, once: above the buttons, or under them on the shortest phones', () => {
     const screen = readFileSync(join(CLIENT, 'src', 'app', 'note.tsx'), 'utf8');
     expect(screen.match(/feedbackMonth\.noteReply/g)).toHaveLength(1);
+    expect(screen).toContain('const reply = <Text '); // in every state, a month on offer or not
+    expect(screen).toContain("useState(() => Dimensions.get('window').height)"); // read once, or it hops with the keyboard
+    expect(screen).toContain('windowHeight - insets.top - insets.bottom <= SHORT_SCREEN');
     expect(screen).toContain('{short ? null : reply}');
     expect(screen).toContain('{short ? reply : null}');
+  });
+  it('the note screen looks again at whether Send clears the keyboard, once it knows if a month is on offer', () => {
+    const screen = readFileSync(join(CLIENT, 'src', 'app', 'note.tsx'), 'utf8');
+    expect(screen).toContain('[0, 400].map((ms) => setTimeout(nudgeAboveKeyboard, ms))');
+    expect(screen).toContain('}, [known, signedIn, offering, alreadyPremium, nudgeAboveKeyboard]);');
   });
   it('the support page, which promises a reply, asks for an address in a note from the app', () => {
     expect(prose(readFileSync(join(CLIENT, 'public', 'support.html'), 'utf8'))).toContain('If you would like a reply to that, add your email address to it.');

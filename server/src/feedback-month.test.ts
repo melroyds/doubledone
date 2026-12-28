@@ -30,7 +30,11 @@ describe('the floor (mirrored in client/src/lib/note.ts)', () => {
     'Email me: jane@example.com',
     'I use it @ work',
     'Instagram @doubledoneapp',
+    'Love @doubledone.app',
+    'jane@example.com,love it',
     'YouTube: https://www.youtube.com/@someone',
+    'Gracias amig@s',
+    'Mil gracias, chic@s.',
     'とても気に入っています。返信はjane@example.comまでお願いします。',
     '我很喜欢这个应用，请回复jane@example.com谢谢',
   ])('passes %j', (t) => {
@@ -43,13 +47,18 @@ describe('the floor (mirrored in client/src/lib/note.ts)', () => {
     'jane＠example.com',
     'zoé@exemple.fr',
     'jürgen.groß@beispiel.de',
+    'info@müller.de',
+    'jane﹫example.com',
+    'jane@example.com,bob@example.com',
   ])('stops %j', (t) => {
     expect(meetsFloor(t)).toBe(false);
   });
-  it('stays quick on the longest note, because the app counts again at every letter', () => {
+  // The app counts again at every letter. Fifteen times the longest note, so a count whose time grows with the square of
+  // the length (the {1,64} gone, say) takes seconds here instead of hiding in a few milliseconds.
+  it('takes time in step with the length of the note', () => {
     const started = performance.now();
-    for (const t of ['a'.repeat(4000), 'a@'.repeat(2000), `${'a'.repeat(3999)}@`, '@'.repeat(4000)]) meetsFloor(t);
-    expect(performance.now() - started).toBeLessThan(250);
+    for (const t of ['a'.repeat(60_000), 'a@'.repeat(30_000), 'a@b.'.repeat(15_000), '@'.repeat(60_000)]) meetsFloor(t);
+    expect(performance.now() - started).toBeLessThan(500);
   });
 });
 
@@ -106,6 +115,7 @@ describe('the note check request (the AI contract: shape, never the model reason
     ['Love it. jane @example.com', 'Love it.'],
     ['Love it.\njane@\nexample.com', 'Love it.'],
     ['Love it. jane＠example.com', 'Love it.'],
+    ['Love it. jane﹫example.com', 'Love it.'],
     ['Love it. jane@example,com', 'Love it.'],
     ['a@example.com b@example.com Love it.', 'Love it.'],
     ['Love it. jane.smith (@) example.com thanks', 'Love it. thanks'],
@@ -114,7 +124,9 @@ describe('the note check request (the AI contract: shape, never the model reason
     ['Love it.\njane.smith\n(@)\nexample.com', 'Love it.'],
     ['Love it. jane.smith \u200B@\u200B example.com', 'Love it.'],
     ['Found you on Instagram @doubledoneapp', 'Found you on'],
+    ['Mil gracias a tod@s por la app', 'Mil gracias a por la app'],
     ['とても気に入っています。返信はjane@example.comまでお願いします。', 'とても気に入っています。返信は までお願いします。'],
+    ['ชอบมาก ตอบกลับที่jane@example.comนะ', 'ชอบมาก ตอบกลับที่ นะ'],
     ['Love it. 山田@example.com', 'Love it.'],
     ['@ @ @', ''],
     ['jane@example.com', ''],
@@ -206,7 +218,7 @@ describe('giving a month for a note', () => {
     expect(sent).not.toMatch(/jane|smith|example\.com|@/i);
   });
 
-  it.each(['Instagram @doubledoneapp', 'Thanks @doubledoneapp!', 'Perfect @ work'])(
+  it.each(['Instagram @doubledoneapp', 'Love @doubledone.app', 'Thanks @doubledoneapp!', 'Perfect @ work', 'Gracias amig@s'])(
     'does not ask Claude about an empty note when %j loses its words to the @, and the month still comes',
     async (note) => {
       const env = await freshEnv();
