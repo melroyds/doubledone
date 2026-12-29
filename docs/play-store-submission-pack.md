@@ -125,8 +125,8 @@ data-deletion URL. No ads, no third-party analytics/trackers, no advertising ID.
 > Interaction, so 1.7.0 and 1.8.0 shipped the counts undeclared on iOS. It was added at the 1.9.0 console run
 > (Analytics, not linked), with Photos or Videos, Customer Support and Name. Never trust this doc over the console.
 
-> **Compared with the console line by line on 2026-12-28.** Three answers were changed and sent to Google for review
-> that evening: Photos (not processed ephemerally), Other user-generated content (Analytics added) and Device or other
+> **Compared with the console line by line on 2026-12-28.** Three answers were changed that evening, and Google
+> had them live by the next morning: Photos (not processed ephemerally), Other user-generated content (Analytics added) and Device or other
 > IDs (required, as the 1.7.0 plan had it). Google hides anything answered as "processed ephemerally" from the public
 > store page, so a row missing there can still be on the form: read step 4, Data usage and handling.
 

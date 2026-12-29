@@ -12991,7 +12991,7 @@ account and the moment, and the note's email carries nearly the same time, so th
 whole of Apple's form with our own table that evening put two more answers right. Photos are linked to the person,
 because a scan is sent with their sign-in. And what people type is also used for analytics, because we keep a copy
 without their name to improve the app, as the privacy page says. Google Play's form got the same look, and three answers
-went to review: photos are not "processed ephemerally", because Anthropic keeps what it gets for up to 30 days, what
+changed there, live by the next morning: photos are not "processed ephemerally", because Anthropic keeps what it gets for up to 30 days, what
 people type is also used for analytics, and the device ID is required, because RevenueCat starts when the app opens.
 Decided against: waiting for the next Android build, since each of the three was already true of the app people have.
 
